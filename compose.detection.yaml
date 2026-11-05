@@ -1,0 +1,13 @@
+# Use together with compose.yaml and compose.images.yaml.
+services:
+  obra:
+    image: obra-en-el-tiempo:detection-local
+    build:
+      target: detection
+    volumes:
+      - type: bind
+        source: ${OBRA_MODELS_PATH:?Configura OBRA_MODELS_PATH con una carpeta existente de pesos locales}
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false

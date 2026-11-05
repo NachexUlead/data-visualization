@@ -1,0 +1,199 @@
+import os
+from io import BytesIO
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, Response
+from pydantic import BaseModel, Field, model_validator
+
+from .analysis import active_links, active_run, inventory, measurements, sample_context
+from .drive import DriveError
+from .sources import open_source
+from .storage import annotation_matches, now, read_json, settings, source_file, source_key, write_json
+
+NO_STORE = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
+
+
+def timeline_for(c):
+    """Read the existing inventory/results without running analysis or association."""
+    inv = inventory(c)
+    run, sample_error = None, None
+    if (c["out"] / "sample.json").exists():
+        try:
+            sample, _ = sample_context(c)
+            run = active_run(c, sample)
+        except ValueError as exc:
+            sample_error = str(exc)
+    images = {}
+    if run:
+        for image_id, result in run["images"].items():
+            images[image_id] = {
+                "processed_at": result.get("processed_at", run.get("processed_at")),
+                "boxes": [{key: box[key] for key in ("id", "class", "score", "box")}
+                          for box in result["boxes"]],
+            }
+    return {
+        "inventory": inv,
+        "sample_error": sample_error,
+        "detection": None if not run else {
+            "parameters": run["parameters"], "processed_at": run.get("processed_at"), "images": images,
+        },
+    }
+
+
+def state_for(c):
+    inv = inventory(c)
+    sample, review, run, links = {"entries": []}, {}, None, []
+    sample_error = None
+    if (c["out"] / "sample.json").exists():
+        try:
+            sample, review = sample_context(c)
+            run = active_run(c, sample)
+            links = active_links(c, sample, review, run)
+        except ValueError as exc:
+            sample_error = str(exc)
+    annotations = {}
+    for e in sample["entries"]:
+        gt = read_json(c["out"] / "annotations" / f"{e['id']}.json")
+        if gt and annotation_matches(gt, e) and gt.get("class") == review.get("target_class"):
+            annotations[e["id"]] = gt
+    for link in links:
+        link["review"] = read_json(c["out"] / "link-reviews" / f"{link['id']}.json")
+    return {"inventory": inv, "sample": sample, "sample_error": sample_error, "review": review, "run": run,
+            "links": links, "annotations": annotations, "metrics": measurements(c, sample, run, links)}
+
+
+class Annotation(BaseModel):
+    source_sha256: str | None = None
+    source_key: str | None = None
+    class_name: str
+    boxes: list[list[float]] = Field(max_length=200)
+    complete: bool = False
+    reviewer: str = Field(min_length=1, max_length=100)
+    notes: str = Field(default="", max_length=4000)
+
+    @model_validator(mode="after")
+    def valid_boxes(self):
+        for b in self.boxes:
+            if len(b) != 4 or not all(0 <= v <= 1 for v in b) or not (b[0] < b[2] and b[1] < b[3]):
+                raise ValueError("Cada caja debe ser [x1,y1,x2,y2], normalizada, finita y con área positiva.")
+        return self
+
+
+class LinkReview(BaseModel):
+    verdict: str = Field(pattern="^(correct|incorrect|uncertain)$")
+    reviewer: str = Field(min_length=1, max_length=100)
+    notes: str = Field(min_length=1, max_length=4000)
+
+
+def create_app(config_path=None):
+    app = FastAPI(title="Obra en el Tiempo", version="0.1.0")
+    def config():
+        return settings(config_path or os.environ.get("OBRA_CONFIG", "config.local.json"))
+
+    @app.exception_handler(DriveError)
+    async def remote_error(request, exc):
+        return JSONResponse(status_code=exc.status, content={"detail": str(exc)}, headers=NO_STORE)
+
+    @app.exception_handler(ValueError)
+    async def invalid(request, exc):
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+    @app.middleware("http")
+    async def local_writes(request: Request, call_next):
+        origin = request.headers.get("origin")
+        if request.method not in {"GET", "HEAD", "OPTIONS"} and origin and origin not in {"http://127.0.0.1:4200", "http://localhost:4200", "http://127.0.0.1:8000"}:
+            return JSONResponse(status_code=403, content={"detail": "Origen no permitido para escritura local."})
+        return await call_next(request)
+
+    @app.get("/api/state")
+    def state():
+        return state_for(config())
+
+    @app.get("/api/timeline")
+    def timeline():
+        return JSONResponse(timeline_for(config()), headers=NO_STORE)
+
+    def entry_for(c, image_id):
+        entry = next((e for e in inventory(c)["entries"] if e["id"] == image_id), None)
+        if not entry:
+            raise HTTPException(404, "Fotografía no inventariada.")
+        return entry
+
+    @app.get("/api/images/{image_id}/original")
+    def original(image_id: str):
+        c = config()
+        e = entry_for(c, image_id)
+        if e.get("source_type") == "drive_public":
+            from .drive import read_image
+            content, mime, sha = read_image(c, e)
+            return Response(content, media_type=mime, headers=NO_STORE)
+        return FileResponse(source_file(c, e), headers=NO_STORE)
+
+    @app.get("/api/images/{image_id}/preview")
+    def preview(image_id: str):
+        from PIL import Image, ImageOps, UnidentifiedImageError
+        c = config()
+        e = entry_for(c, image_id)
+        if e.get("source_type") == "drive_public":
+            try:
+                with open_source(c, e) as (source, sha), Image.open(source) as raw:
+                    image = ImageOps.exif_transpose(raw).convert("RGB")
+                    image.thumbnail((1600, 1600))
+                    with BytesIO() as output:
+                        image.save(output, quality=88, format="JPEG")
+                        return Response(output.getvalue(), media_type="image/jpeg", headers=NO_STORE)
+            except (OSError, UnidentifiedImageError, Image.DecompressionBombError) as exc:
+                raise HTTPException(422, "No se pudo interpretar la fotografía de Drive.") from exc
+        source = source_file(c, e)
+        dest = c["out"] / "previews" / f"{e['sha256']}.jpg"
+        if not dest.exists():
+            try:
+                with Image.open(source) as raw:
+                    image = ImageOps.exif_transpose(raw).convert("RGB")
+                    image.thumbnail((1600, 1600))
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    image.save(dest, quality=88, format="JPEG")
+            except (OSError, UnidentifiedImageError, Image.DecompressionBombError) as exc:
+                raise HTTPException(422, f"No se pudo leer la imagen: {exc}") from exc
+        return FileResponse(dest, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+    @app.put("/api/annotations/{image_id}")
+    def annotate(image_id: str, annotation: Annotation):
+        c = config()
+        sample, review = sample_context(c)
+        e = next((e for e in sample["entries"] if e["id"] == image_id), None)
+        if not e:
+            raise HTTPException(404, "La imagen no pertenece a la muestra actual.")
+        if (annotation.source_key or annotation.source_sha256) != source_key(e) or annotation.class_name != review.get("target_class"):
+            raise HTTPException(409, "La imagen o la clase cambió; recarga antes de guardar.")
+        with open_source(c, e) as (source, actual_sha):
+            value = {**annotation.model_dump(exclude={"class_name"}), "class": annotation.class_name,
+                     "source_key": source_key(e), "source_sha256": actual_sha,
+                     "image_id": image_id, "reviewed_at": now()}
+        write_json(c["out"] / "annotations" / f"{image_id}.json", value)
+        return value
+
+    @app.put("/api/links/{link_id}")
+    def review_link(link_id: str, vote: LinkReview):
+        c = config()
+        state = state_for(c)
+        link = next((v for v in state["links"] if v["id"] == link_id), None)
+        if not link:
+            raise HTTPException(404, "Hipótesis ausente o invalidada por un cambio de muestra o modelo.")
+        value = {**vote.model_dump(), "link_id": link_id, "reviewed_at": now()}
+        write_json(c["out"] / "link-reviews" / f"{link_id}.json", value)
+        return value
+
+    from .mc_api import router
+    app.include_router(router(config))
+
+    # Optional single-origin local serving after `npm run build`.
+    static = Path(__file__).resolve().parent.parent / "frontend" / "dist" / "obra" / "browser"
+    if static.is_dir():
+        from fastapi.staticfiles import StaticFiles
+        app.mount("/", StaticFiles(directory=static, html=True), name="frontend")
+    return app
+
+
+app = create_app()

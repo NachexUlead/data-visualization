@@ -1,0 +1,12 @@
+{
+  "source_type": "drive_public",
+  "drive_folder_id": null,
+  "images_root": null,
+  "output_dir": "/data",
+  "capture_timezone": "America/Costa_Rica",
+  "filename_format": null,
+  "gap_minutes": 120,
+  "control_path_column": null,
+  "remote_max_bytes": 20971520,
+  "remote_timeout_seconds": 20
+}

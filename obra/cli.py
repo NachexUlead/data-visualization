@@ -1,0 +1,66 @@
+import argparse
+import json
+import os
+from pathlib import Path
+
+from .analysis import associate, detect, inventory, prepare_sample
+from .inventory import scan
+from .storage import read_json, settings
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Obra en el Tiempo — procesamiento local incremental")
+    parser.add_argument("--config", default=os.environ.get("OBRA_CONFIG", "config.local.json"))
+    sub = parser.add_subparsers(dest="command", required=True)
+    inv = sub.add_parser("inventory", help="Recorrer la fuente, comparar control.csv y cachear SHA-256")
+    inv.add_argument("--rehash", action="store_true")
+    drive = sub.add_parser("drive-index", help="Importar solo referencias de Drive; sin descargar fotografías")
+    drive.add_argument("--manifest", type=Path, required=True)
+    sample = sub.add_parser("sample", help="Preparar una muestra sin sobrescribir revisiones")
+    sample.add_argument("--limit", type=int, default=12)
+    det = sub.add_parser("detect", help="Inferencia CPU con pesos locales y clase elegida tras inspección")
+    det.add_argument("--model", type=Path, required=True)
+    det.add_argument("--confidence", type=float, default=.25)
+    det.add_argument("--rotation",type=int,choices=(0,180),default=0,help="Rotar solo la inferencia; cajas devueltas a las coordenadas originales")
+    assoc = sub.add_parser("associate")
+    assoc.add_argument("--max-minutes", type=float, default=30)
+    sub.add_parser("report")
+    sub.add_parser("multicamera",help="Generar hipótesis entre cámaras verificadas")
+    args = parser.parse_args()
+    try:
+        c = settings(args.config, require_source=True)
+        if args.command == "inventory":
+            if c.get("source_type") != "local":
+                raise ValueError("Usa drive-index para importar referencias sin descargar la carpeta.")
+            value = scan(c, args.rehash)
+            result = {"summary": value["summary"], "errors": value["errors"]}
+        elif args.command == "drive-index":
+            from .drive import index_references
+            value = index_references(c, read_json(args.manifest, {}))
+            result = {"summary": value["summary"], "scope": value["scope"], "source": value["source_name"]}
+        elif args.command == "sample":
+            value = prepare_sample(c, args.limit)
+            result = {"sample_id": value["id"], "count": len(value["entries"]), "review": str(c["out"] / "reviews" / f"{value['id']}.json")}
+        elif args.command == "detect":
+            value = detect(c, args.model, args.confidence,args.rotation)
+            result = {"signature": value["signature"], "images": len(value["images"])}
+        elif args.command == "associate":
+            value = associate(c, args.max_minutes)
+            result = {"hypotheses": len(value["links"])}
+        elif args.command == "multicamera":
+            from .multicamera import generate
+            value=generate(c)
+            result={"detections":len(value["nodes"]),"proposals":len(value["proposals"]),"notices":value["notices"],"evaluation":value["evaluation"]}
+        else:
+            from .api import state_for
+            state = state_for(c)
+            result = {"inventory": inventory(c).get("summary"), "measured": state["metrics"], "limits": "Solo muestra revisada; no generalizable. Multicámara pendiente de verificación."}
+            from .storage import write_json
+            write_json(c["out"] / "report.json", result)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    except (ValueError, OSError, ImportError) as exc:
+        parser.exit(1, f"Error: {exc}\n")
+
+
+if __name__ == "__main__":
+    main()

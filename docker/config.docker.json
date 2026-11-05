@@ -1,0 +1,8 @@
+{
+  "images_root": null,
+  "output_dir": "/data",
+  "capture_timezone": "America/Costa_Rica",
+  "filename_format": null,
+  "gap_minutes": 120,
+  "control_path_column": null
+}

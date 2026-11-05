@@ -1,0 +1,19 @@
+name: obra-en-el-tiempo
+services:
+  obra:
+    image: obra-en-el-tiempo:local
+    build:
+      context: .
+      target: app
+    environment:
+      OBRA_CONFIG: ${OBRA_CONFIG:-/app/config.docker.json}
+      OBRA_DRIVE_FOLDER_URL: ${OBRA_DRIVE_FOLDER_URL:-}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - results:/data
+    init: true
+    restart: unless-stopped
+
+volumes:
+  results:

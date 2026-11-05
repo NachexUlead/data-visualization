@@ -1,0 +1,12 @@
+# Optional: enables the real source after its local path is available.
+services:
+  obra:
+    environment:
+      OBRA_CONFIG: /app/config.images.json
+    volumes:
+      - type: bind
+        source: ${OBRA_IMAGES_PATH:?Configura OBRA_IMAGES_PATH con una carpeta existente de fotografías}
+        target: /images
+        read_only: true
+        bind:
+          create_host_path: false

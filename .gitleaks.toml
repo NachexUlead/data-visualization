@@ -1,0 +1,22 @@
+title = "Obra en el Tiempo: credenciales y referencias de datos"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "private-drive-reference"
+description = "Los enlaces de carpetas/fotografías reales se configuran fuera de Git"
+regex = '''https://drive\.google\.com/(?:drive/(?:u/[0-9]+/)?folders|file/d)/([A-Za-z0-9_-]{20,})'''
+secretGroup = 1
+
+[[rules]]
+id = "private-drive-config-id"
+description = "No guardar identificadores reales de Drive en configuraciones versionadas"
+regex = '''(?i)["']drive_(?:folder_)?id["']\s*:\s*["']([A-Za-z0-9_-]{20,})["']'''
+secretGroup = 1
+
+[[rules]]
+id = "private-drive-observation-id"
+description = "No incluir referencias reales a fotografías en documentación o código"
+regex = '''\bdrive-(1[A-Za-z0-9_-]{24,})'''
+secretGroup = 1

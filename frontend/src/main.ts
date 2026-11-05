@@ -1,0 +1,144 @@
+import { Component, computed, HostListener, OnDestroy, signal } from '@angular/core';
+import { bootstrapApplication } from '@angular/platform-browser';
+import { ImagePanel, Entry, Detection } from './image-panel.component';
+
+interface DetectionResult { processed_at: string | null; boxes: Detection[]; }
+interface TimelineState {
+  inventory: {
+    status: string; entries: Entry[]; scope?: string; source_name?: string;
+    source_url?: string; capture_timezone_assumed?: string;
+  };
+  detection: {
+    parameters: { weights_name?: string; class: string; confidence?: number; rotation?: number; };
+    processed_at: string | null; images: Record<string, DetectionResult>;
+  } | null;
+  sample_error: string | null;
+}
+
+@Component({
+  selector: 'app-root', standalone: true, imports: [ImagePanel],
+  template: `
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Obra en el Tiempo, inicio"><span class="brand-symbol" aria-hidden="true">◴</span><span>Obra <em>en el</em> Tiempo</span></a>
+      <span class="platform-label">Una obra, a través del tiempo</span>
+    </header>
+    <main>
+      <div class="page-heading"><span class="eyebrow">REGISTRO FOTOGRÁFICO</span><h1>Mira cómo cambia la obra.</h1><p>Reproduce las capturas o recórrelas a tu ritmo.</p></div>
+      @if (error()) {<div class="error" role="alert">{{error()}} <button (click)="reload()" [disabled]="loading()">Reintentar</button></div>}
+      @if (loading()) {<div class="empty" role="status">Cargando fotografías…</div>}
+      @if (!loading() && state(); as s) {
+        @if (entries().length) {
+          <section class="collection-bar" aria-label="Selección de fotografías">
+            <div><strong>{{s.inventory.source_name || 'Fotografías de la obra'}}</strong><span>{{entries().length}} capturas · {{dates().length}} fechas @if (s.inventory.scope==='partial_selection') { · Selección parcial }</span></div>
+            <label>Fecha<select aria-label="Fecha" [value]="day()" (change)="changeDay(value($event))"><option value="">Todas las fechas</option>@for (date of dates(); track date) {<option [value]="date">{{date==='undated' ? 'Sin fecha' : formatDate(date)}}</option>}</select></label>
+          </section>
+          @if (current(); as e) {
+            <section class="viewer" aria-label="Evolución de la obra">
+              <div class="viewer-heading"><div><span class="eyebrow">CAPTURA {{index()+1}} DE {{filtered().length}}</span><h2>{{formatDate(e.captured_date)}}</h2></div><span class="capture-time">{{e.captured_at?.slice(11,19) || 'Sin hora'}}<small>Fecha y hora inferidas del nombre</small></span></div>
+              <div class="view-options">
+                <label class="check"><input type="checkbox" [checked]="showDetections()" (change)="showDetections.set(checked($event))"> Mostrar detecciones</label>
+                <button class="subtle" [attr.aria-pressed]="rotation()===180" (click)="rotation.set(rotation()===180 ? 0 : 180)">Girar vista 180°</button>
+              </div>
+              @for (capture of [e]; track capture.id) {
+                <image-panel [entry]="capture" [detections]="boxes()" [showDetections]="showDetections()" [rotation]="rotation()" (imageReady)="onImageReady(capture.id,$event)"/>
+              }
+              <p class="detection-status" role="status">
+                @if (!processed()) {Esta captura aún no tiene detección procesada.}
+                @else if (!boxes().length) {El modelo no detectó {{targetLabel()}} con el umbral configurado.}
+                @else {{{boxes().length}} {{boxes().length===1 ? 'detección' : 'detecciones'}} de {{targetLabel()}} en esta captura.}
+                @if (processed()) {<span>La puntuación expresa confianza del modelo; puede haber errores u omisiones.</span>}
+              </p>
+              <div class="playback" aria-label="Controles de reproducción">
+                <button class="primary play" (click)="togglePlayback()" [disabled]="filtered().length<2 || imageFailed()" [attr.aria-label]="playing() ? 'Pausar secuencia' : 'Reproducir secuencia'">{{playing() ? 'Ⅱ Pausar' : '▶ Reproducir'}}</button>
+                <button (click)="step(-1)" [disabled]="index()===0" aria-label="Captura anterior">←</button>
+                <button (click)="step(1)" [disabled]="index()>=filtered().length-1" aria-label="Captura siguiente">→</button>
+                <label class="speed">Ritmo<select aria-label="Ritmo" [value]="interval()" (change)="changeInterval(+value($event))"><option value="800">Rápido · 0,8 s</option><option value="1500">Normal · 1,5 s</option><option value="3000">Pausado · 3 s</option></select></label>
+              </div>
+              <label class="timeline-label">Línea de tiempo<span>{{index()+1}} / {{filtered().length}}</span><input type="range" aria-label="Recorrer capturas" min="0" [max]="filtered().length-1" [value]="index()" (input)="seek(+value($event))" [disabled]="filtered().length<2"></label>
+              <div class="timeline-ends"><span>{{formatDate(filtered()[0].captured_date)}}</span><span>{{formatDate(filtered()[filtered().length-1].captured_date)}}</span></div>
+              <p class="playback-status" aria-live="polite">{{playbackStatus()}}</p>
+            </section>
+            <section class="filmstrip" aria-label="Capturas de la secuencia">@for (item of filtered(); track item.id; let i=$index) {
+              <button [class.selected]="i===index()" [attr.aria-pressed]="i===index()" (click)="seek(i)" [attr.aria-label]="'Ver captura '+(i+1)+': '+item.path"><img loading="lazy" [class.rotated]="rotation()===180" [src]="'/api/images/'+item.id+'/preview'" alt=""><span>{{formatDate(item.captured_date)}}</span><small>{{item.captured_at?.slice(11,19) || 'Sin hora'}}</small></button>
+            }</section>
+          }
+          @if (s.sample_error) {<p class="notice">Las detecciones necesitan actualizarse porque cambió la selección de fotografías.</p>}
+          <footer>
+            @if (s.detection; as d) {<span>Detección: {{d.parameters.weights_name || 'modelo configurado'}} · clase {{d.parameters.class}} · umbral {{d.parameters.confidence ?? 'no registrado'}}.</span>}
+            <span>La reproducción recorre las fotografías disponibles; el intervalo real entre capturas puede variar.</span>
+            @if (s.inventory.source_url) {<a [href]="s.inventory.source_url" target="_blank" rel="noopener">Ver carpeta de origen ↗</a>}
+          </footer>
+        } @else {<section class="empty"><h2>Aún no hay fotografías disponibles.</h2><p>La secuencia aparecerá cuando se configure e incorpore una colección real.</p><button (click)="reload()">Actualizar</button></section>}
+      }
+    </main>
+  `,
+})
+export class App implements OnDestroy {
+  state = signal<TimelineState | null>(null);
+  loading = signal(true); error = signal(''); day = signal(''); index = signal(0);
+  playing = signal(false); interval = signal(1500); showDetections = signal(true); rotation = signal(0);
+  imageLoaded = signal(false); imageFailed = signal(false);
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private orientationInitialized = false;
+  entries = computed(() => [...(this.state()?.inventory.entries || [])].sort((a,b) => (a.captured_at || a.captured_date || '~').localeCompare(b.captured_at || b.captured_date || '~') || a.path.localeCompare(b.path) || a.id.localeCompare(b.id)));
+  dates = computed(() => [...new Set(this.entries().map(e => e.captured_date || 'undated'))].sort());
+  filtered = computed(() => this.entries().filter(e => !this.day() || (e.captured_date || 'undated') === this.day()));
+  current = computed(() => this.filtered()[this.index()] || null);
+  processed = computed(() => !!this.state()?.detection?.images[this.current()?.id || '']);
+  boxes = computed(() => this.state()?.detection?.images[this.current()?.id || '']?.boxes || []);
+  targetLabel = computed(() => ({ car: 'carros', truck: 'camiones', bus: 'autobuses' }[this.state()?.detection?.parameters.class || ''] || this.state()?.detection?.parameters.class || 'objetos'));
+  playbackStatus = computed(() => this.imageFailed() ? 'Reproducción detenida: no se pudo cargar esta fotografía.' : !this.imageLoaded() ? 'Cargando captura…' : this.playing() ? 'Reproduciendo. Cada captura se carga antes de avanzar.' : this.index()===this.filtered().length-1 && this.filtered().length>1 ? 'Fin de la secuencia. Puedes volver a reproducirla.' : 'Secuencia en pausa.');
+  constructor() { void this.reload(); }
+  value(event: Event) { return (event.target as HTMLInputElement).value; }
+  checked(event: Event) { return (event.target as HTMLInputElement).checked; }
+  formatDate(date: string | null) { if (!date || date==='undated') return 'Sin fecha'; const [year,month,day] = date.split('-'); return `${day}/${month}/${year}`; }
+  async reload() {
+    this.pause(); this.loading.set(true); this.error.set(''); this.state.set(null);
+    try {
+      const response = await fetch('/api/timeline', {cache:'no-store'});
+      if (!response.ok) throw new Error('No se pudo consultar el archivo fotográfico.');
+      const state: TimelineState = await response.json();
+      this.resetImage(); this.index.set(0); this.day.set('');
+      if (!this.orientationInitialized) {this.rotation.set(state.detection?.parameters.rotation===180 ? 180 : 0); this.orientationInitialized = true;}
+      this.state.set(state);
+    } catch {this.error.set('No se pudieron cargar las fotografías. Revisa la conexión e inténtalo de nuevo.');}
+    finally {this.loading.set(false);}
+  }
+  private clearTimer() {if (this.timer!==undefined) clearTimeout(this.timer); this.timer = undefined;}
+  private resetImage() {this.clearTimer(); this.imageLoaded.set(false); this.imageFailed.set(false);}
+  pause() {this.clearTimer(); this.playing.set(false);}
+  seek(index: number) {this.pause(); this.moveTo(index);}
+  private moveTo(index: number) {
+    const next = Math.max(0, Math.min(this.filtered().length-1,index));
+    if (next===this.index()) return;
+    this.resetImage(); this.index.set(next);
+  }
+  step(delta: number) {this.seek(this.index()+delta);}
+  changeDay(day: string) {
+    const previous = this.current()?.id;
+    this.pause(); this.day.set(day); this.index.set(0);
+    if (this.current()?.id!==previous) this.resetImage();
+  }
+  changeInterval(value: number) {this.interval.set(value); this.schedule();}
+  togglePlayback() {
+    if (this.playing()) {this.pause(); return;}
+    if (this.filtered().length<2 || this.imageFailed()) return;
+    if (this.index()===this.filtered().length-1) this.moveTo(0);
+    this.playing.set(true); this.schedule();
+  }
+  onImageReady(id: string, success: boolean | null) {
+    if (id!==this.current()?.id) return;
+    this.imageLoaded.set(success===true); this.imageFailed.set(success===false);
+    if (success!==true) this.pause(); else this.schedule();
+  }
+  private schedule() {
+    this.clearTimer();
+    if (!this.playing() || !this.imageLoaded()) return;
+    if (this.index()>=this.filtered().length-1) {this.pause(); return;}
+    this.timer = setTimeout(() => {this.timer=undefined; this.moveTo(this.index()+1);}, this.interval());
+  }
+  @HostListener('document:visibilitychange') onVisibilityChange() {if (document.hidden) this.pause();}
+  ngOnDestroy() {this.pause();}
+}
+
+bootstrapApplication(App).catch(console.error);

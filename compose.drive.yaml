@@ -1,0 +1,5 @@
+# Public images are read from Drive on demand; no image directory is mounted.
+services:
+  obra:
+    environment:
+      OBRA_CONFIG: /app/config.drive.json

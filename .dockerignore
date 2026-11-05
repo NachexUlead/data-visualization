@@ -1,0 +1,23 @@
+# Allowlist: source only. No photographs, local configs, weights or analysis outputs.
+**
+!Dockerfile
+!.dockerignore
+!pyproject.toml
+!requirements.lock
+!obra/
+!obra/*.py
+!tests/
+!tests/*.py
+!frontend/
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/angular.json
+!frontend/tsconfig.json
+!frontend/src/
+!frontend/src/*.ts
+!frontend/src/*.html
+!frontend/src/*.css
+!docker/
+!docker/config.docker.json
+!docker/config.images.json
+!docker/config.drive.json
