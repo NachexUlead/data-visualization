@@ -8,21 +8,22 @@ export interface Detection {id:string; class:string; score:number; box:number[];
   template: `
     @if (entry) {
       <div class="image-surface" [attr.aria-busy]="!ready && !failed">
-        <img [class.rotated]="rotation===180" [class.pending-image]="!ready" [src]="'/api/images/'+entry.id+'/preview?attempt='+attempt" [alt]="'Fotografía de la obra: '+entry.path" (load)="loaded($event)" (error)="failure()">
+        <img [class.rotated]="rotation===180" [class.pending-image]="!ready" [src]="apiBase+'/images/'+entry.id+'/preview?attempt='+attempt" [alt]="'Fotografía de la obra: '+entry.path" (load)="loaded($event)" (error)="failure()">
         @if (!ready && !failed) {<span class="image-placeholder" role="status">Cargando fotografía…</span>}
         @if (ready && showDetections) {
           <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">@for (d of detections; track d.id) {
             <rect [attr.x]="displayBox(d.box)[0]*1000" [attr.y]="displayBox(d.box)[1]*1000" [attr.width]="(d.box[2]-d.box[0])*1000" [attr.height]="(d.box[3]-d.box[1])*1000" class="detection-box"/>
           }</svg>
-          @for (d of detections; track d.id) {<span class="box-label" [style.left.%]="displayBox(d.box)[0]*100" [style.top.%]="displayBox(d.box)[1]*100">{{classLabel(d.class)}} · {{(d.score*100).toFixed(0)}}%</span>}
+          @for (d of detections; track d.id) {<span class="box-label" [style.left.%]="displayBox(d.box)[0]*100" [style.top.%]="displayBox(d.box)[1]*100">{{detectionLabel(d)}} · {{(d.score*100).toFixed(0)}}%</span>}
         }
         @if (failed) {<div class="image-placeholder image-failure" role="alert"><span>No se pudo cargar esta fotografía.</span><button (click)="retry()">Reintentar fotografía</button></div>}
       </div>
-      <div class="image-caption"><span>{{entry.path}}</span><a [href]="'/api/images/'+entry.id+'/original'" target="_blank" rel="noopener">Abrir original ↗</a></div>
+      <div class="image-caption"><span>{{entry.path}}</span><a [href]="apiBase+'/images/'+entry.id+'/original'" target="_blank" rel="noopener">Abrir original ↗</a></div>
     }
   `,
 })
 export class ImagePanel implements OnChanges {
+  @Input() apiBase = '/api';
   @Input() entry: Entry | null = null;
   @Input() detections: Detection[] = [];
   @Input() showDetections = true;
@@ -34,5 +35,11 @@ export class ImagePanel implements OnChanges {
   failure() {this.ready=false; this.failed=true; this.imageReady.emit(false);}
   retry() {this.ready=false; this.failed=false; this.attempt++; this.imageReady.emit(null);}
   displayBox(box: number[]) {return this.rotation===180 ? [1-box[2],1-box[3],1-box[0],1-box[1]] : box;}
-  classLabel(name: string) {return ({car:'Carro',truck:'Camión',bus:'Autobús'}[name] || name);}
+  detectionLabel(detection: Detection) {
+    if (detection.class === 'draga') {
+      const dragas = this.detections.filter(item => item.class === 'draga');
+      return dragas.length > 1 ? 'Draga ' + (dragas.indexOf(detection) + 1) : 'Draga';
+    }
+    return ({car:'Carro',truck:'Camión',bus:'Autobús',vagoneta:'Vagoneta'}[detection.class] || detection.class);
+  }
 }

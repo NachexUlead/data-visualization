@@ -60,10 +60,37 @@ def sample_context(c):
     return sample, review
 
 
-def detect(c, model_path, confidence=0.25, rotation=0):
+def target_classes(review):
+    classes = review.get("target_classes")
+    if classes is None:
+        return [review["target_class"]] if review.get("target_class") else []
+    if (not isinstance(classes, list) or not classes
+            or any(not isinstance(name, str) or not name.strip() for name in classes)
+            or len(set(classes)) != len(classes)):
+        raise ValueError("target_classes debe contener nombres de clase distintos.")
+    return classes
+
+
+def run_classes(run):
+    params = run["parameters"]
+    return params["classes"] if "classes" in params else [params["class"]]
+
+
+def model_class_names(review, names):
+    mapping = review.get("model_class_names", {})
+    if (not isinstance(mapping, dict) or not set(mapping).issubset(names)
+            or any(not isinstance(value, str) or not value.strip() for value in mapping.values())):
+        raise ValueError("model_class_names debe asociar clases de la revisión a etiquetas de los pesos.")
+    if len({mapping.get(name, name) for name in names}) != len(names):
+        raise ValueError("Cada clase de la revisión requiere una etiqueta distinta en los pesos.")
+    return {name: value for name, value in mapping.items() if name != value}
+
+
+def detect(c, model_path, confidence=0.25, rotation=0, imgsz=640):
     from PIL import Image, ImageOps
     sample, review = sample_context(c)
-    if not review.get("target_class") or not review.get("selection_reason", "").strip():
+    names = target_classes(review)
+    if not names or not review.get("selection_reason", "").strip():
         raise ValueError("Elige una clase y justifícala tras la inspección visual en reviews/<muestra>.json.")
     for e in sample["entries"]:
         r = review.get("images", {}).get(e["id"], {})
@@ -75,16 +102,23 @@ def detect(c, model_path, confidence=0.25, rotation=0):
         raise ValueError("La confianza debe estar entre 0 y 1.")
     if rotation not in (0,180):
         raise ValueError("La rotación de inferencia debe ser 0 o 180 grados.")
+    if imgsz < 32 or imgsz % 32:
+        raise ValueError("imgsz debe ser un múltiplo positivo de 32.")
     from ultralytics import YOLO
     model = YOLO(str(model_path))
     if model.task != "detect":
         raise ValueError("Los pesos deben ser de detección de objetos con cajas rectangulares.")
-    classes = [k for k, name in model.names.items() if name == review["target_class"]]
-    if len(classes) != 1:
-        raise ValueError(f"Clase no soportada por el modelo. Disponibles: {list(model.names.values())}")
+    aliases = model_class_names(review, names)
+    requested = {aliases.get(name, name): name for name in names}
+    class_ids = {index: requested[name] for index, name in model.names.items() if name in requested}
+    if len(class_ids) != len(names) or set(class_ids.values()) != set(names):
+        raise ValueError(f"Clases solicitadas: {names}. Disponibles en los pesos: {list(model.names.values())}")
     import ultralytics
-    params = {"weights_sha256": digest(model_path), "weights_name": model_path.name, "class": review["target_class"],
-              "confidence": confidence, "imgsz": 640, "device": "cpu", "ultralytics": ultralytics.__version__, "rotation":rotation,"pipeline": 3}
+    selection = {"class": names[0]} if len(names) == 1 else {"classes": sorted(names)}
+    params = {"weights_sha256": digest(model_path), "weights_name": model_path.name, **selection,
+              "confidence": confidence, "imgsz": imgsz, "device": "cpu", "ultralytics": ultralytics.__version__, "rotation":rotation,"pipeline": 3}
+    if aliases:
+        params["model_class_names"] = aliases
     signature = fingerprint(params)
     run = {"signature": signature, "sample_id": sample["id"], "parameters": params, "processed_at": now(), "images": {}}
     for e in sample["entries"]:
@@ -96,7 +130,7 @@ def detect(c, model_path, confidence=0.25, rotation=0):
             if result is None:
                 with Image.open(source) as raw:
                     im = ImageOps.exif_transpose(raw).convert("RGB")
-                prediction = model.predict(im.rotate(180) if rotation else im, classes=classes, conf=confidence, imgsz=640, device="cpu", verbose=False, save=False)[0]
+                prediction = model.predict(im.rotate(180) if rotation else im, classes=list(class_ids), conf=confidence, imgsz=imgsz, device="cpu", verbose=False, save=False)[0]
                 boxes = []
                 for i, b in enumerate(prediction.boxes):
                     box = b.xyxyn[0].tolist()
@@ -105,7 +139,7 @@ def detect(c, model_path, confidence=0.25, rotation=0):
                     histogram = crop.histogram()
                     feature = [sum(histogram[ch*256+k:ch*256+k+32])/1024 for ch in range(3) for k in range(0,256,32)]
                     from .appearance import describe
-                    boxes.append({"id": str(i), "class": model.names[int(b.cls.item())], "score": float(b.conf.item()), "box": box, "appearance": feature,"appearance_v2":describe(im,box)})
+                    boxes.append({"id": str(i), "class": class_ids[int(b.cls.item())], "score": float(b.conf.item()), "box": box, "appearance": feature,"appearance_v2":describe(im,box)})
                 result = {"source_sha256": actual_sha, "source_key": source_key(e), "processed_at": now(), "width": im.width, "height": im.height, "boxes": boxes}
                 write_json(cache, result)
         run["images"][e["id"]] = result
@@ -174,7 +208,10 @@ def active_run(c, sample):
     if not run or run["sample_id"] != sample["id"]:
         return None
     review = read_json(c["out"] / "reviews" / f"{sample['id']}.json", {})
-    return run if review.get("target_class") == run["parameters"]["class"] else None
+    names = target_classes(review)
+    if sorted(names) != sorted(run_classes(run)) or model_class_names(review, names) != run["parameters"].get("model_class_names", {}):
+        return None
+    return run
 
 
 def active_links(c, sample, review, run):
@@ -184,29 +221,49 @@ def active_links(c, sample, review, run):
     return []
 
 
+def detection_counts():
+    return {"reviewed_images": 0, "true_positives": 0, "false_positives": 0, "missed_objects": 0,
+            "precision": None, "recall": None, "iou_threshold": 0.5}
+
+
+def update_rates(counts):
+    tp, fp, fn = (counts[key] for key in ("true_positives", "false_positives", "missed_objects"))
+    counts["precision"] = tp / (tp + fp) if tp + fp else None
+    counts["recall"] = tp / (tp + fn) if tp + fn else None
+
+
 def measurements(c, sample, run, links):
-    result = {"reviewed_images": 0, "true_positives": 0, "false_positives": 0, "missed_objects": 0,
-              "precision": None, "recall": None, "iou_threshold": 0.5,
-              "associations": {"correct": 0, "incorrect": 0, "uncertain": 0}}
+    result = {**detection_counts(), "associations": {"correct": 0, "incorrect": 0, "uncertain": 0}}
     if run:
+        by_class = {name: detection_counts() for name in run_classes(run)}
         for e in sample["entries"]:
             gt = read_json(c["out"] / "annotations" / f"{e['id']}.json", {})
-            if not gt.get("complete") or not annotation_matches(gt, e) or gt.get("class") != run["parameters"]["class"]:
+            if not gt.get("complete") or not annotation_matches(gt, e):
                 continue
-            predictions = run["images"][e["id"]]["boxes"]
-            # Match by IoU across all pairs, each box at most once.
-            pairs = sorted([(iou(p["box"], box), i, j) for i,p in enumerate(predictions) for j,box in enumerate(gt["boxes"])], reverse=True)
-            used_p, used_g = set(), set()
-            for overlap, i, j in pairs:
-                if overlap >= .5 and i not in used_p and j not in used_g:
-                    used_p.add(i); used_g.add(j)
-            result["reviewed_images"] += 1
-            result["true_positives"] += len(used_p)
-            result["false_positives"] += len(predictions)-len(used_p)
-            result["missed_objects"] += len(gt["boxes"])-len(used_g)
-        tp, fp, fn = result["true_positives"], result["false_positives"], result["missed_objects"]
-        result["precision"] = tp/(tp+fp) if tp+fp else None
-        result["recall"] = tp/(tp+fn) if tp+fn else None
+            reviewed = gt["boxes_by_class"] if "boxes_by_class" in gt else {gt.get("class"): gt["boxes"]}
+            available = by_class.keys() & reviewed.keys()
+            result["reviewed_images"] += bool(available)
+            for name in available:
+                predictions = [p for p in run["images"][e["id"]]["boxes"] if p["class"] == name]
+                boxes = reviewed[name]
+                pairs = sorted(((iou(p["box"], box), i, j) for i, p in enumerate(predictions)
+                                for j, box in enumerate(boxes)), reverse=True)
+                used_p, used_g = set(), set()
+                for overlap, i, j in pairs:
+                    if overlap >= .5 and i not in used_p and j not in used_g:
+                        used_p.add(i)
+                        used_g.add(j)
+                counts = by_class[name]
+                counts["reviewed_images"] += 1
+                counts["true_positives"] += len(used_p)
+                counts["false_positives"] += len(predictions) - len(used_p)
+                counts["missed_objects"] += len(boxes) - len(used_g)
+        for counts in by_class.values():
+            update_rates(counts)
+            for key in ("true_positives", "false_positives", "missed_objects"):
+                result[key] += counts[key]
+        update_rates(result)
+        result["by_class"] = by_class
     for link in links:
         vote = read_json(c["out"] / "link-reviews" / f"{link['id']}.json", {}).get("verdict")
         if vote in result["associations"]:

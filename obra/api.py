@@ -3,10 +3,10 @@ from io import BytesIO
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field, model_validator
 
-from .analysis import active_links, active_run, inventory, measurements, sample_context
+from .analysis import active_links, active_run, inventory, measurements, sample_context, target_classes
 from .drive import DriveError
 from .sources import open_source
 from .storage import annotation_matches, now, read_json, settings, source_file, source_key, write_json
@@ -53,9 +53,10 @@ def state_for(c):
         except ValueError as exc:
             sample_error = str(exc)
     annotations = {}
+    classes = set(target_classes(review))
     for e in sample["entries"]:
         gt = read_json(c["out"] / "annotations" / f"{e['id']}.json")
-        if gt and annotation_matches(gt, e) and gt.get("class") == review.get("target_class"):
+        if gt and annotation_matches(gt, e) and classes == set(gt.get("boxes_by_class", [gt.get("class")])):
             annotations[e["id"]] = gt
     for link in links:
         link["review"] = read_json(c["out"] / "link-reviews" / f"{link['id']}.json")
@@ -66,17 +67,28 @@ def state_for(c):
 class Annotation(BaseModel):
     source_sha256: str | None = None
     source_key: str | None = None
-    class_name: str
-    boxes: list[list[float]] = Field(max_length=200)
+    class_name: str | None = None
+    boxes: list[list[float]] | None = Field(default=None, max_length=200)
+    boxes_by_class: dict[str, list[list[float]]] | None = None
     complete: bool = False
     reviewer: str = Field(min_length=1, max_length=100)
     notes: str = Field(default="", max_length=4000)
 
     @model_validator(mode="after")
     def valid_boxes(self):
-        for b in self.boxes:
-            if len(b) != 4 or not all(0 <= v <= 1 for v in b) or not (b[0] < b[2] and b[1] < b[3]):
-                raise ValueError("Cada caja debe ser [x1,y1,x2,y2], normalizada, finita y con área positiva.")
+        groups = self.boxes_by_class
+        if groups is None:
+            if not self.class_name or self.boxes is None:
+                raise ValueError("Indica class_name y boxes, o boxes_by_class.")
+            groups = {self.class_name: self.boxes}
+        elif not groups or self.class_name is not None or self.boxes is not None:
+            raise ValueError("Envía solo boxes_by_class para anotar varias clases.")
+        for boxes in groups.values():
+            if len(boxes) > 200:
+                raise ValueError("Máximo de 200 cajas por clase.")
+            for b in boxes:
+                if len(b) != 4 or not all(0 <= v <= 1 for v in b) or not (b[0] < b[2] and b[1] < b[3]):
+                    raise ValueError("Cada caja debe ser [x1,y1,x2,y2], normalizada, finita y con área positiva.")
         return self
 
 
@@ -86,7 +98,7 @@ class LinkReview(BaseModel):
     notes: str = Field(min_length=1, max_length=4000)
 
 
-def create_app(config_path=None):
+def create_app(config_path=None, *, pilot_config=None):
     app = FastAPI(title="Obra en el Tiempo", version="0.1.0")
     def config():
         return settings(config_path or os.environ.get("OBRA_CONFIG", "config.local.json"))
@@ -112,7 +124,10 @@ def create_app(config_path=None):
 
     @app.get("/api/timeline")
     def timeline():
-        return JSONResponse(timeline_for(config()), headers=NO_STORE)
+        payload = timeline_for(config())
+        if pilot_config:
+            payload["pilot_available"] = True
+        return JSONResponse(payload, headers=NO_STORE)
 
     def entry_for(c, image_id):
         entry = next((e for e in inventory(c)["entries"] if e["id"] == image_id), None)
@@ -129,6 +144,15 @@ def create_app(config_path=None):
             content, mime, sha = read_image(c, e)
             return Response(content, media_type=mime, headers=NO_STORE)
         return FileResponse(source_file(c, e), headers=NO_STORE)
+
+    @app.get("/api/images/{image_id}/dragas/{detection_id}/similar")
+    def search_draga(image_id: str, detection_id: str):
+        from .reid import similar_photos
+
+        result = similar_photos(config(), image_id, detection_id)
+        if result is None:
+            raise HTTPException(404, "La draga seleccionada ya no está en esta colección.")
+        return JSONResponse(result, headers=NO_STORE)
 
     @app.get("/api/images/{image_id}/preview")
     def preview(image_id: str):
@@ -165,12 +189,16 @@ def create_app(config_path=None):
         e = next((e for e in sample["entries"] if e["id"] == image_id), None)
         if not e:
             raise HTTPException(404, "La imagen no pertenece a la muestra actual.")
-        if (annotation.source_key or annotation.source_sha256) != source_key(e) or annotation.class_name != review.get("target_class"):
+        annotated_classes = set(annotation.boxes_by_class or [annotation.class_name])
+        if ((annotation.source_key or annotation.source_sha256) != source_key(e)
+                or annotated_classes != set(target_classes(review))):
             raise HTTPException(409, "La imagen o la clase cambió; recarga antes de guardar.")
         with open_source(c, e) as (source, actual_sha):
-            value = {**annotation.model_dump(exclude={"class_name"}), "class": annotation.class_name,
+            value = {**annotation.model_dump(exclude={"class_name"}, exclude_none=True),
                      "source_key": source_key(e), "source_sha256": actual_sha,
                      "image_id": image_id, "reviewed_at": now()}
+            if annotation.class_name:
+                value["class"] = annotation.class_name
         write_json(c["out"] / "annotations" / f"{image_id}.json", value)
         return value
 
@@ -188,6 +216,13 @@ def create_app(config_path=None):
     from .mc_api import router
     app.include_router(router(config))
 
+    if pilot_config:
+        @app.get("/maquinaria", include_in_schema=False)
+        def machinery_root():
+            return RedirectResponse("/maquinaria/")
+
+        app.mount("/maquinaria", create_app(pilot_config), name="machinery")
+
     # Optional single-origin local serving after `npm run build`.
     static = Path(__file__).resolve().parent.parent / "frontend" / "dist" / "obra" / "browser"
     if static.is_dir():
@@ -196,4 +231,4 @@ def create_app(config_path=None):
     return app
 
 
-app = create_app()
+app = create_app(pilot_config=os.environ.get("OBRA_PILOT_CONFIG"))

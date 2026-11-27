@@ -27,9 +27,9 @@ Se retiraron las interfaces de asociaciones, multicámara, anotaciones e informe
 
 La selección parcial integrada contiene 12 fotografías de `proeri_proyecto1`, del 16 y 17 de abril de 2026. **No es todo el contenido de Drive ni un catálogo que se actualice solo.** Las imágenes se leen bajo demanda; no se guardan originales ni vistas previas de Drive en el volumen.
 
-El detector configurado es **YOLO11n**, con Ultralytics en CPU, clase `car`, umbral 0,35 y rotación de inferencia 180°. Hay 108 observaciones del detector en las 12 fotos, no 108 vehículos diferentes. No hay precisión medida con anotaciones completas. El visor consulta resultados guardados y no vuelve a ejecutar inferencia al cambiar de foto, fecha u orientación. Las cajas se almacenan en coordenadas del original y se transforman junto con la vista.
+La demostración original usa **YOLO11n** con Ultralytics en CPU, clase `car`, umbral 0,35 y rotación de inferencia 180°. Guardó 108 observaciones en las 12 fotos. El visor consulta resultados guardados al cambiar de foto, fecha u orientación. Las cajas se almacenan en coordenadas del original y se transforman junto con la vista.
 
-La detección específica de draga, retroexcavadora y chompipa queda para una ampliación con clases/pesos adecuados y ejemplos reales anotados. Esta versión no les asigna automáticamente la clase de un carro ni afirma reconocer la misma máquina desde diferentes ángulos.
+El piloto de maquinaria utiliza dos clases propias, `vagoneta` y `draga`. En esta obra, draga significa excavadora de orugas. Para consultar los datos, las métricas por clase y cómo abrir el piloto en el visor, véase [Detección de maquinaria](docs/deteccion-maquinaria.md).
 
 ## Configurar la fuente
 

@@ -18,16 +18,33 @@ def main():
     drive.add_argument("--manifest", type=Path, required=True)
     sample = sub.add_parser("sample", help="Preparar una muestra sin sobrescribir revisiones")
     sample.add_argument("--limit", type=int, default=12)
-    det = sub.add_parser("detect", help="Inferencia CPU con pesos locales y clase elegida tras inspección")
+    det = sub.add_parser("detect", help="Inferencia CPU con pesos locales y clases elegidas tras inspección")
     det.add_argument("--model", type=Path, required=True)
     det.add_argument("--confidence", type=float, default=.25)
+    det.add_argument("--imgsz", type=int, default=640, help="Tamaño de entrada, múltiplo de 32")
     det.add_argument("--rotation",type=int,choices=(0,180),default=0,help="Rotar solo la inferencia; cajas devueltas a las coordenadas originales")
+    dataset = sub.add_parser("detection-dataset", help="Exportar cajas revisadas de vagonetas y dragas para entrenar YOLO")
+    dataset.add_argument("--manifest", type=Path, required=True)
+    dataset.add_argument("--output", type=Path, required=True)
+    validation = sub.add_parser("detection-validate", help="Medir AP por clase sobre la partición test exportada")
+    validation.add_argument("--model", type=Path, required=True)
+    validation.add_argument("--dataset", type=Path, required=True)
+    validation.add_argument("--report", type=Path, required=True)
+    validation.add_argument("--imgsz", type=int, default=640)
+    validation.add_argument("--compare-grayscale", action="store_true")
+    index = sub.add_parser("reid-index", help="Indexar recortes de dragas para búsqueda visual")
+    index.add_argument("--model", type=Path, required=True)
     assoc = sub.add_parser("associate")
     assoc.add_argument("--max-minutes", type=float, default=30)
     sub.add_parser("report")
     sub.add_parser("multicamera",help="Generar hipótesis entre cámaras verificadas")
     args = parser.parse_args()
     try:
+        if args.command == "detection-validate":
+            from .detection_dataset import validate_dataset
+            result = validate_dataset(args.model, args.dataset, args.report, args.imgsz, args.compare_grayscale)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return
         c = settings(args.config, require_source=True)
         if args.command == "inventory":
             if c.get("source_type") != "local":
@@ -42,8 +59,14 @@ def main():
             value = prepare_sample(c, args.limit)
             result = {"sample_id": value["id"], "count": len(value["entries"]), "review": str(c["out"] / "reviews" / f"{value['id']}.json")}
         elif args.command == "detect":
-            value = detect(c, args.model, args.confidence,args.rotation)
+            value = detect(c, args.model, args.confidence, args.rotation, args.imgsz)
             result = {"signature": value["signature"], "images": len(value["images"])}
+        elif args.command == "detection-dataset":
+            from .detection_dataset import export_dataset
+            result = export_dataset(c, read_json(args.manifest, {}), args.output)
+        elif args.command == "reid-index":
+            from .reid import build_index
+            result = build_index(c, args.model)
         elif args.command == "associate":
             value = associate(c, args.max_minutes)
             result = {"hypotheses": len(value["links"])}

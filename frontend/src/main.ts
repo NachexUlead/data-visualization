@@ -1,26 +1,35 @@
 import { Component, computed, HostListener, OnDestroy, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { ImagePanel, Entry, Detection } from './image-panel.component';
+import { DragaSearch } from './draga-search.component';
 
 interface DetectionResult { processed_at: string | null; boxes: Detection[]; }
 interface TimelineState {
+  pilot_available?: boolean;
   inventory: {
     status: string; entries: Entry[]; scope?: string; source_name?: string;
     source_url?: string; capture_timezone_assumed?: string;
   };
   detection: {
-    parameters: { weights_name?: string; class: string; confidence?: number; rotation?: number; };
+    parameters: { weights_name?: string; class?: string; classes?: string[]; confidence?: number; rotation?: number; };
     processed_at: string | null; images: Record<string, DetectionResult>;
   } | null;
   sample_error: string | null;
 }
 
 @Component({
-  selector: 'app-root', standalone: true, imports: [ImagePanel],
+  selector: 'app-root', standalone: true, imports: [ImagePanel, DragaSearch],
   template: `
     <header class="topbar">
       <a class="brand" href="/" aria-label="Obra en el Tiempo, inicio"><span class="brand-symbol" aria-hidden="true">◴</span><span>Obra <em>en el</em> Tiempo</span></a>
-      <span class="platform-label">Una obra, a través del tiempo</span>
+      @if (isMachinery || state()?.pilot_available) {
+        <div class="collections" role="group" aria-label="Colecciones">
+          <a href="/" [attr.aria-current]="isMachinery ? null : 'page'">Obra</a>
+          <a href="/maquinaria/" [attr.aria-current]="isMachinery ? 'page' : null">Maquinaria</a>
+        </div>
+      } @else {
+        <span class="platform-label">Una obra, a través del tiempo</span>
+      }
     </header>
     <main>
       <div class="page-heading"><span class="eyebrow">REGISTRO FOTOGRÁFICO</span><h1>Mira cómo cambia la obra.</h1><p>Reproduce las capturas o recórrelas a tu ritmo.</p></div>
@@ -40,14 +49,20 @@ interface TimelineState {
                 <button class="subtle" [attr.aria-pressed]="rotation()===180" (click)="rotation.set(rotation()===180 ? 0 : 180)">Girar vista 180°</button>
               </div>
               @for (capture of [e]; track capture.id) {
-                <image-panel [entry]="capture" [detections]="boxes()" [showDetections]="showDetections()" [rotation]="rotation()" (imageReady)="onImageReady(capture.id,$event)"/>
+                <image-panel [entry]="capture" [apiBase]="apiBase" [detections]="boxes()" [showDetections]="showDetections()" [rotation]="rotation()" (imageReady)="onImageReady(capture.id,$event)"/>
               }
               <p class="detection-status" role="status">
                 @if (!processed()) {Esta captura aún no tiene detección procesada.}
                 @else if (!boxes().length) {El modelo no detectó {{targetLabel()}} con el umbral configurado.}
-                @else {{{boxes().length}} {{boxes().length===1 ? 'detección' : 'detecciones'}} de {{targetLabel()}} en esta captura.}
+                @else {{{boxes().length}} {{boxes().length===1 ? 'detección' : 'detecciones'}} en esta captura{{classCounts() ? ' · ' + classCounts() : ''}}.}
                 @if (processed()) {<span>La puntuación expresa confianza del modelo; puede haber errores u omisiones.</span>}
               </p>
+              @if (isMachinery && dragas().length) {
+                @for (capture of [e]; track capture.id) {
+                  <draga-search [apiBase]="apiBase" [imageId]="capture.id" [dragas]="dragas()"
+                    (searching)="pause()" (openPhoto)="openCapture($event)"/>
+                }
+              }
               <div class="playback" aria-label="Controles de reproducción">
                 <button class="primary play" (click)="togglePlayback()" [disabled]="filtered().length<2 || imageFailed()" [attr.aria-label]="playing() ? 'Pausar secuencia' : 'Reproducir secuencia'">{{playing() ? 'Ⅱ Pausar' : '▶ Reproducir'}}</button>
                 <button (click)="step(-1)" [disabled]="index()===0" aria-label="Captura anterior">←</button>
@@ -59,12 +74,12 @@ interface TimelineState {
               <p class="playback-status" aria-live="polite">{{playbackStatus()}}</p>
             </section>
             <section class="filmstrip" aria-label="Capturas de la secuencia">@for (item of filtered(); track item.id; let i=$index) {
-              <button [class.selected]="i===index()" [attr.aria-pressed]="i===index()" (click)="seek(i)" [attr.aria-label]="'Ver captura '+(i+1)+': '+item.path"><img loading="lazy" [class.rotated]="rotation()===180" [src]="'/api/images/'+item.id+'/preview'" alt=""><span>{{formatDate(item.captured_date)}}</span><small>{{item.captured_at?.slice(11,19) || 'Sin hora'}}</small></button>
+              <button [class.selected]="i===index()" [attr.aria-pressed]="i===index()" (click)="seek(i)" [attr.aria-label]="'Ver captura '+(i+1)+': '+item.path"><img loading="lazy" [class.rotated]="rotation()===180" [src]="apiBase+'/images/'+item.id+'/preview'" alt=""><span>{{formatDate(item.captured_date)}}</span><small>{{item.captured_at?.slice(11,19) || 'Sin hora'}}</small></button>
             }</section>
           }
           @if (s.sample_error) {<p class="notice">Las detecciones necesitan actualizarse porque cambió la selección de fotografías.</p>}
           <footer>
-            @if (s.detection; as d) {<span>Detección: {{d.parameters.weights_name || 'modelo configurado'}} · clase {{d.parameters.class}} · umbral {{d.parameters.confidence ?? 'no registrado'}}.</span>}
+            @if (s.detection; as d) {<span>Detección: {{d.parameters.weights_name || 'modelo configurado'}} · {{targetLabel(' y ')}} · umbral {{d.parameters.confidence ?? 'no registrado'}}.</span>}
             <span>La reproducción recorre las fotografías disponibles; el intervalo real entre capturas puede variar.</span>
             @if (s.inventory.source_url) {<a [href]="s.inventory.source_url" target="_blank" rel="noopener">Ver carpeta de origen ↗</a>}
           </footer>
@@ -74,6 +89,8 @@ interface TimelineState {
   `,
 })
 export class App implements OnDestroy {
+  readonly isMachinery = window.location.pathname.startsWith('/maquinaria/');
+  readonly apiBase = this.isMachinery ? '/maquinaria/api' : '/api';
   state = signal<TimelineState | null>(null);
   loading = signal(true); error = signal(''); day = signal(''); index = signal(0);
   playing = signal(false); interval = signal(1500); showDetections = signal(true); rotation = signal(0);
@@ -86,7 +103,25 @@ export class App implements OnDestroy {
   current = computed(() => this.filtered()[this.index()] || null);
   processed = computed(() => !!this.state()?.detection?.images[this.current()?.id || '']);
   boxes = computed(() => this.state()?.detection?.images[this.current()?.id || '']?.boxes || []);
-  targetLabel = computed(() => ({ car: 'carros', truck: 'camiones', bus: 'autobuses' }[this.state()?.detection?.parameters.class || ''] || this.state()?.detection?.parameters.class || 'objetos'));
+  dragas = computed(() => this.boxes().filter(box => box.class === 'draga'));
+  targetClasses = computed(() => {
+    const parameters = this.state()?.detection?.parameters;
+    return parameters?.classes ?? (parameters?.class ? [parameters.class] : []);
+  });
+  targetLabel(separator = ' ni ') {
+    return this.targetClasses().map(name => this.pluralClass(name)).join(separator) || 'objetos';
+  }
+  classCounts = computed(() => this.targetClasses().flatMap(name => {
+    const count = this.boxes().filter(box => box.class === name).length;
+    return count ? [count + ' ' + this.pluralClass(name, count)] : [];
+  }).join(' · '));
+  private pluralClass(name: string, count = 2) {
+    const labels: Record<string, [string, string]> = {
+      car: ['carro', 'carros'], truck: ['camión', 'camiones'], bus: ['autobús', 'autobuses'],
+      vagoneta: ['vagoneta', 'vagonetas'], draga: ['draga', 'dragas'],
+    };
+    return labels[name]?.[count === 1 ? 0 : 1] ?? name;
+  }
   playbackStatus = computed(() => this.imageFailed() ? 'Reproducción detenida: no se pudo cargar esta fotografía.' : !this.imageLoaded() ? 'Cargando captura…' : this.playing() ? 'Reproduciendo. Cada captura se carga antes de avanzar.' : this.index()===this.filtered().length-1 && this.filtered().length>1 ? 'Fin de la secuencia. Puedes volver a reproducirla.' : 'Secuencia en pausa.');
   constructor() { void this.reload(); }
   value(event: Event) { return (event.target as HTMLInputElement).value; }
@@ -95,7 +130,7 @@ export class App implements OnDestroy {
   async reload() {
     this.pause(); this.loading.set(true); this.error.set(''); this.state.set(null);
     try {
-      const response = await fetch('/api/timeline', {cache:'no-store'});
+      const response = await fetch(this.apiBase+'/timeline', {cache:'no-store'});
       if (!response.ok) throw new Error('No se pudo consultar el archivo fotográfico.');
       const state: TimelineState = await response.json();
       this.resetImage(); this.index.set(0); this.day.set('');
@@ -108,6 +143,14 @@ export class App implements OnDestroy {
   private resetImage() {this.clearTimer(); this.imageLoaded.set(false); this.imageFailed.set(false);}
   pause() {this.clearTimer(); this.playing.set(false);}
   seek(index: number) {this.pause(); this.moveTo(index);}
+  openCapture(id: string) {
+    const index = this.entries().findIndex(entry => entry.id === id);
+    if (index < 0) return;
+    this.pause();
+    this.resetImage();
+    this.day.set('');
+    this.index.set(index);
+  }
   private moveTo(index: number) {
     const next = Math.max(0, Math.min(this.filtered().length-1,index));
     if (next===this.index()) return;

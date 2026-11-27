@@ -47,6 +47,107 @@ def mock_run(c, sample):
     return run
 
 
+def test_two_machine_classes_share_one_prediction_and_keep_separate_metrics(workspace, monkeypatch, tmp_path):
+    path, c = workspace
+    scan(c)
+    sample = reviewed(c)
+    review_path = c["out"] / "reviews" / f"{sample['id']}.json"
+    review = read_json(review_path)
+    review["target_classes"] = ["vagoneta", "draga"]
+    review["model_class_names"] = {"vagoneta": "dump_truck", "draga": "excavator"}
+    write_json(review_path, review)
+    rectangles = [[.1, .1, .4, .4], [.5, .5, .9, .9]]
+    boxes = [SimpleNamespace(xyxyn=[Mock(tolist=lambda b=box: b)],
+                             cls=Mock(item=lambda i=i: i), conf=Mock(item=lambda: .9))
+             for i, box in enumerate(rectangles)]
+    model = SimpleNamespace(task="detect", names={0: "dump_truck", 1: "excavator", 2: "truck"},
+                            predict=Mock(return_value=[SimpleNamespace(boxes=boxes)]))
+    monkeypatch.setitem(sys.modules, "ultralytics", SimpleNamespace(YOLO=lambda _: model, __version__="fixture"))
+    weights = tmp_path / "pilot.pt"
+    weights.write_bytes(b"test weights")
+    detect(c, weights)
+    assert model.predict.call_args.kwargs["classes"] == [0, 1]
+
+    entry = sample["entries"][0]
+    client = TestClient(create_app(path))
+    annotation = {"source_sha256": entry["sha256"], "complete": True, "reviewer": "Fixture",
+                  "boxes_by_class": {"vagoneta": [rectangles[0]], "draga": []}}
+    assert client.put(f"/api/annotations/{entry['id']}", json=annotation).status_code == 200
+    response = client.get("/api/timeline").json()["detection"]
+    assert response["parameters"]["classes"] == ["draga", "vagoneta"]
+    assert [box["class"] for box in response["images"][entry["id"]]["boxes"]] == ["vagoneta", "draga"]
+    metrics = client.get("/api/state").json()["metrics"]
+    assert metrics["by_class"]["vagoneta"]["true_positives"] == 1
+    assert metrics["by_class"]["draga"]["false_positives"] == 1
+    assert metrics["by_class"]["draga"]["recall"] is None
+    assert metrics["reviewed_images"] == 1
+
+
+def test_machinery_dataset_keeps_related_captures_in_same_partition(workspace, tmp_path):
+    from obra.detection_dataset import export_dataset
+
+    _, c = workspace
+    entries = list({e["sha256"]: e for e in scan(c)["entries"]}.values())
+    boxes = {"vagoneta": [[.1, .1, .3, .3]], "draga": [[.4, .5, .8, .9]]}
+    manifest = {"images": [
+        {"path": e["path"], "source_sha256": e["sha256"], "group": "one-session", "split": split,
+         "complete": True, "boxes_by_class": boxes}
+        for e, split in zip(entries, ("train", "val", "test"))
+    ]}
+    dest = tmp_path / "export"
+    with pytest.raises(ValueError, match="más de una partición"):
+        export_dataset(c, manifest, dest)
+    assert not dest.exists()
+
+    for index, entry in enumerate(manifest["images"]):
+        entry["group"] = f"session-{index}"
+    result = export_dataset(c, manifest, dest)
+    assert result["splits"]["test"] == {"images": 1, "negatives": 0, "vagoneta": 1, "draga": 1}
+    test_label = next((dest / "labels" / "test").glob("*.txt"))
+    assert test_label.read_text().splitlines() == ["0 0.2 0.2 0.2 0.2", "1 0.6 0.7 0.4 0.4"]
+
+
+def test_draga_search_prioritizes_supported_identity_and_invalidates_old_index(workspace):
+    from obra.reid import METHOD
+
+    path, c = workspace
+    scan(c)
+    sample = reviewed(c)
+    review_path = c["out"] / "reviews" / f"{sample['id']}.json"
+    review = read_json(review_path)
+    review["target_classes"] = ["vagoneta", "draga"]
+    write_json(review_path, review)
+    entries = {e["path"]: e for e in sample["entries"]}
+    query = entries["view-a/20260101_120000.jpg"]
+    duplicate = entries["view-b/20260101_120000.jpg"]
+    probable = entries["view-a/20260101_120500.jpg"]
+    similar = entries["view-a/20260101_150000.jpg"]
+    context = {"sample_id": sample["id"], "signature": "unit-fixture"}
+    write_json(c["out"] / "run.json", {
+        **context, "parameters": {"classes": ["draga", "vagoneta"]},
+        "images": {e["id"]: {"source_sha256": e["sha256"], "boxes": [
+            {"id": "0", "class": "vagoneta" if e["path"].endswith("unknown.jpg") else "draga"}
+        ]} for e in sample["entries"]},
+    })
+    index = {**context, "method": METHOD, "vectors": {
+        e["id"]: {"0": [0.0, 1.0] if e == probable else [1.0, 0.0]} for e in entries.values()
+    }}
+    write_json(c["out"] / "reid-index.json", index)
+    write_json(c["out"] / "reid-review.json", {
+        **context, "groups": [{"status": "probable", "evidence": "Fixture",
+                              "members": [{"image_id": e["id"], "detection_id": "0", "source_sha256": e["sha256"]}
+                                          for e in (query, probable)]}],
+    })
+    client = TestClient(create_app(path))
+    url = f"/api/images/{query['id']}/dragas/0/similar"
+    result = client.get(url).json()["matches"]
+    assert [(m["image_id"], m["status"]) for m in result] == [(probable["id"], "probable"), (similar["id"], "similar")]
+    assert all(m["unit_id"] is None and m["image_id"] != duplicate["id"] for m in result)
+    index["signature"] = "old-weights"
+    write_json(c["out"] / "reid-index.json", index)
+    assert client.get(url).status_code == 409
+
+
 def test_filename_time_is_inferred_and_invalid_dates_not_repaired():
     assert capture_time("cam_2026-01-31_12-34-56.jpg", "America/Costa_Rica")[0] == "2026-01-31T12:34:56-06:00"
     assert capture_time("20260131123456.jpg", "UTC")[0] == "2026-01-31T12:34:56+00:00"
