@@ -34,6 +34,10 @@ def main():
     validation.add_argument("--compare-grayscale", action="store_true")
     index = sub.add_parser("reid-index", help="Indexar recortes de dragas para búsqueda visual")
     index.add_argument("--model", type=Path, required=True)
+    reid_eval = sub.add_parser("reid-evaluate", help="Medir top-k, mAP y confusiones del buscador de dragas con una referencia de identidad")
+    reid_mode = reid_eval.add_mutually_exclusive_group(required=True)
+    reid_mode.add_argument("--reference", type=Path, help="Referencia de identidad con unit_id y evidence")
+    reid_mode.add_argument("--template", type=Path, help="Crear una plantilla con las dragas de la corrida activa")
     assoc = sub.add_parser("associate")
     assoc.add_argument("--max-minutes", type=float, default=30)
     sub.add_parser("report")
@@ -67,6 +71,14 @@ def main():
         elif args.command == "reid-index":
             from .reid import build_index
             result = build_index(c, args.model)
+        elif args.command == "reid-evaluate":
+            from .reid_eval import evaluate, reference_template
+            if args.template:
+                print(json.dumps(reference_template(c, args.template), ensure_ascii=False, indent=2))
+                return
+            value = evaluate(c, read_json(args.reference, {}))
+            result = {"metrics": value["metrics"], "cross_day": value["cross_day"], "gallery": value["gallery"],
+                      "confusion": value["confusion"], "report": str(c["out"] / "reid-evaluation.json")}
         elif args.command == "associate":
             value = associate(c, args.max_minutes)
             result = {"hypotheses": len(value["links"])}

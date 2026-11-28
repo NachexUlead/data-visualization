@@ -77,3 +77,19 @@ El índice se genera con `obra --config CONFIG reid-index --model MODELO.onnx` t
 El archivo local opcional `reid-review.json` enlaza cada grupo a `sample_id` y `signature`. Cada grupo contiene `status` (`probable` o `confirmed`), `evidence` y una lista `members` con `image_id`, `detection_id` y `source_sha256`. Un grupo confirmado también requiere un `unit_id` persistente de la obra. Las fotos `excavadora_037.PNG`, `excavadora_038.PNG` y `excavadora_039.PNG` quedaron registradas como unidad probable por sus calcomanías, detalles de carrocería y entorno compartido. La evaluación de identidad necesita una referencia independiente con varias observaciones de cada unidad y casos de unidades distintas del mismo tipo y color.
 
 El piloto indexó 14 detecciones en 12 fotos. Al usar `excavadora_038.PNG` como consulta, la similitud visual sola asignó 0,857 a `excavadora_014.PNG` y 0,844 a `excavadora_039.PNG`. El visor da prioridad a la evidencia revisada de las fotos 037 y 039 y mantiene la 014 como parecido visual. Este ejemplo ilustra cómo se ordena la búsqueda.
+
+## Evaluar el buscador de dragas
+
+La evaluación del buscador es independiente de las métricas de detección. Mide si, dada una draga, las otras fotos de **la misma unidad física** aparecen primero. Solo usa la similitud coseno del índice; no lee `reid-review.json` ni el orden del visor, porque ese orden ya favorece los grupos revisados y la medición sería circular.
+
+1. Generar la plantilla con las dragas de la corrida activa:
+   `obra --config CONFIG reid-evaluate --template data/reid-reference.json`
+2. Completar `unit_id` y `evidence` solo cuando la unidad sea verificable (placa, número económico, calcomanía, registro de la obra). Las filas vacías se ignoran. Si se llena una sola de las dos columnas, el comando se detiene. `camera` es opcional.
+3. Ejecutar `obra --config CONFIG reid-evaluate --reference data/reid-reference.json`. El resultado queda en `reid-evaluation.json` y contiene:
+   - `top1` y `top5`: proporción de consultas cuya primera coincidencia correcta queda en esa posición o antes.
+   - `mAP`: precisión promedio de todas las coincidencias correctas.
+   - `cross_day`: top-k usando solo candidatos de otro día, para no premiar fotos casi idénticas tomadas minutos después.
+   - `confusion`: unidad real contra la unidad del primer resultado.
+   - `queries`: el detalle de cada consulta.
+
+Las consultas sin otra observación de la misma unidad no entran al denominador. Cuando no hay ninguna consulta válida, las métricas valen `null`, no cero. La galería es cerrada: solo participan las detecciones etiquetadas. Para que la tabla de confusiones sea útil se necesitan al menos dos unidades distintas del mismo tipo. El archivo de referencia y el reporte quedan fuera de Git junto con el resto de `data/`.
