@@ -88,6 +88,13 @@ docker compose down
 
 El volumen se conserva después de detener o reconstruir el servicio. No uses `down --volumes` si quieres mantener inventario y resultados. El puerto se expone únicamente en localhost y no se publica la aplicación ni las fotografías.
 
+Para guardar una copia del volumen (revisiones, índices, zonas; sin fotos ni pesos) y recuperarla, véase [Respaldar y restaurar los datos](docs/respaldo.md):
+
+```bash
+docker compose run --rm --no-deps -v "$PWD/../obra-respaldos:/respaldos" obra obra backup --output /respaldos --dry-run
+docker compose run --rm --no-deps -v "$PWD/../obra-respaldos:/respaldos:ro" obra obra restore /respaldos/obra-respaldo-AAAAMMDD-HHMMSS.tar.gz
+```
+
 ## Comprobar secretos antes de un commit
 
 ```bash

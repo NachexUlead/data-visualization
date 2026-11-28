@@ -1,6 +1,7 @@
 import argparse
 import json
 import os
+import sys
 from pathlib import Path
 
 from .analysis import associate, detect, inventory, prepare_sample
@@ -63,6 +64,18 @@ def main():
     sub.add_parser("multicamera",help="Generar hipótesis entre cámaras verificadas")
     filters = sub.add_parser("detection-filter-report", help="Medir qué descarta el filtro de zonas y tiempo, y su efecto en precisión")
     filters.add_argument("--report", type=Path, help="Guardar el informe completo en este JSON (por omisión, en la carpeta de resultados)")
+    backup = sub.add_parser("backup", help="Respaldar la carpeta de resultados (revisiones, índices, zonas) en un .tar.gz, sin fotos ni pesos")
+    backup.add_argument("--output", type=Path, required=True, help="Carpeta donde dejar el respaldo, o ruta terminada en .tar.gz")
+    backup.add_argument("--data", type=Path, help="Carpeta a respaldar; por omisión, output_dir de --config (/data en Docker)")
+    backup.add_argument("--dry-run", action="store_true", help="Solo mostrar tamaño y espacio libre, sin escribir")
+    backup.add_argument("--yes", action="store_true", help="Escribir aunque pase de --limit-gb")
+    backup.add_argument("--limit-gb", type=float, default=2.0, help="Pedir --yes si el respaldo sin comprimir pasa de esto")
+    backup.add_argument("--reserve-gb", type=float, default=1.0, help="No escribir si el disco quedaría con menos de esto libre")
+    restore = sub.add_parser("restore", help="Verificar y restaurar un respaldo hecho con obra backup")
+    restore.add_argument("archive", type=Path, help="Archivo .tar.gz del respaldo")
+    restore.add_argument("--data", type=Path, help="Carpeta destino; por omisión, output_dir de --config (/data en Docker)")
+    restore.add_argument("--dry-run", action="store_true", help="Solo verificar manifiesto y SHA-256, sin escribir")
+    restore.add_argument("--replace", action="store_true", help="Reemplazar archivos distintos que ya existan (se guarda copia aparte)")
     args = parser.parse_args()
     try:
         if args.command == "detection-validate":
@@ -78,6 +91,18 @@ def main():
             if result["markdown"] is not None:
                 print(result["markdown"])
                 return
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return
+        if args.command in ("backup", "restore"):
+            from .backup import create, restore
+            log = lambda line: print(line, file=sys.stderr)
+            config = Path(args.config).resolve()  # solo output_dir: no hace falta la fuente de fotos
+            data = args.data or config.parent / read_json(config, {}).get("output_dir", "data")
+            if args.command == "backup":
+                result = create(data, args.output, dry_run=args.dry_run, yes=args.yes, limit_gb=args.limit_gb,
+                                reserve_gb=args.reserve_gb, log=log)
+            else:
+                result = restore(args.archive, data, dry_run=args.dry_run, replace=args.replace, log=log)
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return
         c = settings(args.config, require_source=True)
