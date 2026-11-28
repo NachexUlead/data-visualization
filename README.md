@@ -33,6 +33,10 @@ La demostración original usa **YOLO11n** con Ultralytics en CPU, clase `car`, u
 
 El piloto de maquinaria utiliza dos clases propias, `vagoneta` y `draga`. En esta obra, draga significa excavadora de orugas. Para consultar los datos, las métricas por clase y cómo abrir el piloto en el visor, véase [Detección de maquinaria](docs/deteccion-maquinaria.md).
 
+## Analizar una obra nueva desde la página
+
+En **http://127.0.0.1:8000/#obras** se elige la carpeta de fotos de una obra (o se pega un link público de Drive) y el programa lee, ordena, filtra, detecta y arma la línea de tiempo solo, con barra de progreso. Corre en la misma computadora, sin servicios de pago. Configuración y detalles: [Nueva obra](docs/nueva-obra.md).
+
 ## Configurar la fuente
 
 Para el catálogo público de Drive existente:

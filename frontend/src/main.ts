@@ -6,12 +6,15 @@ import { ActivityTimeline } from './activity-timeline.component';
 import { HeatmapView } from './heatmap.component';
 import { CompareViewPanel } from './compare-view.component';
 import { ReviewQueue } from './review-queue.component';
+import { ObrasPage } from './obras.component';
 
 interface DetectionResult { processed_at: string | null; boxes: Detection[]; view_id?: string | null; passing_vehicles?: PassingVehicle[]; }
 interface FilterView { id: string; description: string; zone: number[][] | null; }
 interface Filters { configured: boolean; error?: string; views?: FilterView[]; summary?: Record<string, Record<string, number>>; passing_vehicles_layer?: { photos: number } | null; }
 interface TimelineState {
   pilot_available?: boolean;
+  obras_available?: boolean;
+  obra_name?: string | null;
   inventory: {
     status: string; entries: Entry[]; scope?: string; source_name?: string;
     source_url?: string; capture_timezone_assumed?: string;
@@ -24,29 +27,31 @@ interface TimelineState {
 }
 
 @Component({
-  selector: 'app-root', standalone: true, imports: [ImagePanel, DragaSearch, ActivityTimeline, HeatmapView, CompareViewPanel, ReviewQueue],
+  selector: 'app-root', standalone: true, imports: [ImagePanel, DragaSearch, ActivityTimeline, HeatmapView, CompareViewPanel, ReviewQueue, ObrasPage],
   template: `
     <header class="topbar">
       <a class="brand" href="/" aria-label="Obra en el Tiempo, inicio"><span class="brand-symbol" aria-hidden="true">◴</span><span>Obra <em>en el</em> Tiempo</span></a>
-      @if (isMachinery || state()?.pilot_available) {
+      @if (isMachinery || state()?.pilot_available || state()?.obras_available || obraSlug || obrasPage()) {
         <div class="collections" role="group" aria-label="Colecciones">
-          <a href="/" [attr.aria-current]="isMachinery ? null : 'page'">Obra</a>
-          <a href="/maquinaria/" [attr.aria-current]="isMachinery && !review() ? 'page' : null">Maquinaria</a>
+          <a href="/" [attr.aria-current]="isMachinery || obraSlug || obrasPage() ? null : 'page'">Obra</a>
+          @if (isMachinery || state()?.pilot_available) {<a href="/maquinaria/" [attr.aria-current]="isMachinery && !review() ? 'page' : null">Maquinaria</a>}
           @if (isMachinery) {<a href="/maquinaria/#revision" [attr.aria-current]="review() ? 'page' : null">Revisión</a>}
+          @if (obraSlug) {<a [href]="'/#obras/' + obraSlug" aria-current="page">{{state()?.obra_name || 'Obra nueva'}}</a>}
+          <a href="/#obras" (click)="openObras($event)" [attr.aria-current]="obrasPage() ? 'page' : null">Obras</a>
         </div>
       } @else {
         <span class="platform-label">Una obra, a través del tiempo</span>
       }
     </header>
     <main>
-      @if (review()) {<review-queue [apiBase]="apiBase"/>} @else {
+      @if (obrasPage()) {<obras-page/>} @else if (review()) {<review-queue [apiBase]="apiBase"/>} @else {
       <div class="page-heading"><span class="eyebrow">REGISTRO FOTOGRÁFICO</span><h1>Mira cómo cambia la obra.</h1><p>Reproduce las capturas o recórrelas a tu ritmo.</p></div>
       @if (error()) {<div class="error" role="alert">{{error()}} <button (click)="reload()" [disabled]="loading()">Reintentar</button></div>}
       @if (loading()) {<div class="empty" role="status">Cargando fotografías…</div>}
       @if (!loading() && state(); as s) {
         @if (entries().length) {
           <section class="collection-bar" aria-label="Selección de fotografías">
-            <div><strong>{{s.inventory.source_name || 'Fotografías de la obra'}}</strong><span>{{entries().length}} capturas · {{dates().length}} fechas @if (s.inventory.scope==='partial_selection') { · Selección parcial }</span></div>
+            <div><strong>{{s.obra_name || s.inventory.source_name || 'Fotografías de la obra'}}</strong><span>{{entries().length}} capturas · {{dates().length}} fechas @if (s.inventory.scope==='partial_selection') { · Selección parcial }</span></div>
             <label>Fecha<select aria-label="Fecha" [value]="day()" (change)="changeDay(value($event))"><option value="">Todas las fechas</option>@for (date of dates(); track date) {<option [value]="date">{{date==='undated' ? 'Sin fecha' : formatDate(date)}}</option>}</select></label>
           </section>
           @if (current(); as e) {
@@ -106,7 +111,7 @@ interface TimelineState {
             <span>La reproducción recorre las fotografías disponibles; el intervalo real entre capturas puede variar.</span>
             @if (s.inventory.source_url) {<a [href]="s.inventory.source_url" target="_blank" rel="noopener">Ver carpeta de origen ↗</a>}
           </footer>
-        } @else {<section class="empty"><h2>Aún no hay fotografías disponibles.</h2><p>La secuencia aparecerá cuando se configure e incorpore una colección real.</p><button (click)="reload()">Actualizar</button></section>}
+        } @else {<section class="empty"><h2>Aún no hay fotografías disponibles.</h2><p>La secuencia aparecerá cuando se configure e incorpore una colección real.</p>@if (s.obras_available && !obraSlug) {<p><a class="button-link primary" href="/#obras" (click)="openObras($event)">Analizar una carpeta de fotos</a></p>} @else if (obraSlug) {<p>Esta obra todavía no tiene fotos analizadas. <a [href]="'/#obras/' + obraSlug">Ver el avance</a></p>}<button (click)="reload()">Actualizar</button></section>}
       }
       }
     </main>
@@ -114,7 +119,10 @@ interface TimelineState {
 })
 export class App implements OnDestroy {
   readonly isMachinery = window.location.pathname.startsWith('/maquinaria/');
-  readonly apiBase = this.isMachinery ? '/maquinaria/api' : '/api';
+  /** Obra creada desde la página: /obras/<obra>/ usa su propia API con las mismas pantallas. */
+  readonly obraSlug = window.location.pathname.match(/^\/obras\/([a-z0-9-]+)\//)?.[1] ?? null;
+  readonly apiBase = this.isMachinery ? '/maquinaria/api' : this.obraSlug ? `/obras/${this.obraSlug}/api` : '/api';
+  obrasPage = signal(!this.isMachinery && !this.obraSlug && window.location.hash.startsWith('#obras'));
   state = signal<TimelineState | null>(null);
   loading = signal(true); error = signal(''); day = signal(''); index = signal(0);
   playing = signal(false); interval = signal(1500); showDetections = signal(true); rotation = signal(0);
@@ -166,7 +174,7 @@ export class App implements OnDestroy {
   }
   playbackStatus = computed(() => this.imageFailed() ? 'Reproducción detenida: no se pudo cargar esta fotografía.' : !this.imageLoaded() ? 'Cargando captura…' : this.playing() ? 'Reproduciendo. Cada captura se carga antes de avanzar.' : this.index()===this.filtered().length-1 && this.filtered().length>1 ? 'Fin de la secuencia. Puedes volver a reproducirla.' : 'Secuencia en pausa.');
   @ViewChild('compare') compare?: CompareViewPanel;
-  constructor() { void this.reload(); }
+  constructor() { if (!this.obrasPage()) void this.reload(); else this.loading.set(false); }
   compareFrom(id: string) {
     this.pause();
     if (this.compare?.openWith(id)) document.getElementById('comparar')?.scrollIntoView({behavior: 'smooth', block: 'start'});
@@ -237,7 +245,16 @@ export class App implements OnDestroy {
     if (this.index()>=this.filtered().length-1) {this.pause(); return;}
     this.timer = setTimeout(() => {this.timer=undefined; this.moveTo(this.index()+1);}, this.interval());
   }
-  @HostListener('window:hashchange') onHashChange() {this.pause(); this.review.set(window.location.hash === '#revision');}
+  @HostListener('window:hashchange') onHashChange() {
+    this.pause(); this.review.set(window.location.hash === '#revision');
+    const obras = !this.isMachinery && !this.obraSlug && window.location.hash.startsWith('#obras');
+    if (obras !== this.obrasPage()) {this.obrasPage.set(obras); if (!obras) void this.reload();}
+  }
+  openObras(event: Event) {
+    // En la página principal se abre sin recargar; desde otra colección, el enlace navega normal.
+    if (this.isMachinery || this.obraSlug) return;
+    event.preventDefault(); this.pause(); history.pushState(null, '', '/#obras'); this.obrasPage.set(true);
+  }
   @HostListener('document:visibilitychange') onVisibilityChange() {if (document.hidden) this.pause();}
   ngOnDestroy() {this.pause();}
 }

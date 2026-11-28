@@ -132,7 +132,7 @@ class LinkReview(BaseModel):
     notes: str = Field(min_length=1, max_length=4000)
 
 
-def create_app(config_path=None, *, pilot_config=None):
+def create_app(config_path=None, *, pilot_config=None, obras=None):
     app = FastAPI(title="Obra en el Tiempo", version="0.1.0")
     def config():
         return settings(config_path or os.environ.get("OBRA_CONFIG", "config.local.json"))
@@ -148,7 +148,7 @@ def create_app(config_path=None, *, pilot_config=None):
     @app.middleware("http")
     async def local_writes(request: Request, call_next):
         origin = request.headers.get("origin")
-        if request.method not in {"GET", "HEAD", "OPTIONS"} and origin and origin not in {"http://127.0.0.1:4200", "http://localhost:4200", "http://127.0.0.1:8000"}:
+        if request.method not in {"GET", "HEAD", "OPTIONS"} and origin and origin not in {"http://127.0.0.1:4200", "http://localhost:4200", "http://127.0.0.1:8000", "http://localhost:8000"}:
             return JSONResponse(status_code=403, content={"detail": "Origen no permitido para escritura local."})
         return await call_next(request)
 
@@ -158,7 +158,11 @@ def create_app(config_path=None, *, pilot_config=None):
 
     @app.get("/api/timeline")
     def timeline():
-        payload = timeline_for(config())
+        c = config()
+        payload = timeline_for(c)
+        payload["obra_name"] = c.get("obra_name")
+        if obras is not None or c.get("obra_name"):
+            payload["obras_available"] = True
         if pilot_config:
             payload["pilot_available"] = True
         return JSONResponse(payload, headers=NO_STORE)
@@ -284,6 +288,11 @@ def create_app(config_path=None, *, pilot_config=None):
 
         app.mount("/maquinaria", create_app(pilot_config), name="machinery")
 
+    if obras is not None:
+        # «Obras»: asistente de obra nueva y un visor por obra en /obras/<obra>/.
+        from .obras_api import register as register_obras
+        register_obras(app, obras, create_app)
+
     # Optional single-origin local serving after `npm run build`.
     static = Path(__file__).resolve().parent.parent / "frontend" / "dist" / "obra" / "browser"
     if static.is_dir():
@@ -292,4 +301,9 @@ def create_app(config_path=None, *, pilot_config=None):
     return app
 
 
-app = create_app(pilot_config=os.environ.get("OBRA_PILOT_CONFIG"))
+def _obras_from_env():
+    from .obras import Obras
+    return Obras.from_env()
+
+
+app = create_app(pilot_config=os.environ.get("OBRA_PILOT_CONFIG"), obras=_obras_from_env())

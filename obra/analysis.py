@@ -130,7 +130,6 @@ def image_rotation(run, image_id):
 
 
 def detect(c, model_path, confidence=0.25, rotation=None, imgsz=640):
-    from PIL import Image, ImageOps
     sample, review = sample_context(c)
     names = target_classes(review)
     if not names or not review.get("selection_reason", "").strip():
@@ -180,23 +179,29 @@ def detect(c, model_path, confidence=0.25, rotation=None, imgsz=640):
             if result and result.get("source_sha256") != actual_sha:
                 raise ValueError("La imagen cambió desde la detección almacenada. Revisa la fuente.")
             if result is None:
-                with Image.open(source) as raw:
-                    im = ImageOps.exif_transpose(raw).convert("RGB")
-                prediction = model.predict(im.rotate(180) if rotation else im, classes=list(class_ids), conf=confidence, imgsz=imgsz, device="cpu", verbose=False, save=False)[0]
-                boxes = []
-                for i, b in enumerate(prediction.boxes):
-                    box = b.xyxyn[0].tolist()
-                    if rotation:box=[1-box[2],1-box[3],1-box[0],1-box[1]]
-                    crop = im.crop((int(box[0]*im.width), int(box[1]*im.height), max(int(box[2]*im.width), int(box[0]*im.width)+1), max(int(box[3]*im.height), int(box[1]*im.height)+1))).resize((32,32))
-                    histogram = crop.histogram()
-                    feature = [sum(histogram[ch*256+k:ch*256+k+32])/1024 for ch in range(3) for k in range(0,256,32)]
-                    from .appearance import describe
-                    boxes.append({"id": str(i), "class": class_ids[int(b.cls.item())], "score": float(b.conf.item()), "box": box, "appearance": feature,"appearance_v2":describe(im,box)})
-                result = {"source_sha256": actual_sha, "source_key": source_key(e), "processed_at": now(), "width": im.width, "height": im.height, "rotation": rotation, "boxes": boxes}
+                result = predict_photo(model, source, actual_sha, e, rotation, class_ids, confidence, imgsz)
                 write_json(cache, result)
         run["images"][e["id"]] = result
     write_json(c["out"] / "run.json", run)
     return run
+
+
+def predict_photo(model, source, actual_sha, e, rotation, class_ids, confidence, imgsz):
+    """Una foto por el detector: cajas en coordenadas de la foto original, aunque se gire la entrada."""
+    from PIL import Image, ImageOps
+    from .appearance import describe
+    with Image.open(source) as raw:
+        im = ImageOps.exif_transpose(raw).convert("RGB")
+    prediction = model.predict(im.rotate(180) if rotation else im, classes=list(class_ids), conf=confidence, imgsz=imgsz, device="cpu", verbose=False, save=False)[0]
+    boxes = []
+    for i, b in enumerate(prediction.boxes):
+        box = b.xyxyn[0].tolist()
+        if rotation:box=[1-box[2],1-box[3],1-box[0],1-box[1]]
+        crop = im.crop((int(box[0]*im.width), int(box[1]*im.height), max(int(box[2]*im.width), int(box[0]*im.width)+1), max(int(box[3]*im.height), int(box[1]*im.height)+1))).resize((32,32))
+        histogram = crop.histogram()
+        feature = [sum(histogram[ch*256+k:ch*256+k+32])/1024 for ch in range(3) for k in range(0,256,32)]
+        boxes.append({"id": str(i), "class": class_ids[int(b.cls.item())], "score": float(b.conf.item()), "box": box, "appearance": feature,"appearance_v2":describe(im,box)})
+    return {"source_sha256": actual_sha, "source_key": source_key(e), "processed_at": now(), "width": im.width, "height": im.height, "rotation": rotation, "boxes": boxes}
 
 
 def iou(a, b):

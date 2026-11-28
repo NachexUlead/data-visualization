@@ -252,8 +252,10 @@ def view_distances(items, neighbors):
     return result
 
 
-def assess(c, entries):
-    """Mide y marca las fotos indicadas; reutiliza las medidas guardadas de fotos sin cambios."""
+def assess(c, entries, progress=None):
+    """Mide y marca las fotos indicadas; reutiliza las medidas guardadas de fotos sin cambios.
+
+    ``progress(hechas, total)`` se llama cada tanto, si se pasa (barra de progreso de la página)."""
     from PIL import Image, ImageOps
 
     from .analysis import camera_rotations
@@ -262,7 +264,9 @@ def assess(c, entries):
     rotations = camera_rotations(c, entries)
     previous = read_json(c["out"] / "quality.json", {}).get("images", {})
     items, skipped = [], {}
-    for e in entries:
+    for n, e in enumerate(entries, 1):
+        if progress and n % 10 == 0:
+            progress(n, len(entries))
         key = source_key(e)
         rule_flags, reasons = period_flags(c, e)
         if rule_flags:
