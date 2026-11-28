@@ -49,6 +49,13 @@ def main():
     daily.add_argument("--camera-down-hours", type=float, help="Horas de luz sin fotos para avisar de cámara caída")
     daily.add_argument("--output", type=Path, help="Carpeta donde escribir resumen-diario.md y .csv")
     daily.add_argument("--include-filtered", action="store_true", help="Contar también las cajas que descarta detection_filters")
+    weekly = sub.add_parser("weekly-report", help="Informe semanal por obra en HTML imprimible: línea de tiempo, resumen diario, trabajando/parada y mapa de calor")
+    weekly.add_argument("--obra-config", type=Path, action="append", help="Configuración de cada obra; se repite. Por defecto, --config")
+    weekly_when = weekly.add_mutually_exclusive_group()
+    weekly_when.add_argument("--week", help="Semana AAAA-Www (2026-W03) o cualquier fecha AAAA-MM-DD de esa semana. Por defecto, la de la foto más reciente")
+    weekly_when.add_argument("--all-weeks", action="store_true", help="Un informe por cada semana con fotos")
+    weekly.add_argument("--output", type=Path, help="Carpeta de salida (por omisión, resultados/informes-semanales)")
+    weekly.add_argument("--include-filtered", action="store_true", help="Contar también las cajas que descarta detection_filters")
     sub.add_parser("work-state", help="Estimar si cada draga detectada trabaja o está parada comparando fotos seguidas de la misma cámara")
     heat = sub.add_parser("heatmap", help="Mapa de calor de uso del terreno: dónde se pararon dragas y vagonetas")
     heat.add_argument("--from", dest="date_from", help="Primer día, AAAA-MM-DD")
@@ -91,6 +98,12 @@ def main():
             if result["markdown"] is not None:
                 print(result["markdown"])
                 return
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return
+        if args.command == "weekly-report":
+            from .weekly_report import run_cli as weekly_cli
+            result = weekly_cli(args.obra_config or [args.config], args.week, args.output, args.include_filtered,
+                                args.all_weeks)
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return
         if args.command in ("backup", "restore"):

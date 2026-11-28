@@ -95,6 +95,12 @@ docker compose run --rm --no-deps -v "$PWD/../obra-respaldos:/respaldos" obra ob
 docker compose run --rm --no-deps -v "$PWD/../obra-respaldos:/respaldos:ro" obra obra restore /respaldos/obra-respaldo-AAAAMMDD-HHMMSS.tar.gz
 ```
 
+Para compartir cómo fue la semana de una obra (línea de tiempo, resumen diario y alertas, trabajando/parada y mapa de calor en una sola página imprimible), véase [Informe semanal por obra](docs/informe-semanal.md): botón «Informe semanal» en la línea de tiempo, http://127.0.0.1:8000/maquinaria/api/weekly-report.html o
+
+```bash
+docker compose run --rm obra obra weekly-report --week 2025-W46
+```
+
 ## Comprobar secretos antes de un commit
 
 ```bash

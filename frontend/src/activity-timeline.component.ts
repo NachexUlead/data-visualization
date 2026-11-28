@@ -51,6 +51,7 @@ const LABELS: Record<string, [string, string]> = { draga: ['draga', 'dragas'], v
               </label>
               @if (a.filters?.configured) {<label class="check"><input type="checkbox" [checked]="includeFiltered()" (change)="changeIncludeFiltered(checked($event))"> Incluir lo filtrado</label>}
               <a class="button-link" [href]="csvUrl()" download>Descargar CSV</a>
+              <a class="button-link" [href]="weeklyUrl()" target="_blank" rel="noopener">Informe semanal</a>
             </div>
           </div>
           @if (a.filters?.configured && removedText(a)) {
@@ -156,6 +157,7 @@ export class ActivityTimeline implements OnInit {
     return text ? '?' + text : '';
   });
   csvUrl = computed(() => this.apiBase + '/activity.csv' + this.query());
+  weeklyUrl = computed(() => this.apiBase + '/weekly-report.html' + (this.includeFiltered() ? '?include_filtered=true' : ''));
 
   ngOnInit() { void this.load(); }
   value(event: Event) { return (event.target as HTMLSelectElement).value; }
