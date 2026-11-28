@@ -366,7 +366,8 @@ def report_markdown(reports):
         lines += ["Las horas con draga son aproximadas: cada foto con draga cuenta la mitad del hueco hasta sus vecinas."
                   " «A la vez» es el máximo de cajas en una sola foto, no unidades distintas."
                   " Trabajando o parada sale de comparar la zona de la draga con las fotos vecinas de la misma cámara:"
-                  " es aproximado y el tráfico que pasa delante puede hacer que una draga quieta cuente como trabajando.", ""]
+                  " es aproximado. Los vehículos detectados y la calzada fuera de la zona de obra no cuentan;"
+                  " un carro que ningún detector marca todavía puede hacer que una draga quieta cuente como trabajando.", ""]
     return "\n".join(lines)
 
 

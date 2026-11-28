@@ -148,7 +148,11 @@ def test_window_respects_gap_and_size():
 
 
 def test_options_are_validated(tmp_path):
-    assert options({})["change_threshold"] == .15
+    assert options({})["change_threshold"] == .08
+    with pytest.raises(ValueError, match="traffic_runs"):
+        options({"work_state": {"traffic_runs": "run.json"}})
+    with pytest.raises(ValueError, match="use_zones"):
+        options({"work_state": {"use_zones": "si"}})
     with pytest.raises(ValueError, match="change_threshold"):
         options({"work_state": {"change_threshold": 2}})
     with pytest.raises(ValueError, match="classes"):

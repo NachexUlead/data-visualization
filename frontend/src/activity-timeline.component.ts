@@ -126,7 +126,7 @@ const LABELS: Record<string, [string, string]> = { draga: ['draga', 'dragas'], v
               } @empty {<p class="activity-empty">Ningún día tiene maquinaria con esta confianza.</p>}
             </div>
           }
-          <p class="activity-note">Las horas son aproximadas: cada foto con maquinaria cuenta la mitad del tiempo hasta la foto anterior y la siguiente, contando como máximo {{a.parameters.gap_minutes}} minutos entre dos fotos. «A la vez» es el máximo de máquinas en una misma foto; no identifica cuál máquina es cuál. Horario de {{a.parameters.capture_timezone || 'la cámara'}}.@if (a.work_state?.available) { Trabajando o parada se estima comparando la zona de la draga con las fotos vecinas de la misma cámara: es aproximado, y el tráfico que pasa delante puede hacer que una draga quieta cuente como trabajando. }</p>
+          <p class="activity-note">Las horas son aproximadas: cada foto con maquinaria cuenta la mitad del tiempo hasta la foto anterior y la siguiente, contando como máximo {{a.parameters.gap_minutes}} minutos entre dos fotos. «A la vez» es el máximo de máquinas en una misma foto; no identifica cuál máquina es cuál. Horario de {{a.parameters.capture_timezone || 'la cámara'}}.@if (a.work_state?.available) { Trabajando o parada se estima comparando la zona de la draga con las fotos vecinas de la misma cámara: es aproximado. Los vehículos detectados y la calzada fuera de la zona de obra no cuentan; un carro que ningún detector marca todavía puede hacer que una draga quieta cuente como trabajando. }</p>
         </section>
       }
     }
