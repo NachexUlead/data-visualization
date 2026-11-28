@@ -86,7 +86,37 @@ def model_class_names(review, names):
     return {name: value for name, value in mapping.items() if name != value}
 
 
-def detect(c, model_path, confidence=0.25, rotation=0, imgsz=640):
+def camera_rotations(c, entries, override=None):
+    """Rotación de inferencia por foto: la de la línea de comandos o la de cada cámara en la configuración.
+
+    ``camera_rotation`` acepta 0/180 para toda la fuente o un objeto {carpeta: 0|180}; la clave
+    ``"*"`` fija el valor por omisión. La carpeta es ``folder_hint`` del inventario.
+    """
+    if override is not None:
+        if override not in (0, 180):
+            raise ValueError("La rotación de inferencia debe ser 0 o 180 grados.")
+        return {e["id"]: override for e in entries}
+    setting = c.get("camera_rotation", 0)
+    if isinstance(setting, dict):
+        default = setting.get("*", 0)
+        values = {e["id"]: setting.get(e.get("folder_hint"), default) for e in entries}
+    else:
+        values = {e["id"]: setting for e in entries}
+    if any(isinstance(v, bool) or v not in (0, 180) for v in [*values.values(), *(setting.values() if isinstance(setting, dict) else [setting])]):
+        raise ValueError("camera_rotation debe ser 0, 180 o un objeto {carpeta: 0|180}.")
+    return values
+
+
+def image_rotation(run, image_id):
+    """Rotación usada al detectar una foto de una corrida guardada."""
+    result = run["images"].get(image_id, {})
+    if "rotation" in result:
+        return result["rotation"]
+    value = run["parameters"].get("rotation", 0)
+    return value if value in (0, 180) else 0
+
+
+def detect(c, model_path, confidence=0.25, rotation=None, imgsz=640):
     from PIL import Image, ImageOps
     sample, review = sample_context(c)
     names = target_classes(review)
@@ -100,8 +130,8 @@ def detect(c, model_path, confidence=0.25, rotation=0, imgsz=640):
         raise ValueError("Indica un archivo local de pesos .pt existente; no se descargan pesos automáticamente.")
     if not 0 < confidence < 1:
         raise ValueError("La confianza debe estar entre 0 y 1.")
-    if rotation not in (0,180):
-        raise ValueError("La rotación de inferencia debe ser 0 o 180 grados.")
+    rotations = camera_rotations(c, sample["entries"], rotation)
+    distinct = set(rotations.values())
     if imgsz < 32 or imgsz % 32:
         raise ValueError("imgsz debe ser un múltiplo positivo de 32.")
     from ultralytics import YOLO
@@ -116,13 +146,22 @@ def detect(c, model_path, confidence=0.25, rotation=0, imgsz=640):
     import ultralytics
     selection = {"class": names[0]} if len(names) == 1 else {"classes": sorted(names)}
     params = {"weights_sha256": digest(model_path), "weights_name": model_path.name, **selection,
-              "confidence": confidence, "imgsz": imgsz, "device": "cpu", "ultralytics": ultralytics.__version__, "rotation":rotation,"pipeline": 3}
+              "confidence": confidence, "imgsz": imgsz, "device": "cpu", "ultralytics": ultralytics.__version__, "pipeline": 3}
+    mixed = len(distinct) > 1
+    if mixed:
+        # Cada cámara conserva su orientación; la firma cambia si cambia la asignación.
+        params["rotation"] = "por-camara"
+        params["rotation_by_camera"] = {e.get("folder_hint"): rotations[e["id"]] for e in sample["entries"]}
+    else:
+        params["rotation"] = distinct.pop() if distinct else 0
     if aliases:
         params["model_class_names"] = aliases
     signature = fingerprint(params)
     run = {"signature": signature, "sample_id": sample["id"], "parameters": params, "processed_at": now(), "images": {}}
     for e in sample["entries"]:
-        cache = c["out"] / "detections" / signature / f"{source_key(e)}.json"
+        rotation = rotations[e["id"]]
+        name = f"{source_key(e)}-r{rotation}.json" if mixed else f"{source_key(e)}.json"
+        cache = c["out"] / "detections" / signature / name
         with open_source(c, e) as (source, actual_sha):
             result = read_json(cache)
             if result and result.get("source_sha256") != actual_sha:
@@ -140,7 +179,7 @@ def detect(c, model_path, confidence=0.25, rotation=0, imgsz=640):
                     feature = [sum(histogram[ch*256+k:ch*256+k+32])/1024 for ch in range(3) for k in range(0,256,32)]
                     from .appearance import describe
                     boxes.append({"id": str(i), "class": class_ids[int(b.cls.item())], "score": float(b.conf.item()), "box": box, "appearance": feature,"appearance_v2":describe(im,box)})
-                result = {"source_sha256": actual_sha, "source_key": source_key(e), "processed_at": now(), "width": im.width, "height": im.height, "boxes": boxes}
+                result = {"source_sha256": actual_sha, "source_key": source_key(e), "processed_at": now(), "width": im.width, "height": im.height, "rotation": rotation, "boxes": boxes}
                 write_json(cache, result)
         run["images"][e["id"]] = result
     write_json(c["out"] / "run.json", run)

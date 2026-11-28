@@ -93,3 +93,12 @@ La evaluación del buscador es independiente de las métricas de detección. Mid
    - `queries`: el detalle de cada consulta.
 
 Las consultas sin otra observación de la misma unidad no entran al denominador. Cuando no hay ninguna consulta válida, las métricas valen `null`, no cero. La galería es cerrada: solo participan las detecciones etiquetadas. Para que la tabla de confusiones sea útil se necesitan al menos dos unidades distintas del mismo tipo. El archivo de referencia y el reporte quedan fuera de Git junto con el resto de `data/`.
+
+## Cámaras montadas al revés
+
+Algunas cámaras de obra están invertidas. Si se detecta sin girar la imagen, SiteSense marca autos y árboles como dragas. La orientación de inferencia se declara en la configuración con `camera_rotation`:
+
+- `0` o `180` aplica el mismo valor a toda la fuente.
+- Un objeto `{"carpeta": 180, "*": 0}` asigna un valor por cámara. La carpeta es la `folder_hint` del inventario y `"*"` fija el valor por omisión.
+
+`obra detect` usa ese valor cuando no se pasa `--rotation`. Si se pasa, prevalece sobre la configuración. La foto original no se modifica: se gira solo la entrada del modelo y las cajas vuelven a las coordenadas originales. Cada resultado guarda la `rotation` usada. Si las cámaras de una muestra tienen orientaciones distintas, la corrida registra `"rotation": "por-camara"` y la tabla `rotation_by_camera`. La firma de la corrida cambia cuando cambia la asignación. `reid-index` gira los recortes de cámaras invertidas antes de calcular el embedding, así que los índices anteriores (`dinov2-small-cls-rgb-v1`) deben regenerarse.

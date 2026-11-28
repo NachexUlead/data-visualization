@@ -2,11 +2,11 @@
 
 import math
 
-from .analysis import active_run, sample_context
+from .analysis import active_run, image_rotation, sample_context
 from .sources import open_source
 from .storage import digest, now, read_json, write_json
 
-METHOD = "dinov2-small-cls-rgb-v1"
+METHOD = "dinov2-small-cls-rgb-v2"
 
 
 def gallery(c):
@@ -48,6 +48,8 @@ def build_index(c, model_path):
         x1, y1, x2, y2 = box["box"]
         crop = image.crop((math.floor(x1 * image.width), math.floor(y1 * image.height),
                            math.ceil(x2 * image.width), math.ceil(y2 * image.height)))
+        if image_rotation(run, entry["id"]) == 180:
+            crop = crop.rotate(180)  # La cámara está invertida: el embedding se calcula con la máquina derecha.
         canvas = ImageOps.pad(crop, (224, 224), method=Image.Resampling.BICUBIC, color=(124, 116, 104))
         pixels = (np.asarray(canvas, dtype=np.float32) / 255 - mean) / std
         tokens = session.run(["last_hidden_state"], {"pixel_values": pixels.transpose(2, 0, 1)[None]})[0]

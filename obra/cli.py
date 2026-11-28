@@ -22,7 +22,7 @@ def main():
     det.add_argument("--model", type=Path, required=True)
     det.add_argument("--confidence", type=float, default=.25)
     det.add_argument("--imgsz", type=int, default=640, help="Tamaño de entrada, múltiplo de 32")
-    det.add_argument("--rotation",type=int,choices=(0,180),default=0,help="Rotar solo la inferencia; cajas devueltas a las coordenadas originales")
+    det.add_argument("--rotation",type=int,choices=(0,180),default=None,help="Rotar solo la inferencia; cajas devueltas a las coordenadas originales. Sin este valor se usa camera_rotation de la configuración")
     dataset = sub.add_parser("detection-dataset", help="Exportar cajas revisadas de vagonetas y dragas para entrenar YOLO")
     dataset.add_argument("--manifest", type=Path, required=True)
     dataset.add_argument("--output", type=Path, required=True)
