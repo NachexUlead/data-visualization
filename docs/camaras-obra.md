@@ -11,6 +11,7 @@ Cada cámara de obra tuvo tramos que no sirven: la ráfaga de instalación, prue
   - `path_prefix`: el inicio de la ruta en el inventario.
   - `usable`: `false` descarta el periodo.
   - `rotation`: `0` o `180`. Prevalece sobre `camera_rotation`.
+  - `reference`: ruta (como en el inventario) de una foto con el encuadre correcto del tramo. Es opcional; sin ella se elige sola. Ver [camara-movida.md](camara-movida.md).
 - `daylight`: `["HH:MM", "HH:MM"]`. Las fotos fuera de ese horario se marcan como `noche`. El inicio es inclusivo y el fin exclusivo.
 
 Gana el primer periodo que coincide **y** declara la clave pedida, así que los más específicos van primero. `--rotation` en la línea de comandos sigue teniendo prioridad sobre todo.

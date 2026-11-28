@@ -15,11 +15,17 @@ Las fechas son hora local de la cámara (la del nombre de archivo), sin zona. ``
 ``to`` también; sin ``from`` o ``to`` el periodo queda abierto. ``folder`` limita el periodo a una
 ``folder_hint`` exacta y ``path_prefix`` al inicio de la ruta. Gana el primer periodo que coincide
 y declara la clave pedida (``rotation`` o ``usable``), así que los periodos más específicos van antes.
+
+``reference`` (opcional) es la ruta de una foto del inventario que muestra el encuadre correcto del
+tramo. Sin ella, ``obra quality`` elige como referencia la foto más parecida al resto del tramo.
 """
 
+import re
 from datetime import datetime, time
 
-PERIOD_KEYS = {"name", "folder", "path_prefix", "from", "to", "rotation", "usable", "reason"}
+DATE_FOLDER = re.compile(r"^\d{4}-?\d{2}-?\d{2}$")
+
+PERIOD_KEYS = {"name", "folder", "path_prefix", "from", "to", "rotation", "usable", "reason", "reference"}
 
 
 def _moment(value):
@@ -54,6 +60,8 @@ def periods(c):
             raise ValueError("La rotación de un periodo debe ser 0 o 180.")
         if "usable" in item and not isinstance(item["usable"], bool):
             raise ValueError("usable debe ser true o false.")
+        if "reference" in item and (not isinstance(item["reference"], str) or not item["reference"].strip()):
+            raise ValueError("reference debe ser la ruta de una foto del inventario.")
     return items
 
 
@@ -78,6 +86,28 @@ def period_value(c, entry, key):
         if key in period and _matches(period, entry, moment):
             return period[key], period
     return None, None
+
+
+def tramo_for(c, entry):
+    """(clave, periodo) del tramo de cámara de una foto, para compararla con su vista de referencia.
+
+    El tramo es el primer periodo usable que coincide (los no usables se descartan antes por regla).
+    Sin periodo, el tramo es la cámara entera (la carpeta sin las subcarpetas diarias).
+    """
+    moment = _moment(entry.get("captured_at"))
+    for index, period in enumerate(periods(c)):
+        if period.get("usable") is False or not _matches(period, entry, moment):
+            continue
+        name = period.get("name") or f"periodo {index + 1}"
+        key = f"{camera_key(entry)}|{name}" if "folder" in period else name
+        return key, period
+    return camera_key(entry), None
+
+
+def camera_key(entry):
+    """Cámara de una foto: su carpeta sin las subcarpetas diarias (``20251006``, ``2026-02-12``)."""
+    parts = [p for p in (entry.get("folder_hint") or "").split("/") if p and p != "." and not DATE_FOLDER.match(p)]
+    return "/".join(parts) or "."
 
 
 def period_flags(c, entry):

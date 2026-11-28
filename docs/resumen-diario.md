@@ -44,6 +44,9 @@ Si la obra tiene `detection_filters` (ver [filtro-detecciones.md](filtro-detecci
 | Sin fotos de día | Una cámara no mandó ninguna foto de día. Los días sin fotos dentro del periodo también aparecen. |
 | Pocas fotos | Llegó menos de `low_coverage` (50 %) de lo esperado. |
 | Fotos sin procesar | Hay fotos del día sin detección; las horas de maquinaria pueden quedarse cortas. |
+| Cámara movida | `obra quality` marcó fotos del día que no coinciden con la vista de referencia de su tramo (otra escena, encuadre corrido o apuntando al techo, alero o cielo) o con sus vecinas. Dice cuántas de cuántas y de qué hora a qué hora. Ver [camara-movida.md](camara-movida.md). |
+
+La alerta de cámara movida necesita `quality.json`. Sin él, el Markdown dice «Cámara movida: sin revisar». El CSV trae al final la columna `camara_movida` (sí/no).
 
 El día en curso solo cuenta las horas de luz ya transcurridas, así que no avisa de fotos que todavía no tocaba tomar.
 
@@ -65,4 +68,4 @@ Si no se indica `photo_interval_minutes` (ni `expected_photos_per_day`), el inte
 
 ## Pruebas
 
-`tests/test_daily_report.py`: horas con draga, vagonetas, fotos esperadas estimadas y configuradas, cámara caída, días sin fotos, día en curso, filtros de fecha, Markdown, CSV, rutas de la API y el comando con dos obras.
+`tests/test_daily_report.py`: horas con draga, vagonetas, fotos esperadas estimadas y configuradas, cámara caída, días sin fotos, día en curso, filtros de fecha, Markdown, CSV, rutas de la API y el comando con dos obras. `tests/test_camera_moved.py`: la alerta de cámara movida.

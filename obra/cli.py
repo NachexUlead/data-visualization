@@ -17,7 +17,7 @@ def main():
     inv.add_argument("--rehash", action="store_true")
     drive = sub.add_parser("drive-index", help="Importar solo referencias de Drive; sin descargar fotografías")
     drive.add_argument("--manifest", type=Path, required=True)
-    quality = sub.add_parser("quality", help="Marcar fotos oscuras, borrosas o con la cámara movida antes de muestrear")
+    quality = sub.add_parser("quality", help="Marcar fotos oscuras, borrosas o con la cámara movida (contra la vista de referencia de su tramo) antes de muestrear")
     quality.add_argument("--scope", choices=("inventory", "sample"), default="inventory")
     sample = sub.add_parser("sample", help="Preparar una muestra sin sobrescribir revisiones")
     sample.add_argument("--limit", type=int, default=12)
@@ -176,7 +176,9 @@ def main():
             if not entries:
                 raise ValueError("Primero genera un inventario con fotografías.")
             value = assess(c, entries)
-            result = {**value["summary"], "report": str(c["out"] / "quality.json")}
+            result = {**value["summary"], "report": str(c["out"] / "quality.json"),
+                      "references": {t: r["path"] for t, r in value["references"].items()},
+                      "suggested_breaks": value["suggested_breaks"], "warnings": value["warnings"]}
         elif args.command == "sample":
             value = prepare_sample(c, args.limit)
             result = {"sample_id": value["id"], "count": len(value["entries"]), "review": str(c["out"] / "reviews" / f"{value['id']}.json")}

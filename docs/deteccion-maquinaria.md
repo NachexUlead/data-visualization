@@ -114,7 +114,8 @@ Algunas cámaras de obra están invertidas. Si se detecta sin girar la imagen, S
 | `sin_contraste` | Desviación de luminancia < 20: imagen lavada, empañada o con la cámara apuntando a un plano (techo, pared) |
 | `borrosa` | Desviación de bordes < 9 a 256 px: lente empañada o desenfocada |
 | `encuadre` | Distancia mediana de dHash > 30 (de 64) a las 6 fotos anteriores y posteriores de la misma cámara |
+| `camara_movida` | No coincide con la vista de referencia de su tramo de cámara: parecido de bordes < 0,35, encuadre corrido > 10 % o una gran zona lisa nueva (techo, alero, cielo). Ver [camara-movida.md](camara-movida.md) |
 
-El encuadre se compara con fotos cercanas en el tiempo. Un cambio de vista que se mantiene varios días se acepta como la nueva vista y solo se marcan las fotos aisladas. Los umbrales se ajustan con `quality_thresholds` en la configuración. Cuando existe `quality.json`, `obra sample` deja fuera las fotos marcadas. Para incluirlas, se usa `"exclude_invalid_photos": false`.
+`encuadre` compara con fotos cercanas en el tiempo: un cambio de vista que se mantiene varios días se acepta como la nueva vista y solo se marcan las fotos aisladas. `camara_movida` compara con la referencia del tramo, así que también marca una cámara que quedó movida varios días; si el cambio es una vista nueva legítima, se declara como periodo nuevo en `camera_periods`. Los umbrales se ajustan con `quality_thresholds` en la configuración. Cuando existe `quality.json`, `obra sample` deja fuera las fotos marcadas. Para incluirlas, se usa `"exclude_invalid_photos": false`.
 
 Calibración (nov 2026): de 1031 fotos diurnas de proeri, Limoncito y Ticabán, el filtro marcó 20, todas de proeri. Al revisarlas a ojo, las 20 eran inválidas: 14 con la cámara apuntando al cielo raso, 2 con la lente empañada, 1 negra, 1 verde, 1 sobreexpuesta y 1 con colores invertidos. En las láminas revisadas no vi fotos útiles marcadas por error.

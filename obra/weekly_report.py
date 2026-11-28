@@ -23,7 +23,7 @@ DAY_NAMES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "d
 MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
           "octubre", "noviembre", "diciembre"]
 ALERT_TEXT = {"camara_caida": "Cámara caída", "sin_fotos": "Sin fotos de día", "pocas_fotos": "Pocas fotos",
-              "sin_procesar": "Fotos sin procesar"}
+              "sin_procesar": "Fotos sin procesar", "camara_movida": "Cámara movida"}
 
 
 def parse_week(value):
@@ -143,6 +143,7 @@ def weekly_report(c, week=None, include_filtered=False, now=None, with_heatmap=T
         "max_dragas": max((d["machines"].get("draga", {}).get("max_simultaneous", 0) for d in daily["days"]), default=0),
         "max_vagonetas": s["max_vagonetas"],
         "camera_down_alerts": s["camera_down_alerts"], "days_with_alerts": s["days_with_alerts"],
+        "camera_moved_alerts": s.get("camera_moved_alerts", 0),
         "days": s["days"],
     }
     comparison = None
@@ -331,7 +332,8 @@ def _tiles(value):
     tiles.append(_tile("Fotos recibidas", str(s["photos_received"]),
                        f"{coverage}<br>{s['photos_processed']} con detección"))
     tiles.append(_tile("Alertas de cámara", str(s["camera_down_alerts"]),
-                       f"{s['days_with_alerts']} de {s['days']} días con alguna alerta"))
+                       f"{s['days_with_alerts']} de {s['days']} días con alguna alerta"
+                       + (f"<br>{s['camera_moved_alerts']} de cámara movida" if s.get("camera_moved_alerts") else "")))
     return '<div class="tiles">' + "".join(tiles) + "</div>"
 
 
@@ -366,7 +368,7 @@ def _day_table(value):
         cells.append(f"{_num(d['longest_gap_hours'])} h")
         flags = sorted({ALERT_TEXT.get(a["type"], a["type"]) for a in d["alerts"]})
         cells.append(", ".join(flags) or "—")
-        cls = ' class="alert"' if any(a["type"] in {"camara_caida", "sin_fotos"} for a in d["alerts"]) else ""
+        cls = ' class="alert"' if any(a["type"] in {"camara_caida", "sin_fotos", "camara_movida"} for a in d["alerts"]) else ""
         rows.append(f"<tr{cls}>" + "".join(f"<td>{c}</td>" for c in cells) + "</tr>")
     return '<table class="days">' + "".join(rows) + "</table>"
 

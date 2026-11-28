@@ -33,7 +33,11 @@ ALERT_TEXT = {
     "sin_fotos": "Sin fotos de día",
     "pocas_fotos": "Pocas fotos",
     "sin_procesar": "Fotos sin procesar",
+    "camara_movida": "Cámara movida",
 }
+
+MOVED_KINDS = {"otra_escena": "otra escena", "desplazada": "encuadre corrido",
+               "techo_o_alero": "apunta al techo, alero o cielo", "encuadre": "encuadre distinto a las vecinas"}
 
 
 def _options(c, camera_down_hours=None):
@@ -98,6 +102,7 @@ def _camera_gaps(moments, window_start, window_end):
 def daily_report(c, date_from=None, date_to=None, camera_down_hours=None, now=None, include_filtered=False):
     from .activity import activity_for
     from .analysis import inventory as read_inventory
+    from .quality import moved_photos
 
     o = _options(c, camera_down_hours)
     first_asked, last_asked = _parse_day(date_from, "date_from"), _parse_day(date_to, "date_to")
@@ -124,6 +129,27 @@ def daily_report(c, date_from=None, date_to=None, camera_down_hours=None, now=No
     for photos in timed_by_camera.values():
         photos.sort()
     cameras = sorted(timed_by_camera)
+
+    # Cámara movida o apuntando al techo, según `obra quality` (comparación con la referencia del tramo).
+    quality_available = (c["out"] / "quality.json").exists()
+    moved_by_day = defaultdict(list)
+    photos_by_camera_day = defaultdict(int)
+    for entry in inv.get("entries", []):
+        if not entry.get("captured_at"):
+            continue
+        try:
+            moment = datetime.fromisoformat(entry["captured_at"]).astimezone(zone)
+        except ValueError:
+            continue
+        photos_by_camera_day[(entry.get("folder_hint") or ".", moment.date().isoformat())] += 1
+    by_id = {e["id"]: e for e in inv.get("entries", [])}
+    for entry_id, info in moved_photos(c, inv.get("entries", [])).items() if quality_available else ():
+        entry = by_id[entry_id]
+        try:
+            moment = datetime.fromisoformat(entry["captured_at"]).astimezone(zone)
+        except (TypeError, ValueError, KeyError):
+            continue
+        moved_by_day[(entry.get("folder_hint") or ".", moment.date().isoformat())].append((moment, info))
 
     start_h, end_h = o["daylight"]
     daylight_minutes = (end_h - start_h) * 60
@@ -176,6 +202,19 @@ def daily_report(c, date_from=None, date_to=None, camera_down_hours=None, now=No
                                    "hours": round((b - a).total_seconds() / 3600, 2),
                                    "detail": f"{camera}: sin fotos de {_hhmm(a)} a {_hhmm(b)}"
                                              f" ({_decimal((b - a).total_seconds() / 3600, 1)} h)."})
+        for camera in cameras:
+            moved = sorted(moved_by_day.get((camera, key), []), key=lambda m: m[0])
+            if not moved:
+                continue
+            kinds = sorted({MOVED_KINDS.get(i["kind"], i["kind"] or "encuadre") for _, i in moved})
+            total = photos_by_camera_day[(camera, key)]
+            first, last = _hhmm(moved[0][0]), _hhmm(moved[-1][0])
+            when = f"a las {first}" if len(moved) == 1 else f"de {first} a {last}"
+            alerts.append({"type": "camara_movida", "camera": camera, "photos": len(moved), "of": total,
+                           "from": first, "to": last, "kinds": kinds,
+                           "tramo": moved[0][1].get("tramo"),
+                           "detail": f"{camera}: {len(moved)} de {total} fotos no coinciden con la vista de referencia"
+                                     f" ({', '.join(kinds)}), {when}."})
         expected = None
         if expected_per_camera is not None:
             elapsed = (window_end - window_start).total_seconds() / 60
@@ -218,6 +257,7 @@ def daily_report(c, date_from=None, date_to=None, camera_down_hours=None, now=No
             "gap_minutes": activity["parameters"]["gap_minutes"],
             "weights_name": activity["parameters"]["weights_name"],
             "include_filtered": bool(include_filtered), "filters": activity.get("filters"),
+            "quality_available": quality_available,
             "work_state": activity.get("work_state"),
             "date_from": days[0].isoformat() if days else None, "date_to": days[-1].isoformat() if days else None,
         },
@@ -225,6 +265,7 @@ def daily_report(c, date_from=None, date_to=None, camera_down_hours=None, now=No
             "days": len(rows),
             "days_with_alerts": sum(1 for r in rows if any(a["type"] != "sin_procesar" for a in r["alerts"])),
             "camera_down_alerts": sum(1 for r in rows for a in r["alerts"] if a["type"] in {"camara_caida", "sin_fotos"}),
+            "camera_moved_alerts": sum(1 for r in rows for a in r["alerts"] if a["type"] == "camara_movida"),
             "photos_received": sum(r["photos_received"] for r in rows),
             "photos_expected": sum(r["photos_expected"] for r in rows) if expected_per_camera is not None else None,
             "draga_hours": round(sum(r["machines"].get("draga", {}).get("approx_hours", 0) for r in rows), 2),
@@ -262,7 +303,7 @@ def _machine(row, name, field, default=""):
 CSV_HEADER = ["obra", "fecha", "dia_parcial", "fotos_recibidas", "fotos_de_dia", "fotos_esperadas", "cobertura_pct",
               "fotos_procesadas", "horas_draga_aprox", "max_dragas_a_la_vez", "max_vagonetas_a_la_vez",
               "mayor_hueco_horas", "camara_caida", "alertas",
-              "horas_draga_trabajando", "horas_draga_parada", "horas_draga_sin_dato"]
+              "horas_draga_trabajando", "horas_draga_parada", "horas_draga_sin_dato", "camara_movida"]
 
 
 def report_csv(reports):
@@ -283,6 +324,7 @@ def report_csv(reports):
                 " | ".join(a["detail"] for a in row["alerts"]),
                 *[_decimal(((row["machines"].get("draga") or {}).get("work_hours") or {}).get(state))
                   for state in ("trabajando", "parada", "sin_dato")],
+                "sí" if any(a["type"] == "camara_movida" for a in row["alerts"]) else "no",
             ])
     return "﻿" + out.getvalue()
 
@@ -330,6 +372,10 @@ def report_markdown(reports):
         lines += [f"- Horario de luz: {p['daylight'][0]:02d}:00 a {p['daylight'][1]:02d}:00. "
                   f"Cámaras: {len(p['cameras'])}. Fotos de día esperadas: {expected}.",
                   f"- Alerta de cámara caída: más de {_decimal(p['camera_down_hours'], 1)} h sin fotos de día.",
+                  "- Cámara movida: " + (f"{s.get('camera_moved_alerts', 0)} alertas; cada foto se compara con la vista"
+                                         " de referencia de su tramo (`obra quality`)."
+                                         if p.get("quality_available") else
+                                         "sin revisar; corre `obra quality` para comparar cada foto con la vista de su tramo."),
                   f"- Total: {s['photos_received']} fotos recibidas"
                   + (f" de {s['photos_expected']} esperadas de día" if s["photos_expected"] is not None else "")
                   + f", {_decimal(s['draga_hours'])} h aproximadas con draga, máximo {s['max_vagonetas']}"

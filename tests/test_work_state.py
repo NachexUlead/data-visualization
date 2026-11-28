@@ -188,7 +188,7 @@ def test_activity_and_daily_report_split_hours(obra):
     text = report_markdown([report])
     assert "Draga trabajando / parada / sin dato (h)" in text and "Draga trabajando / parada / sin dato:" in text
     table = report_csv([report]).lstrip("﻿").splitlines()
-    assert table[0].endswith("horas_draga_trabajando;horas_draga_parada;horas_draga_sin_dato")
+    assert table[0].endswith("horas_draga_trabajando;horas_draga_parada;horas_draga_sin_dato;camara_movida")
 
 
 def test_stale_state_is_ignored(obra):
