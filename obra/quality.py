@@ -29,8 +29,8 @@ DEFAULT_THRESHOLDS = {
     "min_sharpness": 9.0,      # Desviación de bordes (FIND_EDGES) a 256 px: por debajo, desenfocada.
     "max_view_distance": 30,   # Distancia de Hamming (de 64) a las vecinas de la misma cámara.
     "neighbors": 6,            # Vecinas por lado, ordenadas por hora de captura.
-    "min_reference_correlation": 0.35,  # Parecido de bordes con la referencia del tramo (−1 a 1).
-    "max_reference_shift_pct": 10,      # Desplazamiento máximo aceptado, en % del ancho o del alto.
+    "min_reference_correlation": 0.25,  # Parecido de bordes con la referencia del tramo (−1 a 1).
+    "max_reference_shift_pct": 15,      # Desplazamiento máximo aceptado, en % del ancho o del alto.
     "min_flat_gain": 0.25,              # Fracción extra de celdas lisas que indica techo, alero o cielo.
 }
 

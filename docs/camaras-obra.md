@@ -44,7 +44,8 @@ La raíz de la fuente es la carpeta `diara_limoncito`. Así, las fotos ya correg
   {"name": "L1", "from": "2025-09-18T08:28:40", "to": "2025-11-06T13:13:23", "usable": false, "reason": "Sobreexpuesta; usar solo tras revisión"},
   {"name": "L2-empañada", "from": "2026-01-23T00:00:00", "to": "2026-02-11T11:54:04", "usable": false, "reason": "Lente empañada"},
   {"name": "L2", "from": "2025-11-06T13:18:26", "to": "2026-02-11T11:54:04", "rotation": 0, "usable": true},
-  {"name": "L3-tratadas", "path_prefix": "imagenes_tratadas/", "from": "2026-02-11T12:24:18", "to": "2026-04-17T13:48:24", "rotation": 0, "usable": true},
+  {"name": "L3-sin-techo", "path_prefix": "imagenes_tratadas/", "from": "2026-02-11T12:24:18", "to": "2026-03-01T23:59:59", "rotation": 0, "usable": true},
+  {"name": "L3-con-techo", "path_prefix": "imagenes_tratadas/", "from": "2026-03-02T00:00:00", "to": "2026-04-17T13:48:24", "rotation": 0, "usable": true},
   {"name": "L3-crudas", "from": "2026-04-17T14:30:02", "rotation": 180, "usable": true}
 ]
 ```

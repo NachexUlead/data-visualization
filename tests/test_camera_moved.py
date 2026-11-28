@@ -63,7 +63,8 @@ def test_view_check_tells_same_view_shift_other_scene_and_ceiling():
     moved = view_check(ref, edges(shot(dx=60)), limits)
     assert moved["kind"] == "desplazada" and moved["shift"]["x_pct"] < 0  # La escena aparece corrida a la izquierda.
     assert "hacia la izquierda" in describe_view(moved)
-    down = view_check(ref, edges(shot(dy=-37)), limits)
+    strict = thresholds({"quality_thresholds": {"max_reference_shift_pct": 10}})  # La escena sintética solo da para 12 % vertical.
+    down = view_check(ref, edges(shot(dy=-37)), strict)
     assert down["kind"] == "desplazada" and down["shift"]["y_pct"] > 0
     other = view_check(ref, edges(scene(9)), limits)
     assert other["kind"] == "otra_escena" and other["correlation"] < .35
