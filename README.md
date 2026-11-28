@@ -1,5 +1,7 @@
 # Obra en el Tiempo
 
+> Para revisar el PR 1 (maquinaria, línea de tiempo, informes y revisión) en 10 minutos, véase [docs/guia-pr1.md](docs/guia-pr1.md).
+
 Una sola pantalla para recorrer fotografías reales de una construcción y ver los carros detectados. Angular para el visor y Python/FastAPI para la API y el análisis, ejecutados en Docker. Proyecto independiente de dIAra.
 
 ## Probar la aplicación
