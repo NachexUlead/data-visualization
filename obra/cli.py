@@ -40,6 +40,13 @@ def main():
     reid_mode = reid_eval.add_mutually_exclusive_group(required=True)
     reid_mode.add_argument("--reference", type=Path, help="Referencia de identidad con unit_id y evidence")
     reid_mode.add_argument("--template", type=Path, help="Crear una plantilla con las dragas de la corrida activa")
+    daily = sub.add_parser("daily-report", help="Resumen diario por obra: horas con draga, vagonetas, fotos y cámara caída")
+    daily.add_argument("--obra-config", type=Path, action="append", help="Configuración de cada obra; se repite. Por defecto, --config")
+    daily.add_argument("--date", help="Un solo día, AAAA-MM-DD")
+    daily.add_argument("--from", dest="date_from", help="Primer día, AAAA-MM-DD")
+    daily.add_argument("--to", dest="date_to", help="Último día, AAAA-MM-DD")
+    daily.add_argument("--camera-down-hours", type=float, help="Horas de luz sin fotos para avisar de cámara caída")
+    daily.add_argument("--output", type=Path, help="Carpeta donde escribir resumen-diario.md y .csv")
     assoc = sub.add_parser("associate")
     assoc.add_argument("--max-minutes", type=float, default=30)
     sub.add_parser("report")
@@ -51,6 +58,15 @@ def main():
         if args.command == "detection-validate":
             from .detection_dataset import validate_dataset
             result = validate_dataset(args.model, args.dataset, args.report, args.imgsz, args.compare_grayscale)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return
+        if args.command == "daily-report":
+            from .daily_report import run_cli
+            first, last = (args.date, args.date) if args.date else (args.date_from, args.date_to)
+            result = run_cli(args.obra_config or [args.config], first, last, args.camera_down_hours, args.output)
+            if result["markdown"] is not None:
+                print(result["markdown"])
+                return
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return
         c = settings(args.config, require_source=True)

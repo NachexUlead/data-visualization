@@ -156,6 +156,9 @@ def create_app(config_path=None, *, pilot_config=None):
         return Response(body, media_type="text/csv; charset=utf-8", headers={
             **NO_STORE, "Content-Disposition": 'attachment; filename="actividad-maquinaria.csv"'})
 
+    from .daily_report import register as register_daily_report
+    register_daily_report(app, config)
+
     def entry_for(c, image_id):
         entry = next((e for e in inventory(c)["entries"] if e["id"] == image_id), None)
         if not entry:
