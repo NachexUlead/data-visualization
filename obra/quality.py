@@ -9,6 +9,7 @@ fotos aisladas (la cámara apuntando al techo o al cielo, por ejemplo).
 
 from statistics import median
 
+from .periods import period_flags
 from .sources import open_source
 from .storage import now, read_json, source_key, write_json
 
@@ -22,7 +23,8 @@ DEFAULT_THRESHOLDS = {
 }
 
 FLAG_LABELS = {"oscura": "Oscura o de noche", "sobreexpuesta": "Sobreexpuesta", "sin_contraste": "Sin contraste",
-               "borrosa": "Borrosa o desenfocada", "encuadre": "Encuadre distinto al de la cámara"}
+               "borrosa": "Borrosa o desenfocada", "encuadre": "Encuadre distinto al de la cámara",
+               "noche": "Fuera del horario diurno", "periodo_no_usable": "Periodo de cámara no usable"}
 
 
 def thresholds(c):
@@ -95,11 +97,20 @@ def assess(c, entries):
     limits = thresholds(c)
     rotations = camera_rotations(c, entries)
     previous = read_json(c["out"] / "quality.json", {}).get("images", {})
-    items = []
+    items, skipped = [], {}
     for e in entries:
         key = source_key(e)
+        rule_flags, reasons = period_flags(c, e)
+        if rule_flags:
+            # Periodo no usable o de noche: se descarta por regla, sin abrir la foto.
+            skipped[e["id"]] = {"id": e["id"], "path": e["path"], "folder_hint": e.get("folder_hint"),
+                                "captured_at": e.get("captured_at"), "source_key": key,
+                                "rotation": rotations[e["id"]], "view_distance": None,
+                                "flags": rule_flags, "reasons": reasons}
+            continue
         cached = previous.get(e["id"])
-        if cached and cached.get("source_key") == key and cached.get("rotation") == rotations[e["id"]]:
+        if cached and cached.get("source_key") == key and cached.get("rotation") == rotations[e["id"]] \
+                and cached.get("brightness") is not None:
             metrics = {k: cached[k] for k in ("brightness", "contrast", "sharpness", "dhash")}
         else:
             with open_source(c, e) as (source, _), Image.open(source) as raw:
@@ -111,7 +122,7 @@ def assess(c, entries):
                       "captured_at": e.get("captured_at"), "source_key": key,
                       "rotation": rotations[e["id"]], **metrics})
     distances = view_distances(items, int(limits["neighbors"]))
-    images = {}
+    images = dict(skipped)
     for item in items:
         distance = distances[item["id"]]
         images[item["id"]] = {**item, "view_distance": distance, "flags": flags_for(item, distance, limits)}
@@ -123,7 +134,8 @@ def assess(c, entries):
 
 
 def invalid_ids(c, entries):
-    """Fotos marcadas como inválidas en quality.json que siguen sin cambios en la fuente."""
+    """Fotos inválidas: por periodo u horario (sin abrir la foto) o marcadas en quality.json sin cambios."""
     report = read_json(c["out"] / "quality.json", {}).get("images", {})
     return {e["id"] for e in entries
-            if report.get(e["id"], {}).get("flags") and report[e["id"]].get("source_key") == source_key(e)}
+            if period_flags(c, e)[0]
+            or (report.get(e["id"], {}).get("flags") and report[e["id"]].get("source_key") == source_key(e))}

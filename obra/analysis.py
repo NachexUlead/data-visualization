@@ -111,6 +111,12 @@ def camera_rotations(c, entries, override=None):
         values = {e["id"]: setting for e in entries}
     if any(isinstance(v, bool) or v not in (0, 180) for v in [*values.values(), *(setting.values() if isinstance(setting, dict) else [setting])]):
         raise ValueError("camera_rotation debe ser 0, 180 o un objeto {carpeta: 0|180}.")
+    from .periods import period_value
+    # Un periodo de cámara con rotación (origen y fecha) prevalece sobre la regla por carpeta.
+    for e in entries:
+        rotation, _ = period_value(c, e, "rotation")
+        if rotation is not None:
+            values[e["id"]] = rotation
     return values
 
 
