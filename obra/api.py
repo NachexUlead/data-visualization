@@ -32,11 +32,26 @@ def timeline_for(c):
                 "boxes": [{key: box[key] for key in ("id", "class", "score", "box")}
                           for box in result["boxes"]],
             }
+    filters = None
+    if run:
+        from .detection_filters import evaluate
+        try:
+            labels = evaluate(inv["entries"], images, c.get("detection_filters"))
+        except ValueError as exc:
+            labels = {"configured": False, "error": str(exc), "images": {}}
+        # Boxes only carry a label when a filter is configured, so older setups are untouched.
+        for image_id, value in labels["images"].items():
+            result = images[image_id]
+            result["view_id"] = value["view_id"]
+            for box in result["boxes"]:
+                box["filter"] = value["boxes"][box["id"]]
+        filters = {key: value for key, value in labels.items() if key != "images"}
     return {
         "inventory": inv,
         "sample_error": sample_error,
         "detection": None if not run else {
             "parameters": run["parameters"], "processed_at": run.get("processed_at"), "images": images,
+            "filters": filters,
         },
     }
 
@@ -130,14 +145,14 @@ def create_app(config_path=None, *, pilot_config=None):
         return JSONResponse(payload, headers=NO_STORE)
 
     @app.get("/api/activity")
-    def activity(min_score: float | None = None, gap_minutes: int | None = None):
+    def activity(min_score: float | None = None, gap_minutes: int | None = None, include_filtered: bool = False):
         from .activity import activity_for
-        return JSONResponse(activity_for(config(), min_score, gap_minutes), headers=NO_STORE)
+        return JSONResponse(activity_for(config(), min_score, gap_minutes, include_filtered), headers=NO_STORE)
 
     @app.get("/api/activity.csv")
-    def activity_export(min_score: float | None = None, gap_minutes: int | None = None):
+    def activity_export(min_score: float | None = None, gap_minutes: int | None = None, include_filtered: bool = False):
         from .activity import activity_csv, activity_for
-        body = activity_csv(activity_for(config(), min_score, gap_minutes))
+        body = activity_csv(activity_for(config(), min_score, gap_minutes, include_filtered))
         return Response(body, media_type="text/csv; charset=utf-8", headers={
             **NO_STORE, "Content-Disposition": 'attachment; filename="actividad-maquinaria.csv"'})
 

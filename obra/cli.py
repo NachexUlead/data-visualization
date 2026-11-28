@@ -44,6 +44,8 @@ def main():
     assoc.add_argument("--max-minutes", type=float, default=30)
     sub.add_parser("report")
     sub.add_parser("multicamera",help="Generar hipótesis entre cámaras verificadas")
+    filters = sub.add_parser("detection-filter-report", help="Medir qué descarta el filtro de zonas y tiempo, y su efecto en precisión")
+    filters.add_argument("--report", type=Path, help="Guardar el informe completo en este JSON (por omisión, en la carpeta de resultados)")
     args = parser.parse_args()
     try:
         if args.command == "detection-validate":
@@ -92,6 +94,15 @@ def main():
         elif args.command == "associate":
             value = associate(c, args.max_minutes)
             result = {"hypotheses": len(value["links"])}
+        elif args.command == "detection-filter-report":
+            from .detection_filters import filter_report
+            from .storage import write_json
+            value = filter_report(c)
+            report = args.report or c["out"] / "filter-report.json"
+            write_json(report, value)
+            result = {"summary": value["summary"], "annotated_images": value["annotated_images"],
+                      "before": value["before"], "after": value["after"], "removed_boxes": len(value["removed"]),
+                      "report": str(report)}
         elif args.command == "multicamera":
             from .multicamera import generate
             value=generate(c)

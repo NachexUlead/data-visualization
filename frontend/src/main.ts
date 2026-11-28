@@ -1,10 +1,12 @@
 import { Component, computed, HostListener, OnDestroy, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
-import { ImagePanel, Entry, Detection } from './image-panel.component';
+import { ImagePanel, Entry, Detection, FILTER_LABELS } from './image-panel.component';
 import { DragaSearch } from './draga-search.component';
 import { ActivityTimeline } from './activity-timeline.component';
 
-interface DetectionResult { processed_at: string | null; boxes: Detection[]; }
+interface DetectionResult { processed_at: string | null; boxes: Detection[]; view_id?: string | null; }
+interface FilterView { id: string; description: string; zone: number[][] | null; }
+interface Filters { configured: boolean; error?: string; views?: FilterView[]; summary?: Record<string, Record<string, number>>; }
 interface TimelineState {
   pilot_available?: boolean;
   inventory: {
@@ -13,7 +15,7 @@ interface TimelineState {
   };
   detection: {
     parameters: { weights_name?: string; class?: string; classes?: string[]; confidence?: number; rotation?: number; };
-    processed_at: string | null; images: Record<string, DetectionResult>;
+    processed_at: string | null; images: Record<string, DetectionResult>; filters?: Filters | null;
   } | null;
   sample_error: string | null;
 }
@@ -46,16 +48,23 @@ interface TimelineState {
             <section class="viewer" aria-label="Evolución de la obra">
               <div class="viewer-heading"><div><span class="eyebrow">CAPTURA {{index()+1}} DE {{filtered().length}}</span><h2>{{formatDate(e.captured_date)}}</h2></div><span class="capture-time">{{e.captured_at?.slice(11,19) || 'Sin hora'}}<small>Fecha y hora inferidas del nombre</small></span></div>
               <div class="view-options">
-                <label class="check"><input type="checkbox" [checked]="showDetections()" (change)="showDetections.set(checked($event))"> Mostrar detecciones</label>
+                <span class="view-checks">
+                  <label class="check"><input type="checkbox" [checked]="showDetections()" (change)="showDetections.set(checked($event))"> Mostrar detecciones</label>
+                  @if (filtersOn()) {<label class="check"><input type="checkbox" [checked]="showFiltered()" (change)="showFiltered.set(checked($event))"> Ver también lo filtrado</label>}
+                </span>
                 <button class="subtle" [attr.aria-pressed]="rotation()===180" (click)="rotation.set(rotation()===180 ? 0 : 180)">Girar vista 180°</button>
               </div>
               @for (capture of [e]; track capture.id) {
-                <image-panel [entry]="capture" [apiBase]="apiBase" [detections]="boxes()" [showDetections]="showDetections()" [rotation]="rotation()" (imageReady)="onImageReady(capture.id,$event)"/>
+                <image-panel [entry]="capture" [apiBase]="apiBase" [detections]="boxes()" [showDetections]="showDetections()" [rotation]="rotation()" [zone]="showFiltered() ? zone() : null" (imageReady)="onImageReady(capture.id,$event)"/>
               }
               <p class="detection-status" role="status">
                 @if (!processed()) {Esta captura aún no tiene detección procesada.}
                 @else if (!boxes().length) {El modelo no detectó {{targetLabel()}} con el umbral configurado.}
                 @else {{{boxes().length}} {{boxes().length===1 ? 'detección' : 'detecciones'}} en esta captura{{classCounts() ? ' · ' + classCounts() : ''}}.}
+                @if (hidden().length) {
+                  <span class="filter-note">{{hidden().length===1 ? 'Una detección filtrada' : hidden().length + ' detecciones filtradas'}} ({{hiddenSummary()}}).@if (!showFiltered()) { Activa «Ver también lo filtrado» para verlas.}</span>
+                  @if (showFiltered()) {<ul class="filter-reasons">@for (d of hidden(); track d.id) {<li><strong>{{pluralClass(d.class, 1)}} {{(d.score*100).toFixed(0)}}%:</strong> {{d.filter?.reason}}</li>}</ul>}
+                }
                 @if (processed()) {<span>La puntuación expresa confianza del modelo; puede haber errores u omisiones.</span>}
               </p>
               @if (isMachinery && dragas().length) {
@@ -79,6 +88,7 @@ interface TimelineState {
             }</section>
           }
           @if (s.detection) {<activity-timeline [apiBase]="apiBase" (openDay)="showDay($event)" (openPhoto)="showPhoto($event)"/>}
+          @if (s.detection?.filters?.error) {<p class="notice" role="alert">El filtro de detecciones no se aplicó: {{s.detection?.filters?.error}}</p>}
           @if (s.sample_error) {<p class="notice">Las detecciones necesitan actualizarse porque cambió la selección de fotografías.</p>}
           <footer>
             @if (s.detection; as d) {<span>Detección: {{d.parameters.weights_name || 'modelo configurado'}} · {{targetLabel(' y ')}} · umbral {{d.parameters.confidence ?? 'no registrado'}}.</span>}
@@ -96,6 +106,7 @@ export class App implements OnDestroy {
   state = signal<TimelineState | null>(null);
   loading = signal(true); error = signal(''); day = signal(''); index = signal(0);
   playing = signal(false); interval = signal(1500); showDetections = signal(true); rotation = signal(0);
+  showFiltered = signal(false);
   imageLoaded = signal(false); imageFailed = signal(false);
   private timer: ReturnType<typeof setTimeout> | undefined;
   private orientationInitialized = false;
@@ -104,7 +115,20 @@ export class App implements OnDestroy {
   filtered = computed(() => this.entries().filter(e => !this.day() || (e.captured_date || 'undated') === this.day()));
   current = computed(() => this.filtered()[this.index()] || null);
   processed = computed(() => !!this.state()?.detection?.images[this.current()?.id || '']);
-  boxes = computed(() => this.state()?.detection?.images[this.current()?.id || '']?.boxes || []);
+  allBoxes = computed(() => this.state()?.detection?.images[this.current()?.id || '']?.boxes || []);
+  filtersOn = computed(() => !!this.state()?.detection?.filters?.configured);
+  hidden = computed(() => this.allBoxes().filter(box => box.filter && box.filter.status !== 'kept'));
+  boxes = computed(() => this.showFiltered() ? this.allBoxes() : this.allBoxes().filter(box => !box.filter || box.filter.status === 'kept'));
+  zone = computed(() => {
+    const detection = this.state()?.detection;
+    const view = detection?.images[this.current()?.id || '']?.view_id;
+    return detection?.filters?.views?.find(v => v.id === view)?.zone ?? null;
+  });
+  hiddenSummary = computed(() => {
+    const counts: Record<string, number> = {};
+    for (const box of this.hidden()) counts[box.filter!.status] = (counts[box.filter!.status] || 0) + 1;
+    return Object.entries(counts).map(([status, n]) => `${FILTER_LABELS[status] || status}: ${n}`).join(', ');
+  });
   dragas = computed(() => this.boxes().filter(box => box.class === 'draga'));
   targetClasses = computed(() => {
     const parameters = this.state()?.detection?.parameters;
@@ -117,7 +141,7 @@ export class App implements OnDestroy {
     const count = this.boxes().filter(box => box.class === name).length;
     return count ? [count + ' ' + this.pluralClass(name, count)] : [];
   }).join(' · '));
-  private pluralClass(name: string, count = 2) {
+  pluralClass(name: string, count = 2) {
     const labels: Record<string, [string, string]> = {
       car: ['carro', 'carros'], truck: ['camión', 'camiones'], bus: ['autobús', 'autobuses'],
       vagoneta: ['vagoneta', 'vagonetas'], draga: ['draga', 'dragas'],

@@ -41,7 +41,7 @@ def _intervals(observations, cap_seconds):
     return spans
 
 
-def activity_for(c, min_score=None, gap_minutes=None):
+def activity_for(c, min_score=None, gap_minutes=None, include_filtered=False):
     from .api import timeline_for
 
     gap = c.get("gap_minutes", 120) if gap_minutes is None else gap_minutes
@@ -76,6 +76,8 @@ def activity_for(c, min_score=None, gap_minutes=None):
         day["processed"] += 1
         counts = {name: 0 for name in classes}
         for box in result["boxes"]:
+            if not include_filtered and box.get("filter", {}).get("status", "kept") != "kept":
+                continue
             if box["class"] in counts and (threshold is None or box["score"] >= threshold):
                 counts[box["class"]] += 1
         day["observations"].append({"id": entry["id"], "at": entry.get("captured_at"), "counts": counts})
@@ -133,10 +135,20 @@ def activity_for(c, min_score=None, gap_minutes=None):
             "gap_minutes": gap,
             "weights_name": detection["parameters"].get("weights_name") if detection else None,
             "capture_timezone": timeline["inventory"].get("capture_timezone_assumed"),
+            "include_filtered": include_filtered,
         },
+        "filters": _filter_summary(detection, classes),
         "summary": summary,
         "days": rows,
     }
+
+
+def _filter_summary(detection, classes):
+    """How many boxes the post-detection filter removed, per class and reason."""
+    filters = (detection or {}).get("filters") or {}
+    removed = {name: {k: v for k, v in filters.get("summary", {}).get(name, {}).items() if k != "kept" and v}
+               for name in classes}
+    return {"configured": bool(filters.get("configured")), "error": filters.get("error"), "removed": removed}
 
 
 def activity_csv(activity):

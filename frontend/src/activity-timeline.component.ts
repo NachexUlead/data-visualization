@@ -15,9 +15,10 @@ interface ClassSummary {
 }
 export interface Activity {
   classes: string[]; detection_available: boolean; sample_error: string | null;
-  parameters: { min_score: number | null; model_confidence: number | null; gap_minutes: number; weights_name: string | null; capture_timezone: string | null; };
+  parameters: { include_filtered?: boolean; min_score: number | null; model_confidence: number | null; gap_minutes: number; weights_name: string | null; capture_timezone: string | null; };
   summary: { days_with_photos: number; days_processed: number; undated_photos: number; unprocessed_photos: number; by_class: Record<string, ClassSummary>; };
   days: ActivityDay[];
+  filters?: { configured: boolean; error: string | null; removed: Record<string, Record<string, number>>; };
 }
 
 const LABELS: Record<string, [string, string]> = { draga: ['draga', 'dragas'], vagoneta: ['vagoneta', 'vagonetas'] };
@@ -43,9 +44,13 @@ const LABELS: Record<string, [string, string]> = { draga: ['draga', 'dragas'], v
                   <option value="0.7">0,70</option>
                 </select>
               </label>
+              @if (a.filters?.configured) {<label class="check"><input type="checkbox" [checked]="includeFiltered()" (change)="changeIncludeFiltered(checked($event))"> Incluir lo filtrado</label>}
               <a class="button-link" [href]="csvUrl()" download>Descargar CSV</a>
             </div>
           </div>
+          @if (a.filters?.configured && removedText(a)) {
+            <p class="activity-filter-note">{{includeFiltered() ? 'Incluye' : 'Sin'}} las detecciones filtradas: {{removedText(a)}}.</p>
+          }
           <div class="activity-cards">
             @for (name of a.classes; track name) {
               @if (a.summary.by_class[name]; as s) {
@@ -128,16 +133,30 @@ export class ActivityTimeline implements OnInit {
     if (!a) return [];
     return this.onlyActive() ? a.days.filter(d => a.classes.some(n => d.by_class[n]?.photos)) : a.days;
   });
-  csvUrl = computed(() => this.apiBase + '/activity.csv' + (this.score() ? '?min_score=' + this.score() : ''));
+  includeFiltered = signal(false);
+  private query = computed(() => {
+    const params = new URLSearchParams();
+    if (this.score()) params.set('min_score', this.score());
+    if (this.includeFiltered()) params.set('include_filtered', 'true');
+    const text = params.toString();
+    return text ? '?' + text : '';
+  });
+  csvUrl = computed(() => this.apiBase + '/activity.csv' + this.query());
 
   ngOnInit() { void this.load(); }
   value(event: Event) { return (event.target as HTMLSelectElement).value; }
   checked(event: Event) { return (event.target as HTMLInputElement).checked; }
   changeScore(value: string) { this.score.set(value); void this.load(); }
+  changeIncludeFiltered(value: boolean) { this.includeFiltered.set(value); void this.load(); }
+  removedText(a: Activity) {
+    const reasons: Record<string, string> = { outside_zone: 'fuera de zona', static: 'objeto fijo', isolated: 'foto aislada' };
+    return a.classes.flatMap(name => Object.entries(a.filters?.removed[name] || {})
+      .map(([status, n]) => `${n} ${this.label(name, n)} (${reasons[status] || status})`)).join(', ');
+  }
   async load() {
     this.error.set('');
     try {
-      const response = await fetch(this.apiBase + '/activity' + (this.score() ? '?min_score=' + this.score() : ''), { cache: 'no-store' });
+      const response = await fetch(this.apiBase + '/activity' + this.query(), { cache: 'no-store' });
       if (!response.ok) throw new Error();
       this.activity.set(await response.json());
     } catch { this.error.set('No se pudo calcular la actividad de maquinaria.'); }
