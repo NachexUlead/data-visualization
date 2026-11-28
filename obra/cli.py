@@ -112,6 +112,18 @@ def main():
     passing.add_argument("--class", dest="classes", action="append", help="Clase COCO; se repite. Por omisión: car, truck, bus, motorcycle")
     passing.add_argument("--scope", choices=("vecinas", "muestra", "todo"), default="vecinas",
                          help="vecinas: la muestra y las fotos que compara work-state (por omisión); muestra; todo el inventario")
+    backhoe = sub.add_parser("backhoe-layer", help="Capa «retroexcavadora» del modelo reentrenado sobre las fotos de la corrida activa (veto de dragas dudosas)")
+    backhoe.add_argument("--model", type=Path, required=True, help="Pesos locales del modelo reentrenado, por ejemplo /models/obra-real.pt")
+    backhoe.add_argument("--confidence", type=float, default=.10,
+                         help="Confianza mínima que se guarda (baja, para poder medir umbrales). El veto usa detection_filters.backhoe_veto.min_confidence")
+    backhoe.add_argument("--imgsz", type=int, default=640, help="Tamaño de entrada, múltiplo de 32")
+    veto_sweep = sub.add_parser("backhoe-veto-sweep", help="Mide precisión y exhaustividad de draga con varios umbrales del veto de retroexcavadoras")
+    veto_sweep.add_argument("--threshold", dest="thresholds", type=float, action="append",
+                            help="Umbral a probar; se repite. Por omisión: 0,3 a 0,9 de 0,1 en 0,1")
+    veto_sweep.add_argument("--labels", type=Path,
+                            help="Manifiesto con anotaciones completas (prueba congelada). Por omisión: anotaciones de la muestra")
+    veto_sweep.add_argument("--iou", type=float, help="Solape mínimo draga-retroexcavadora (por omisión, 0,5)")
+    veto_sweep.add_argument("--report", type=Path, help="Dónde guardar el JSON (por omisión: results/backhoe-veto-sweep.json)")
     args = parser.parse_args()
     try:
         if args.command == "detection-validate":
@@ -200,6 +212,18 @@ def main():
             from .passing_vehicles import detect as detect_passing
             result = detect_passing(c, args.model, args.confidence, args.rotation, args.imgsz, args.classes, args.scope,
                                     log=lambda line: print(line, file=sys.stderr))
+        elif args.command == "backhoe-layer":
+            from .backhoe_veto import detect as detect_backhoes
+            result = detect_backhoes(c, args.model, args.confidence, args.imgsz,
+                                     log=lambda line: print(line, file=sys.stderr))
+        elif args.command == "backhoe-veto-sweep":
+            from .backhoe_veto import DEFAULT_SWEEP, format_sweep, sweep
+            from .storage import write_json
+            value = sweep(c, args.thresholds or DEFAULT_SWEEP, args.labels, args.iou)
+            report = args.report or c["out"] / "backhoe-veto-sweep.json"
+            write_json(report, value)
+            print(format_sweep(value), file=sys.stderr)
+            result = {"photos": value["photos"], "suggested": value["suggested"], "report": str(report)}
         elif args.command == "work-state":
             from .work_state import compute
             value = compute(c)

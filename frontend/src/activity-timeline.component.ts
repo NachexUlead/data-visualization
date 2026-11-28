@@ -165,7 +165,7 @@ export class ActivityTimeline implements OnInit {
   changeScore(value: string) { this.score.set(value); void this.load(); }
   changeIncludeFiltered(value: boolean) { this.includeFiltered.set(value); void this.load(); }
   removedText(a: Activity) {
-    const reasons: Record<string, string> = { outside_zone: 'fuera de zona', passing_vehicle: 'vehículo de paso', static: 'objeto fijo', isolated: 'foto aislada' };
+    const reasons: Record<string, string> = { outside_zone: 'fuera de zona', passing_vehicle: 'vehículo de paso', backhoe_doubt: 'dudosa: retroexcavadora', static: 'objeto fijo', isolated: 'foto aislada' };
     return a.classes.flatMap(name => Object.entries(a.filters?.removed[name] || {})
       .map(([status, n]) => `${n} ${this.label(name, n)} (${reasons[status] || status})`)).join(', ');
   }

@@ -1,11 +1,11 @@
 import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges } from '@angular/core';
 
 export interface Entry {id:string; path:string; captured_at:string|null; captured_date:string|null; sha256:string|null; source_key?:string; size_bytes:number; folder_hint:string;}
-export interface DetectionFilter {status:'kept'|'outside_zone'|'passing_vehicle'|'static'|'isolated'; reason:string|null;}
+export interface DetectionFilter {status:'kept'|'outside_zone'|'passing_vehicle'|'backhoe_doubt'|'static'|'isolated'; reason:string|null;}
 /** Capa auxiliar «vehículo de paso» (YOLO11n COCO), aparte de la maquinaria. */
 export interface PassingVehicle {id:string; coco_class:string; score:number; box:number[];}
 export interface Detection {id:string; class:string; score:number; box:number[]; filter?:DetectionFilter;}
-export const FILTER_LABELS: Record<string,string> = {outside_zone:'fuera de zona', passing_vehicle:'vehículo de paso', static:'objeto fijo', isolated:'foto aislada'};
+export const FILTER_LABELS: Record<string,string> = {outside_zone:'fuera de zona', passing_vehicle:'vehículo de paso', backhoe_doubt:'dudosa: retroexcavadora', static:'objeto fijo', isolated:'foto aislada'};
 
 @Component({
   selector: 'image-panel', standalone: true,

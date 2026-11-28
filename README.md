@@ -92,6 +92,8 @@ El volumen se conserva después de detener o reconstruir el servicio. No uses `d
 
 Para que los carros, camiones y buses de la calzada no cuenten como maquinaria ni como trabajo, véase [Vehículos de paso](docs/vehiculos-de-paso.md) (`obra passing-vehicles` con los pesos COCO `yolo11n.pt`).
 
+Para marcar como dudosas las dragas de SiteSense que en realidad son retroexcavadoras, véase [Veto de retroexcavadoras](docs/veto-retroexcavadoras.md) (`obra backhoe-layer` con el modelo reentrenado y `obra backhoe-veto-sweep` para elegir el umbral).
+
 Para guardar una copia del volumen (revisiones, índices, zonas; sin fotos ni pesos) y recuperarla, véase [Respaldar y restaurar los datos](docs/respaldo.md):
 
 ```bash

@@ -37,6 +37,7 @@ def timeline_for(c):
     if run:
         from .detection_filters import evaluate
         from .passing_vehicles import load as load_passing
+        from .backhoe_veto import load as load_backhoes
         try:
             vehicles, vehicle_info = load_passing(c, inv["entries"])
         except (ValueError, OSError):
@@ -47,7 +48,11 @@ def timeline_for(c):
                 images[image_id]["passing_vehicles"] = [{key: b[key] for key in ("id", "coco_class", "score", "box")}
                                                         for b in boxes]
         try:
-            labels = evaluate(inv["entries"], images, c.get("detection_filters"), vehicles)
+            backhoes, backhoe_info = load_backhoes(c, inv["entries"])
+        except (ValueError, OSError):
+            backhoes, backhoe_info = {}, None
+        try:
+            labels = evaluate(inv["entries"], images, c.get("detection_filters"), vehicles, backhoes)
         except ValueError as exc:
             labels = {"configured": False, "error": str(exc), "images": {}}
         # Boxes only carry a label when a filter is configured, so older setups are untouched.
@@ -58,6 +63,7 @@ def timeline_for(c):
                 box["filter"] = value["boxes"][box["id"]]
         filters = {key: value for key, value in labels.items() if key != "images"}
         filters["passing_vehicles_layer"] = vehicle_info
+        filters["backhoe_layer"] = backhoe_info
     return {
         "inventory": inv,
         "sample_error": sample_error,

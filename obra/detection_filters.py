@@ -13,6 +13,10 @@ already saved for the active run and labels each one:
   YOLO11n, ``obra passing-vehicles``) sees as a car or bus, or as any vehicle sitting on the
   road outside the work zone. Only used when that layer exists; ``"passing_vehicles": false``
   turns it off.
+- ``backhoe_doubt``: a draga box that the retrained model (layer ``obra backhoe-layer``) sees
+  as a retroexcavadora with confidence >= ``min_confidence`` and IoU >= ``iou``. SiteSense has
+  no backhoe class, so inside the site its false dragas are mostly backhoes. Only used when that
+  layer exists; ``"backhoe_veto": false`` turns it off.
 
 With no ``detection_filters`` key in the config nothing is filtered, so older setups
 behave exactly as before.
@@ -22,15 +26,19 @@ from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from datetime import datetime
 
-STATUSES = ("kept", "outside_zone", "passing_vehicle", "static", "isolated")
+STATUSES = ("kept", "outside_zone", "passing_vehicle", "backhoe_doubt", "static", "isolated")
 REASONS = {
     "outside_zone": "El centro de la caja queda fuera de la zona de obra de la vista «{view}».",
     "static": "Caja casi idéntica en el mismo lugar durante {days} días distintos: parece un objeto fijo.",
     "isolated": "Solo aparece en esta foto: ninguna de las {neighbors} fotos a ±{hours} h de la misma vista la muestra.",
     "passing_vehicle": "YOLO11n (COCO) ve aquí un {coco} que pasa{where}: vehículo de paso, no maquinaria.",
+    "backhoe_doubt": "Dudosa: el modelo reentrenado ve aquí una retroexcavadora (confianza {score}, "
+                     "solape {iou}); SiteSense no distingue retroexcavadoras de dragas.",
 }
 COCO_NAMES = {"car": "carro", "bus": "bus", "truck": "camión", "motorcycle": "moto"}
 PASSING_DEFAULTS = {"classes": ["vagoneta"], "iou": .5, "always": ["car", "bus", "motorcycle"]}
+# min_confidence 0.5 es provisional: se elige con ``obra backhoe-veto-sweep`` en la prueba congelada.
+BACKHOE_DEFAULTS = {"classes": ["draga"], "iou": .5, "min_confidence": .5}
 DEFAULT_GROUP = ""
 
 
@@ -111,7 +119,17 @@ def parse_config(raw):
         passing = {"classes": _classes(passing.get("classes", PASSING_DEFAULTS["classes"]), "passing_vehicles.classes"),
                    "iou": _number(passing.get("iou", PASSING_DEFAULTS["iou"]), "passing_vehicles.iou", .1, 1),
                    "always": _classes(passing.get("always", PASSING_DEFAULTS["always"]), "passing_vehicles.always")}
-    return {"views": views, "isolated": isolated, "static": static, "passing": passing}
+    backhoe = raw.get("backhoe_veto", {})
+    if backhoe is False:
+        backhoe = None
+    elif not isinstance(backhoe, dict):
+        raise ValueError("detection_filters: backhoe_veto debe ser un objeto o false.")
+    else:
+        backhoe = {"classes": _classes(backhoe.get("classes", BACKHOE_DEFAULTS["classes"]), "backhoe_veto.classes"),
+                   "iou": _number(backhoe.get("iou", BACKHOE_DEFAULTS["iou"]), "backhoe_veto.iou", .1, 1),
+                   "min_confidence": _number(backhoe.get("min_confidence", BACKHOE_DEFAULTS["min_confidence"]),
+                                             "backhoe_veto.min_confidence", .01, .99)}
+    return {"views": views, "isolated": isolated, "static": static, "passing": passing, "backhoe": backhoe}
 
 
 def view_for(entry, views):
@@ -160,9 +178,14 @@ def _moment(entry):
         return None
 
 
-def evaluate(entries, images, raw_config, vehicles=None):
+def _number_es(value):
+    return f"{value:.2f}".replace(".", ",")
+
+
+def evaluate(entries, images, raw_config, vehicles=None, backhoes=None):
     """Label every stored box. ``images`` maps image id to ``{"boxes": [...]}``.
     ``vehicles`` (optional) maps image id to the boxes of the «vehículo de paso» layer.
+    ``backhoes`` (optional) maps image id to the retroexcavadora boxes of the retrained model.
 
     Returns ``{"configured", "images": {image_id: {"view_id", "boxes": {box_id: label}}}, "summary", "views"}``.
     """
@@ -196,6 +219,16 @@ def evaluate(entries, images, raw_config, vehicles=None):
                     where = " sobre la calzada" if off_road else ""
                     label = {"status": "passing_vehicle", "reason": REASONS["passing_vehicle"].format(
                         coco=COCO_NAMES.get(coco, coco), where=where)}
+            backhoe = config["backhoe"]
+            if (label["status"] == "kept" and backhoe and backhoes
+                    and (backhoe["classes"] is None or box["class"] in backhoe["classes"])):
+                best = max(((_iou(box["box"], b["box"]), b) for b in backhoes.get(image_id, [])
+                            if b.get("score", 0) >= backhoe["min_confidence"]),
+                           key=lambda item: item[0], default=(0, None))
+                if best[0] >= backhoe["iou"]:
+                    label = {"status": "backhoe_doubt", "reason": REASONS["backhoe_doubt"].format(
+                        score=_number_es(best[1]["score"]), iou=_number_es(best[0])),
+                        "backhoe": {"score": best[1]["score"], "iou": round(best[0], 3)}}
             boxes[box["id"]] = label
         labels[image_id] = {"view_id": view["id"] if view else None, "boxes": boxes}
 
@@ -256,9 +289,11 @@ def evaluate(entries, images, raw_config, vehicles=None):
                             "status": "isolated",
                             "reason": REASONS["isolated"].format(neighbors=len(neighbors), hours=hours)}
 
-    # "passing_vehicle" only shows up in the summary when the vehicle layer is in use, so
-    # setups without it keep exactly the same summary as before.
-    used = [s for s in STATUSES if s != "passing_vehicle" or (config["passing"] and vehicles)]
+    # "passing_vehicle" and "backhoe_doubt" only show up in the summary when their layer is in
+    # use, so setups without it keep exactly the same summary as before.
+    layers = {"passing_vehicle": bool(config["passing"] and vehicles),
+              "backhoe_doubt": bool(config["backhoe"] and backhoes)}
+    used = [s for s in STATUSES if layers.get(s, True)]
     summary = defaultdict(lambda: {status: 0 for status in used})
     for image_id, value in labels.items():
         classes = {box["id"]: box["class"] for box in images[image_id]["boxes"]}
@@ -271,7 +306,11 @@ def evaluate(entries, images, raw_config, vehicles=None):
                         "from_date": v["from_date"], "to_date": v["to_date"],
                         "photos": len(groups.get(v["id"], []))} for v in config["views"]]
     passing = config["passing"]
+    backhoe = config["backhoe"]
     result["rules"] = {
+        "backhoe_veto": None if not backhoe else {
+            "classes": sorted(backhoe["classes"] or []), "iou": backhoe["iou"],
+            "min_confidence": backhoe["min_confidence"], "layer_photos": len(backhoes or {})},
         "passing_vehicles": None if not passing else {
             "classes": sorted(passing["classes"] or []), "iou": passing["iou"], "always": sorted(passing["always"] or []),
             "layer_photos": len(vehicles or {})},
@@ -299,8 +338,10 @@ def filter_report(c):
         raise ValueError("Primero ejecuta detección sobre la muestra actual.")
     from .passing_vehicles import load as load_passing
     entries = inventory(c)["entries"]
+    from .backhoe_veto import load as load_backhoes
     vehicles, _ = load_passing(c, entries)
-    labels = evaluate(entries, run["images"], c.get("detection_filters"), vehicles)
+    backhoes, _ = load_backhoes(c, entries)
+    labels = evaluate(entries, run["images"], c.get("detection_filters"), vehicles, backhoes)
     if not labels["configured"]:
         raise ValueError("Agrega detection_filters a la configuración para medir el filtro.")
     filtered_run = {**run, "images": {image_id: {**result, "boxes": kept_boxes(result["boxes"], labels["images"].get(image_id))}
@@ -315,7 +356,8 @@ def filter_report(c):
                 box = boxes[box_id]
                 removed.append({"image_id": image_id, "path": paths.get(image_id), "view_id": value["view_id"],
                                 "class": box["class"], "score": round(box["score"], 3),
-                                "status": label["status"], "reason": label["reason"]})
+                                "status": label["status"], "reason": label["reason"],
+                                **({"backhoe": label["backhoe"]} if "backhoe" in label else {})})
     removed.sort(key=lambda r: (r["path"] or "", r["class"]))
 
     def rates(m):
