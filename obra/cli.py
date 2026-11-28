@@ -35,6 +35,27 @@ def main():
     validation.add_argument("--report", type=Path, required=True)
     validation.add_argument("--imgsz", type=int, default=640)
     validation.add_argument("--compare-grayscale", action="store_true")
+    queue = sub.add_parser("review-queue", help="Armar un lote de fotos sin etiquetar, elegidas por duda, desacuerdo entre modelos y vecinas, y pre-etiquetadas para la revisión rápida")
+    queue.add_argument("--model", action="append", required=True, metavar="NOMBRE=RUTA.pt", help="Modelo para pre-etiquetar; se repite (lo normal: sitesense=… y obra-real=…). El primero es la referencia")
+    queue.add_argument("--size", type=int, default=100, help="Fotos por lote (por omisión, 100)")
+    queue.add_argument("--pool", type=int, help="Candidatas a puntuar (por omisión, 5 veces el lote)")
+    queue.add_argument("--per-day", type=int, default=4, help="Candidatas por cámara y día, espaciadas en el día, para tener vecinas")
+    queue.add_argument("--frozen-test", type=Path, action="append", help="Lista del conjunto de prueba congelado (.txt con rutas, id o SHA-256, o un manifiesto .json); se repite. También review_queue.frozen_test en la configuración")
+    queue.add_argument("--exclude", type=Path, action="append", help="Fotos ya etiquetadas en otro lado (mismo formato); se repite")
+    queue.add_argument("--dino", type=Path, help="ONNX de DINOv2 Small para agrupar vistas; sin él se usa la huella dHash")
+    queue.add_argument("--confidence", type=float, default=.15, help="Confianza mínima de las predicciones guardadas")
+    queue.add_argument("--band", type=float, nargs=2, default=(.3, .6), metavar=("BAJA", "ALTA"), help="Franja de confianza dudosa")
+    queue.add_argument("--negatives", type=float, default=.1, help="Parte del lote reservada a fotos vacías")
+    queue.add_argument("--window-hours", type=float, default=3.0, help="Ventana para comparar con las fotos vecinas")
+    queue.add_argument("--imgsz", type=int, default=640)
+    queue.add_argument("--seed", type=int, default=2026)
+    queue.add_argument("--reserve-gb", type=float, default=2.0, help="No crear el lote si el disco quedaría con menos de esto libre")
+    queue.add_argument("--dry-run", action="store_true", help="Solo contar candidatas y estimar el disco, sin correr modelos")
+    review_manifest = sub.add_parser("review-manifest", help="Escribir el manifiesto de detection-dataset con las fotos revisadas en la cola")
+    review_manifest.add_argument("--output", type=Path, required=True)
+    review_manifest.add_argument("--merge", type=Path, action="append", default=[], help="Otro manifiesto que se suma (por ejemplo, el de las 271 fotos o el de prueba congelado); se repite")
+    review_manifest.add_argument("--val-fraction", type=float, default=.15)
+    review_manifest.add_argument("--frozen-test", type=Path, action="append")
     index = sub.add_parser("reid-index", help="Indexar recortes de dragas para búsqueda visual")
     index.add_argument("--model", type=Path, required=True)
     reid_eval = sub.add_parser("reid-evaluate", help="Medir top-k, mAP y confusiones del buscador de dragas con una referencia de identidad")
@@ -153,6 +174,17 @@ def main():
         elif args.command == "detection-dataset":
             from .detection_dataset import export_dataset
             result = export_dataset(c, read_json(args.manifest, {}), args.output)
+        elif args.command == "review-queue":
+            from .review_queue import create_batch
+            result = create_batch(c, args.model, args.size, args.pool, args.per_day, args.frozen_test, args.exclude or (),
+                                  args.dino, args.confidence, args.imgsz, tuple(args.band), args.negatives,
+                                  args.window_hours, args.seed, args.reserve_gb, args.dry_run)
+        elif args.command == "review-manifest":
+            from .review_queue import build_manifest
+            from .storage import write_json
+            value = build_manifest(c, args.val_fraction, args.merge, args.frozen_test)
+            write_json(args.output, value)
+            result = {**value["summary"], "manifest": str(args.output)}
         elif args.command == "reid-index":
             from .reid import build_index
             result = build_index(c, args.model)

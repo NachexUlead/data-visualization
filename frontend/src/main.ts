@@ -5,6 +5,7 @@ import { DragaSearch } from './draga-search.component';
 import { ActivityTimeline } from './activity-timeline.component';
 import { HeatmapView } from './heatmap.component';
 import { CompareViewPanel } from './compare-view.component';
+import { ReviewQueue } from './review-queue.component';
 
 interface DetectionResult { processed_at: string | null; boxes: Detection[]; view_id?: string | null; passing_vehicles?: PassingVehicle[]; }
 interface FilterView { id: string; description: string; zone: number[][] | null; }
@@ -23,20 +24,22 @@ interface TimelineState {
 }
 
 @Component({
-  selector: 'app-root', standalone: true, imports: [ImagePanel, DragaSearch, ActivityTimeline, HeatmapView, CompareViewPanel],
+  selector: 'app-root', standalone: true, imports: [ImagePanel, DragaSearch, ActivityTimeline, HeatmapView, CompareViewPanel, ReviewQueue],
   template: `
     <header class="topbar">
       <a class="brand" href="/" aria-label="Obra en el Tiempo, inicio"><span class="brand-symbol" aria-hidden="true">◴</span><span>Obra <em>en el</em> Tiempo</span></a>
       @if (isMachinery || state()?.pilot_available) {
         <div class="collections" role="group" aria-label="Colecciones">
           <a href="/" [attr.aria-current]="isMachinery ? null : 'page'">Obra</a>
-          <a href="/maquinaria/" [attr.aria-current]="isMachinery ? 'page' : null">Maquinaria</a>
+          <a href="/maquinaria/" [attr.aria-current]="isMachinery && !review() ? 'page' : null">Maquinaria</a>
+          @if (isMachinery) {<a href="/maquinaria/#revision" [attr.aria-current]="review() ? 'page' : null">Revisión</a>}
         </div>
       } @else {
         <span class="platform-label">Una obra, a través del tiempo</span>
       }
     </header>
     <main>
+      @if (review()) {<review-queue [apiBase]="apiBase"/>} @else {
       <div class="page-heading"><span class="eyebrow">REGISTRO FOTOGRÁFICO</span><h1>Mira cómo cambia la obra.</h1><p>Reproduce las capturas o recórrelas a tu ritmo.</p></div>
       @if (error()) {<div class="error" role="alert">{{error()}} <button (click)="reload()" [disabled]="loading()">Reintentar</button></div>}
       @if (loading()) {<div class="empty" role="status">Cargando fotografías…</div>}
@@ -105,6 +108,7 @@ interface TimelineState {
           </footer>
         } @else {<section class="empty"><h2>Aún no hay fotografías disponibles.</h2><p>La secuencia aparecerá cuando se configure e incorpore una colección real.</p><button (click)="reload()">Actualizar</button></section>}
       }
+      }
     </main>
   `,
 })
@@ -116,6 +120,7 @@ export class App implements OnDestroy {
   playing = signal(false); interval = signal(1500); showDetections = signal(true); rotation = signal(0);
   showFiltered = signal(false);
   showVehicles = signal(false);
+  review = signal(window.location.hash === '#revision');
   imageLoaded = signal(false); imageFailed = signal(false);
   private timer: ReturnType<typeof setTimeout> | undefined;
   private orientationInitialized = false;
@@ -232,6 +237,7 @@ export class App implements OnDestroy {
     if (this.index()>=this.filtered().length-1) {this.pause(); return;}
     this.timer = setTimeout(() => {this.timer=undefined; this.moveTo(this.index()+1);}, this.interval());
   }
+  @HostListener('window:hashchange') onHashChange() {this.pause(); this.review.set(window.location.hash === '#revision');}
   @HostListener('document:visibilitychange') onVisibilityChange() {if (document.hidden) this.pause();}
   ngOnDestroy() {this.pause();}
 }

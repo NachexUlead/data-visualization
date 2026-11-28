@@ -174,6 +174,8 @@ def create_app(config_path=None, *, pilot_config=None):
     register_heatmap(app, config)
     from .weekly_report import register as register_weekly_report
     register_weekly_report(app, config)
+    from .review_queue import register as register_review_queue
+    register_review_queue(app, config)
 
     def entry_for(c, image_id):
         entry = next((e for e in inventory(c)["entries"] if e["id"] == image_id), None)
