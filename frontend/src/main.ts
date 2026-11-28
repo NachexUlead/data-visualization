@@ -3,6 +3,7 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { ImagePanel, Entry, Detection, FILTER_LABELS } from './image-panel.component';
 import { DragaSearch } from './draga-search.component';
 import { ActivityTimeline } from './activity-timeline.component';
+import { HeatmapView } from './heatmap.component';
 
 interface DetectionResult { processed_at: string | null; boxes: Detection[]; view_id?: string | null; }
 interface FilterView { id: string; description: string; zone: number[][] | null; }
@@ -21,7 +22,7 @@ interface TimelineState {
 }
 
 @Component({
-  selector: 'app-root', standalone: true, imports: [ImagePanel, DragaSearch, ActivityTimeline],
+  selector: 'app-root', standalone: true, imports: [ImagePanel, DragaSearch, ActivityTimeline, HeatmapView],
   template: `
     <header class="topbar">
       <a class="brand" href="/" aria-label="Obra en el Tiempo, inicio"><span class="brand-symbol" aria-hidden="true">◴</span><span>Obra <em>en el</em> Tiempo</span></a>
@@ -88,6 +89,7 @@ interface TimelineState {
             }</section>
           }
           @if (s.detection) {<activity-timeline [apiBase]="apiBase" (openDay)="showDay($event)" (openPhoto)="showPhoto($event)"/>}
+          @if (s.detection) {<heatmap-view [apiBase]="apiBase" (openPhoto)="showPhoto($event)"/>}
           @if (s.detection?.filters?.error) {<p class="notice" role="alert">El filtro de detecciones no se aplicó: {{s.detection?.filters?.error}}</p>}
           @if (s.sample_error) {<p class="notice">Las detecciones necesitan actualizarse porque cambió la selección de fotografías.</p>}
           <footer>

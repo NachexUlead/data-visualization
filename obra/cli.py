@@ -49,6 +49,14 @@ def main():
     daily.add_argument("--output", type=Path, help="Carpeta donde escribir resumen-diario.md y .csv")
     daily.add_argument("--include-filtered", action="store_true", help="Contar también las cajas que descarta detection_filters")
     sub.add_parser("work-state", help="Estimar si cada draga detectada trabaja o está parada comparando fotos seguidas de la misma cámara")
+    heat = sub.add_parser("heatmap", help="Mapa de calor de uso del terreno: dónde se pararon dragas y vagonetas")
+    heat.add_argument("--from", dest="date_from", help="Primer día, AAAA-MM-DD")
+    heat.add_argument("--to", dest="date_to", help="Último día, AAAA-MM-DD")
+    heat.add_argument("--class", dest="classes", action="append", choices=("draga", "vagoneta"), help="Solo esta clase; se repite. Por defecto, ambas")
+    heat.add_argument("--view", help="Vista de cámara de detection_filters. Por defecto, la que tiene más fotos")
+    heat.add_argument("--rotation", type=int, choices=(0, 180), help="Girar la imagen final; por defecto, el giro de la detección")
+    heat.add_argument("--include-filtered", action="store_true", help="Contar también las cajas que descarta detection_filters")
+    heat.add_argument("--output", type=Path, help="Carpeta del PNG y el JSON (por omisión, resultados/mapas-calor)")
     assoc = sub.add_parser("associate")
     assoc.add_argument("--max-minutes", type=float, default=30)
     sub.add_parser("report")
@@ -116,6 +124,10 @@ def main():
             result = {"boxes": value["boxes"], "images": len(value["images"]),
                       "auto_gap_minutes": value["auto_gap_minutes"], "parameters": value["parameters"],
                       "file": str(c["out"] / "work-state.json")}
+        elif args.command == "heatmap":
+            from .heatmap import run_cli
+            result = run_cli(c, args.date_from, args.date_to, args.classes, args.view, args.include_filtered,
+                             args.output, args.rotation)
         elif args.command == "associate":
             value = associate(c, args.max_minutes)
             result = {"hypotheses": len(value["links"])}

@@ -29,7 +29,8 @@ const base = process.env.OBRA_BASE_URL || 'http://127.0.0.1:8000/maquinaria/';
     const [y, m, d] = active[0].date.split('-');
     await page.getByRole('button', {name: `Ver fotos del ${d}/${m}/${y}`}).click();
     await page.locator('.viewer-heading h2', {hasText: `${d}/${m}/${y}`}).waitFor();
-    assert.equal(await page.locator('select[aria-label="Fecha"]').inputValue(), active[0].date);
+    // The heading may already show that date before the click, so wait for the select itself.
+    await page.waitForFunction(date => document.querySelector('select[aria-label="Fecha"]')?.value === date, active[0].date);
   }
 
   const csv = await page.request.get(new URL('api/activity.csv', base).href);

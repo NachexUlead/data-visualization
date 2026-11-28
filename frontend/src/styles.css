@@ -151,7 +151,7 @@ footer a { display: inline-block; margin-top: 8px; }
   .filmstrip button { flex-basis: 105px; }
 }
 :root { --color-draga: #d97706; --color-vagoneta: #2f7fc1; --color-hour-none: #dcebf6; --color-hour-empty: #f4f8fb; }
-.activity { margin-top: 26px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; padding: 22px; box-shadow: 0 8px 28px var(--color-shadow); }
+.activity, .heatmap { margin-top: 26px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; padding: 22px; box-shadow: 0 8px 28px var(--color-shadow); }
 .activity-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; flex-wrap: wrap; }
 .activity-heading p { margin: 8px 0 0; font-size: 13px; color: var(--color-text-muted); }
 .activity-controls { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
@@ -193,6 +193,13 @@ footer a { display: inline-block; margin-top: 8px; }
 .activity-empty, .activity-note { font-size: 12px; color: var(--color-text-muted); line-height: 1.6; }
 .activity-note { margin: 14px 0 0; }
 @media (max-width: 640px) {
-  .activity { padding: 16px; }
+  .activity, .heatmap { padding: 16px; }
   .activity-row { grid-template-columns: 92px minmax(200px, 1fr) repeat(var(--class-cols, 2), 110px); gap: 8px; }
 }
+
+/* Mapa de calor de uso del terreno */
+.heatmap-figure { margin: 18px 0 0; display: grid; gap: 8px; }
+.heatmap-figure img { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--color-border); background: var(--color-surface-blue); transition: opacity .2s; }
+.heatmap-figure img.loading { opacity: .5; }
+.heatmap-figure figcaption { font-size: 13px; color: var(--color-text-muted); line-height: 1.5; }
+.heatmap input[type="date"] { padding: 9px 10px; border: 1px solid var(--color-border-strong); border-radius: 8px; background: var(--color-surface); color: var(--color-text); min-height: 42px; color-scheme: light dark; }
