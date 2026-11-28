@@ -47,6 +47,7 @@ def main():
     daily.add_argument("--to", dest="date_to", help="Último día, AAAA-MM-DD")
     daily.add_argument("--camera-down-hours", type=float, help="Horas de luz sin fotos para avisar de cámara caída")
     daily.add_argument("--output", type=Path, help="Carpeta donde escribir resumen-diario.md y .csv")
+    daily.add_argument("--include-filtered", action="store_true", help="Contar también las cajas que descarta detection_filters")
     assoc = sub.add_parser("associate")
     assoc.add_argument("--max-minutes", type=float, default=30)
     sub.add_parser("report")
@@ -63,7 +64,8 @@ def main():
         if args.command == "daily-report":
             from .daily_report import run_cli
             first, last = (args.date, args.date) if args.date else (args.date_from, args.date_to)
-            result = run_cli(args.obra_config or [args.config], first, last, args.camera_down_hours, args.output)
+            result = run_cli(args.obra_config or [args.config], first, last, args.camera_down_hours, args.output,
+                             args.include_filtered)
             if result["markdown"] is not None:
                 print(result["markdown"])
                 return

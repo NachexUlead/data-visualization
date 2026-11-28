@@ -175,3 +175,35 @@ def test_cli_writes_one_file_pair_for_several_obras(tmp_path):
     assert md.count("# Resumen diario —") == 2
     rows = (out / "resumen-diario-2026-01-01.csv").read_text(encoding="utf-8").splitlines()
     assert len(rows) == 3 and rows[2].startswith("Otra obra;2026-01-01")
+
+
+def test_detection_filter_is_respected_like_the_timeline(tmp_path):
+    # Every synthetic box is centred at (.3, .3); a zone covering only the lower half drops the vans.
+    lower_half = [[0, .5], [1, .5], [1, 1], [0, 1]]
+    path = _make(tmp_path)
+    c = read_json(path)
+    c["detection_filters"] = {"views": [{"id": "obra", "zone": lower_half, "zone_classes": ["vagoneta"]}]}
+    write_json(path, c)
+    run_path = settings(path)["out"] / "run.json"
+    run = read_json(run_path)
+    for image in run["images"].values():  # real runs give every box its own id
+        for index, box in enumerate(image["boxes"]):
+            box["id"] = str(index)
+    write_json(run_path, run)
+    report = daily_report(settings(path), now=LATER)
+    assert report["summary"]["max_vagonetas"] == 0
+    assert report["summary"]["draga_hours"] == pytest.approx(.75)  # the zone only applies to vans
+    assert report["parameters"]["filters"]["removed"]["vagoneta"] == {"outside_zone": 2}
+    md = report_markdown([report])
+    assert "se descartaron 2 cajas en toda la corrida (vagoneta: 2 fuera de zona)" in md
+
+    everything = daily_report(settings(path), now=LATER, include_filtered=True)
+    assert everything["summary"]["max_vagonetas"] == 2
+    assert "cuenta también lo filtrado" in report_markdown([everything])
+
+    client = TestClient(create_app(path))
+    assert client.get("/api/daily-report").json()["summary"]["max_vagonetas"] == 0
+    assert client.get("/api/daily-report", params={"include_filtered": "true"}).json()["summary"]["max_vagonetas"] == 2
+    done = subprocess.run([sys.executable, "-m", "obra.cli", "--config", str(path), "daily-report", "--include-filtered"],
+                          capture_output=True, text=True, check=True)
+    assert "| 2026-01-01 | 28 (28 / 48) | 0,75 | 2 |" in done.stdout

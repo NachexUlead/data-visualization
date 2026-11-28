@@ -25,7 +25,9 @@ Desde el servicio `obra` (puerto 8000), con el prefijo `/maquinaria` para la col
 | `GET /api/daily-report.md` | El mismo resumen en Markdown, listo para pegar en un chat o correo |
 | `GET /api/daily-report.csv` | Una fila por día; punto y coma y coma decimal para Excel en español |
 
-Parámetros opcionales: `date_from`, `date_to` (AAAA-MM-DD) y `camera_down_hours`.
+Parámetros opcionales: `date_from`, `date_to` (AAAA-MM-DD), `camera_down_hours` e `include_filtered`.
+
+Si la obra tiene `detection_filters` (ver [filtro-detecciones.md](filtro-detecciones.md)), el resumen cuenta igual que la línea de tiempo: deja fuera las cajas filtradas (fuera de zona, objeto fijo, draga aislada) y lo dice en una línea al inicio con cuántas descartó. Para contar todo, `include_filtered=true` en la ruta o `--include-filtered` en el comando.
 
 ## Qué significa cada columna
 

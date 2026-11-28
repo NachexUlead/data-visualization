@@ -95,7 +95,7 @@ def _camera_gaps(moments, window_start, window_end):
     return [(a, b) for a, b in zip(points, points[1:]) if b > a]
 
 
-def daily_report(c, date_from=None, date_to=None, camera_down_hours=None, now=None):
+def daily_report(c, date_from=None, date_to=None, camera_down_hours=None, now=None, include_filtered=False):
     from .activity import activity_for
     from .analysis import inventory as read_inventory
 
@@ -106,7 +106,8 @@ def daily_report(c, date_from=None, date_to=None, camera_down_hours=None, now=No
     inv = read_inventory(c)
     zone = ZoneInfo(inv.get("capture_timezone_assumed") or c["capture_timezone"])
     now = (now or datetime.now(zone)).astimezone(zone)
-    activity = activity_for(c)
+    # Same counting as the machinery timeline: boxes discarded by detection_filters are left out by default.
+    activity = activity_for(c, include_filtered=include_filtered)
     activity_days = {row["date"]: row for row in activity["days"]}
 
     photos_by_day = defaultdict(int)
@@ -215,6 +216,7 @@ def daily_report(c, date_from=None, date_to=None, camera_down_hours=None, now=No
             "cameras": cameras, "timezone": str(zone), "min_score": activity["parameters"]["min_score"],
             "gap_minutes": activity["parameters"]["gap_minutes"],
             "weights_name": activity["parameters"]["weights_name"],
+            "include_filtered": bool(include_filtered), "filters": activity.get("filters"),
             "date_from": days[0].isoformat() if days else None, "date_to": days[-1].isoformat() if days else None,
         },
         "summary": {
@@ -268,6 +270,28 @@ def _cell(value):
     return "—" if value in (None, "") else str(value).replace("|", "/")
 
 
+FILTER_REASONS = {"outside_zone": "fuera de zona", "static": "objeto fijo", "isolated": "aislada"}
+
+
+def _filter_lines(p):
+    """One line saying what the detection filter left out, so totals match the timeline."""
+    f = p.get("filters") or {}
+    if f.get("error"):
+        return [f"> Filtro de detecciones con error de configuración ({f['error']}); se cuentan todas las cajas.", ""]
+    if not f.get("configured"):
+        return []
+    if p.get("include_filtered"):
+        return ["> Filtro de detecciones configurado, pero este resumen cuenta también lo filtrado.", ""]
+    removed = {name: reasons for name, reasons in (f.get("removed") or {}).items() if reasons}
+    if not removed:
+        return ["> Filtro de detecciones activo: no descartó ninguna caja en la corrida activa.", ""]
+    total = sum(sum(r.values()) for r in removed.values())
+    detail = "; ".join(f"{name}: " + ", ".join(f"{n} {FILTER_REASONS.get(k, k)}" for k, n in sorted(r.items()))
+                       for name, r in sorted(removed.items()))
+    return [f"> Filtro de detecciones activo: se descartaron {total} cajas en toda la corrida ({detail}). "
+            "Las cifras de abajo no las cuentan.", ""]
+
+
 def report_markdown(reports):
     lines = []
     for report in reports:
@@ -278,6 +302,7 @@ def report_markdown(reports):
                   f"Periodo: {period}. Generado: {report['generated_at']} ({p['timezone']}).", ""]
         if not report["detection_available"]:
             lines += ["> Sin detección activa: las columnas de maquinaria quedan vacías hasta procesar las fotos.", ""]
+        lines += _filter_lines(p)
         expected = "sin estimar (faltan fotos con hora)" if p["expected_per_camera"] is None else (
             f"{p['expected_per_camera']} por cámara y día ({p['expected_source']}"
             + (f", una cada {p['photo_interval_minutes']} min" if p["photo_interval_minutes"] else "") + ")")
@@ -315,33 +340,37 @@ def register(app, config):
 
     no_store = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
 
-    def build(date_from, date_to, camera_down_hours):
-        return daily_report(config(), date_from, date_to, camera_down_hours)
+    def build(date_from, date_to, camera_down_hours, include_filtered=False):
+        return daily_report(config(), date_from, date_to, camera_down_hours, include_filtered=include_filtered)
 
     @app.get("/api/daily-report")
-    def daily(date_from: str | None = None, date_to: str | None = None, camera_down_hours: float | None = None):
-        return JSONResponse(build(date_from, date_to, camera_down_hours), headers=no_store)
+    def daily(date_from: str | None = None, date_to: str | None = None, camera_down_hours: float | None = None,
+              include_filtered: bool = False):
+        return JSONResponse(build(date_from, date_to, camera_down_hours, include_filtered), headers=no_store)
 
     @app.get("/api/daily-report.csv")
-    def daily_csv(date_from: str | None = None, date_to: str | None = None, camera_down_hours: float | None = None):
-        return Response(report_csv([build(date_from, date_to, camera_down_hours)]),
+    def daily_csv(date_from: str | None = None, date_to: str | None = None, camera_down_hours: float | None = None,
+                  include_filtered: bool = False):
+        return Response(report_csv([build(date_from, date_to, camera_down_hours, include_filtered)]),
                         media_type="text/csv; charset=utf-8",
                         headers={**no_store, "Content-Disposition": 'attachment; filename="resumen-diario.csv"'})
 
     @app.get("/api/daily-report.md")
-    def daily_md(date_from: str | None = None, date_to: str | None = None, camera_down_hours: float | None = None):
-        return Response(report_markdown([build(date_from, date_to, camera_down_hours)]),
+    def daily_md(date_from: str | None = None, date_to: str | None = None, camera_down_hours: float | None = None,
+                 include_filtered: bool = False):
+        return Response(report_markdown([build(date_from, date_to, camera_down_hours, include_filtered)]),
                         media_type="text/markdown; charset=utf-8",
                         headers={**no_store, "Content-Disposition": 'attachment; filename="resumen-diario.md"'})
 
 
-def run_cli(config_paths, date_from=None, date_to=None, camera_down_hours=None, output=None):
+def run_cli(config_paths, date_from=None, date_to=None, camera_down_hours=None, output=None, include_filtered=False):
     """Comando `obra daily-report`: una o varias obras, escribe .md y .csv locales."""
     from pathlib import Path
 
     from .storage import settings
 
-    reports = [daily_report(settings(path), date_from, date_to, camera_down_hours) for path in config_paths]
+    reports = [daily_report(settings(path), date_from, date_to, camera_down_hours, include_filtered=include_filtered)
+               for path in config_paths]
     markdown, table = report_markdown(reports), report_csv(reports)
     written = []
     if output:
