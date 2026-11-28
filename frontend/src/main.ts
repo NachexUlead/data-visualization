@@ -1,13 +1,13 @@
 import { Component, computed, HostListener, OnDestroy, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
-import { ImagePanel, Entry, Detection, FILTER_LABELS } from './image-panel.component';
+import { ImagePanel, Entry, Detection, PassingVehicle, FILTER_LABELS } from './image-panel.component';
 import { DragaSearch } from './draga-search.component';
 import { ActivityTimeline } from './activity-timeline.component';
 import { HeatmapView } from './heatmap.component';
 
-interface DetectionResult { processed_at: string | null; boxes: Detection[]; view_id?: string | null; }
+interface DetectionResult { processed_at: string | null; boxes: Detection[]; view_id?: string | null; passing_vehicles?: PassingVehicle[]; }
 interface FilterView { id: string; description: string; zone: number[][] | null; }
-interface Filters { configured: boolean; error?: string; views?: FilterView[]; summary?: Record<string, Record<string, number>>; }
+interface Filters { configured: boolean; error?: string; views?: FilterView[]; summary?: Record<string, Record<string, number>>; passing_vehicles_layer?: { photos: number } | null; }
 interface TimelineState {
   pilot_available?: boolean;
   inventory: {
@@ -52,11 +52,12 @@ interface TimelineState {
                 <span class="view-checks">
                   <label class="check"><input type="checkbox" [checked]="showDetections()" (change)="showDetections.set(checked($event))"> Mostrar detecciones</label>
                   @if (filtersOn()) {<label class="check"><input type="checkbox" [checked]="showFiltered()" (change)="showFiltered.set(checked($event))"> Ver también lo filtrado</label>}
+                  @if (vehicleLayer()) {<label class="check"><input type="checkbox" [checked]="showVehicles()" (change)="showVehicles.set(checked($event))"> Vehículos de paso</label>}
                 </span>
                 <button class="subtle" [attr.aria-pressed]="rotation()===180" (click)="rotation.set(rotation()===180 ? 0 : 180)">Girar vista 180°</button>
               </div>
               @for (capture of [e]; track capture.id) {
-                <image-panel [entry]="capture" [apiBase]="apiBase" [detections]="boxes()" [showDetections]="showDetections()" [rotation]="rotation()" [zone]="showFiltered() ? zone() : null" (imageReady)="onImageReady(capture.id,$event)"/>
+                <image-panel [entry]="capture" [apiBase]="apiBase" [detections]="boxes()" [showDetections]="showDetections()" [rotation]="rotation()" [zone]="showFiltered() ? zone() : null" [vehicles]="showVehicles() ? vehicles() : []" (imageReady)="onImageReady(capture.id,$event)"/>
               }
               <p class="detection-status" role="status">
                 @if (!processed()) {Esta captura aún no tiene detección procesada.}
@@ -109,6 +110,7 @@ export class App implements OnDestroy {
   loading = signal(true); error = signal(''); day = signal(''); index = signal(0);
   playing = signal(false); interval = signal(1500); showDetections = signal(true); rotation = signal(0);
   showFiltered = signal(false);
+  showVehicles = signal(false);
   imageLoaded = signal(false); imageFailed = signal(false);
   private timer: ReturnType<typeof setTimeout> | undefined;
   private orientationInitialized = false;
@@ -118,6 +120,8 @@ export class App implements OnDestroy {
   current = computed(() => this.filtered()[this.index()] || null);
   processed = computed(() => !!this.state()?.detection?.images[this.current()?.id || '']);
   allBoxes = computed(() => this.state()?.detection?.images[this.current()?.id || '']?.boxes || []);
+  vehicleLayer = computed(() => !!this.state()?.detection?.filters?.passing_vehicles_layer);
+  vehicles = computed(() => this.state()?.detection?.images[this.current()?.id || '']?.passing_vehicles || []);
   filtersOn = computed(() => !!this.state()?.detection?.filters?.configured);
   hidden = computed(() => this.allBoxes().filter(box => box.filter && box.filter.status !== 'kept'));
   boxes = computed(() => this.showFiltered() ? this.allBoxes() : this.allBoxes().filter(box => !box.filter || box.filter.status === 'kept'));

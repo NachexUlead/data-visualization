@@ -9,6 +9,10 @@ already saved for the active run and labels each one:
   (a fixed object, such as a parked trailer or a sign, not activity).
 - ``isolated``: the class shows up in this photo but in none of the nearby photos of the
   same view, although there are nearby photos to compare with.
+- ``passing_vehicle``: a vagoneta box that the auxiliary «vehículo de paso» layer (COCO
+  YOLO11n, ``obra passing-vehicles``) sees as a car or bus, or as any vehicle sitting on the
+  road outside the work zone. Only used when that layer exists; ``"passing_vehicles": false``
+  turns it off.
 
 With no ``detection_filters`` key in the config nothing is filtered, so older setups
 behave exactly as before.
@@ -18,12 +22,15 @@ from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from datetime import datetime
 
-STATUSES = ("kept", "outside_zone", "static", "isolated")
+STATUSES = ("kept", "outside_zone", "passing_vehicle", "static", "isolated")
 REASONS = {
     "outside_zone": "El centro de la caja queda fuera de la zona de obra de la vista «{view}».",
     "static": "Caja casi idéntica en el mismo lugar durante {days} días distintos: parece un objeto fijo.",
     "isolated": "Solo aparece en esta foto: ninguna de las {neighbors} fotos a ±{hours} h de la misma vista la muestra.",
+    "passing_vehicle": "YOLO11n (COCO) ve aquí un {coco} que pasa{where}: vehículo de paso, no maquinaria.",
 }
+COCO_NAMES = {"car": "carro", "bus": "bus", "truck": "camión", "motorcycle": "moto"}
+PASSING_DEFAULTS = {"classes": ["vagoneta"], "iou": .5, "always": ["car", "bus", "motorcycle"]}
 DEFAULT_GROUP = ""
 
 
@@ -95,7 +102,16 @@ def parse_config(raw):
         static = {"classes": _classes(static.get("classes"), "static.classes"),
                   "min_days": int(_number(static.get("min_days", 4), "static.min_days", 2, 365)),
                   "iou": _number(static.get("iou", 0.85), "static.iou", 0.5, 1)}
-    return {"views": views, "isolated": isolated, "static": static}
+    passing = raw.get("passing_vehicles", {})
+    if passing is False:
+        passing = None
+    elif not isinstance(passing, dict):
+        raise ValueError("detection_filters: passing_vehicles debe ser un objeto o false.")
+    else:
+        passing = {"classes": _classes(passing.get("classes", PASSING_DEFAULTS["classes"]), "passing_vehicles.classes"),
+                   "iou": _number(passing.get("iou", PASSING_DEFAULTS["iou"]), "passing_vehicles.iou", .1, 1),
+                   "always": _classes(passing.get("always", PASSING_DEFAULTS["always"]), "passing_vehicles.always")}
+    return {"views": views, "isolated": isolated, "static": static, "passing": passing}
 
 
 def view_for(entry, views):
@@ -144,8 +160,9 @@ def _moment(entry):
         return None
 
 
-def evaluate(entries, images, raw_config):
+def evaluate(entries, images, raw_config, vehicles=None):
     """Label every stored box. ``images`` maps image id to ``{"boxes": [...]}``.
+    ``vehicles`` (optional) maps image id to the boxes of the «vehículo de paso» layer.
 
     Returns ``{"configured", "images": {image_id: {"view_id", "boxes": {box_id: label}}}, "summary", "views"}``.
     """
@@ -167,8 +184,18 @@ def evaluate(entries, images, raw_config):
             label = {"status": "kept", "reason": None}
             zone = view and view["zone"]
             applies = zone and (view["zone_classes"] is None or box["class"] in view["zone_classes"])
-            if applies and not inside(_center(box["box"]), zone):
+            off_road = applies and not inside(_center(box["box"]), zone)
+            if off_road:
                 label = {"status": "outside_zone", "reason": REASONS["outside_zone"].format(view=view["id"])}
+            passing = config["passing"]
+            if passing and vehicles and (passing["classes"] is None or box["class"] in passing["classes"]):
+                best = max(((_iou(box["box"], v["box"]), v) for v in vehicles.get(image_id, [])),
+                           key=lambda item: item[0], default=(0, None))
+                coco = best[1] and best[1].get("coco_class")
+                if best[0] >= passing["iou"] and (coco in passing["always"] or off_road):
+                    where = " sobre la calzada" if off_road else ""
+                    label = {"status": "passing_vehicle", "reason": REASONS["passing_vehicle"].format(
+                        coco=COCO_NAMES.get(coco, coco), where=where)}
             boxes[box["id"]] = label
         labels[image_id] = {"view_id": view["id"] if view else None, "boxes": boxes}
 
@@ -229,7 +256,10 @@ def evaluate(entries, images, raw_config):
                             "status": "isolated",
                             "reason": REASONS["isolated"].format(neighbors=len(neighbors), hours=hours)}
 
-    summary = defaultdict(lambda: {status: 0 for status in STATUSES})
+    # "passing_vehicle" only shows up in the summary when the vehicle layer is in use, so
+    # setups without it keep exactly the same summary as before.
+    used = [s for s in STATUSES if s != "passing_vehicle" or (config["passing"] and vehicles)]
+    summary = defaultdict(lambda: {status: 0 for status in used})
     for image_id, value in labels.items():
         classes = {box["id"]: box["class"] for box in images[image_id]["boxes"]}
         for box_id, label in value["boxes"].items():
@@ -240,7 +270,11 @@ def evaluate(entries, images, raw_config):
                         "zone_classes": sorted(v["zone_classes"]) if v["zone_classes"] else None,
                         "from_date": v["from_date"], "to_date": v["to_date"],
                         "photos": len(groups.get(v["id"], []))} for v in config["views"]]
+    passing = config["passing"]
     result["rules"] = {
+        "passing_vehicles": None if not passing else {
+            "classes": sorted(passing["classes"] or []), "iou": passing["iou"], "always": sorted(passing["always"] or []),
+            "layer_photos": len(vehicles or {})},
         "isolated": None if not isolated else {**isolated, "classes": sorted(isolated["classes"] or [])},
         "static": None if not static else {**static, "classes": sorted(static["classes"] or [])},
     }
@@ -263,7 +297,10 @@ def filter_report(c):
     run = active_run(c, sample)
     if not run:
         raise ValueError("Primero ejecuta detección sobre la muestra actual.")
-    labels = evaluate(inventory(c)["entries"], run["images"], c.get("detection_filters"))
+    from .passing_vehicles import load as load_passing
+    entries = inventory(c)["entries"]
+    vehicles, _ = load_passing(c, entries)
+    labels = evaluate(entries, run["images"], c.get("detection_filters"), vehicles)
     if not labels["configured"]:
         raise ValueError("Agrega detection_filters a la configuración para medir el filtro.")
     filtered_run = {**run, "images": {image_id: {**result, "boxes": kept_boxes(result["boxes"], labels["images"].get(image_id))}

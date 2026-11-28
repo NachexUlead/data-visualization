@@ -47,6 +47,7 @@ from statistics import median
 
 from .analysis import active_run, inventory, sample_context
 from .detection_filters import inside, parse_config, view_for
+from .passing_vehicles import LAYER as PASSING
 from .sources import open_source
 from .storage import now, read_json, write_json
 
@@ -66,7 +67,7 @@ DEFAULTS = {"classes": ["draga"], "margin": .15, "change_threshold": .08, "windo
             "max_gap_minutes": None, "background_limit": .35, "dark_limit": 20, "bright_limit": 245,
             "flat_limit": 6, "frame_width": 320, "traffic_classes": None, "outside_limit": .6,
             "min_visible": .4, "use_zones": True,
-            "traffic_runs": []}
+            "traffic_runs": [], "use_passing_vehicles": True}
 DEFAULT_GAP_MINUTES = 30
 VEHICLE_MARGIN = .05   # agranda las cajas de vehículos un 5 % por lado al taparlas
 CROP = 32          # lado del recorte normalizado
@@ -96,8 +97,9 @@ def options(c):
     runs = o["traffic_runs"]
     if not isinstance(runs, list) or not all(isinstance(v, str) and v for v in runs):
         raise ValueError("work_state: traffic_runs debe ser una lista de rutas a run.json.")
-    if not isinstance(o["use_zones"], bool):
-        raise ValueError("work_state: use_zones debe ser true o false.")
+    for name in ("use_zones", "use_passing_vehicles"):
+        if not isinstance(o[name], bool):
+            raise ValueError(f"work_state: {name} debe ser true o false.")
     o["window"] = int(o["window"])
     o["frame_width"] = int(o["frame_width"])
     return o
@@ -303,12 +305,31 @@ def box_state(frames, current, before, after, box, o, context=None):
     expanded = _expanded(box, o["margin"])
     traffic_classes = o.get("traffic_classes")
 
+    def parked(entry, b):
+        """Una caja de la capa de vehículos de paso que se monta sobre la máquina y sigue en el
+        mismo sitio en la mayoría de las otras fotos no es un vehículo de paso: es la propia
+        máquina (YOLO11n a veces ve una excavadora como «truck») o algo estacionado. No se tapa."""
+        if _iou(b["box"], box) < .3:
+            return False
+        others = [e for e, _ in chain if e is not entry]
+        same = sum(any(o2.get("class") == PASSING and _iou(o2["box"], b["box"]) >= .6
+                       for o2 in detections.get(e["id"], [])) for e in others)
+        return bool(others) and same * 2 >= len(others)
+
     def vehicles(entry):
         """Cajas de vagoneta u otra clase que no es draga que tocan la caja ampliada, un poco
-        agrandadas para tapar también la sombra y el borde borroso del vehículo."""
-        return [_expanded(b["box"], VEHICLE_MARGIN) for b in detections.get(entry["id"], [])
-                if (b["class"] in traffic_classes if traffic_classes is not None else b["class"] not in o["classes"])
-                and _touches(b["box"], expanded)]
+        agrandadas para tapar también la sombra y el borde borroso del vehículo. Las cajas de la
+        capa «vehículo de paso» siempre cuentan, salvo las que no se mueven (ver `parked`)."""
+        result = []
+        for b in detections.get(entry["id"], []):
+            if not _touches(b["box"], expanded):
+                continue
+            if b["class"] == PASSING:
+                if not parked(entry, b):
+                    result.append(_expanded(b["box"], VEHICLE_MARGIN))
+            elif b["class"] in traffic_classes if traffic_classes is not None else b["class"] not in o["classes"]:
+                result.append(_expanded(b["box"], VEHICLE_MARGIN))
+        return result
 
     points = grid_points(region, frame["image"].size)
     # Silueta: la caja de la draga más sus cajas en las vecinas (la misma máquina se reconoce
@@ -383,6 +404,14 @@ def traffic_boxes(c, o, entries):
             result[image_id].extend(boxes)
             matched += 1
         sources.append({"run": raw, "signature": other.get("signature"), "photos": matched})
+    if o.get("use_passing_vehicles", True):
+        from .passing_vehicles import load as load_passing
+        layer, info = load_passing(c, entries)
+        if info:
+            for image_id, boxes in layer.items():
+                result[image_id].extend({**b, "id": f"paso:{b['id']}"} for b in boxes)
+            sources.append({"run": "passing-vehicles.json", "layer": PASSING, "signature": info["signature"],
+                            "photos": info["photos"]})
     return {"boxes": dict(result), "sources": sources}
 
 

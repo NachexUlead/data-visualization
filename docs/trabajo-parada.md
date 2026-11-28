@@ -42,7 +42,7 @@ Los dos últimos solo pueden quitar un «trabajando»: una máquina que no cambi
 En proeri la calzada pasa justo delante de la máquina. En la primera versión, los carros que cruzaban la caja de la draga contaban como movimiento. Ahora hay tres defensas:
 
 1. **Vehículos detectados.** En cada par se tapan los píxeles bajo cualquier caja que no sea de draga (vagoneta u otra clase) y que toque la caja ampliada de la draga, en cualquiera de las dos fotos. Las cajas se agrandan un 5 % para tapar también sombra y borde. Cuentan también las cajas que el filtro de detecciones descartó (un camión sobre la calzada queda «fuera de zona», pero igual tapa la máquina).
-2. **Carros de otra corrida.** El detector de maquinaria no conoce los carros. El registro original sí los detecta con yolo11n (clase `car`). Con `traffic_runs` se usan esas cajas para las mismas fotos, emparejadas por el SHA-256 del archivo. No se toca ningún detector: solo se leen las corridas ya guardadas.
+2. **Carros de la capa «vehículo de paso» o de otra corrida.** Desde el patch 0012, `obra passing-vehicles` marca carros, camiones, buses y motos con YOLO11n COCO en la muestra y sus fotos vecinas, y `work-state` los tapa solo (ver [Vehículos de paso](vehiculos-de-paso.md)). Además, el detector de maquinaria no conoce los carros. El registro original sí los detecta con yolo11n (clase `car`). Con `traffic_runs` se usan esas cajas para las mismas fotos, emparejadas por el SHA-256 del archivo. No se toca ningún detector: solo se leen las corridas ya guardadas.
 3. **Zona de obra.** Si la vista de la cámara tiene `zone` en `detection_filters` (patch 0004), los píxeles fuera del polígono no cuentan. Dibujen la zona dejando la calzada afuera. Si la zona deja menos de una décima del recorte, se ignora.
 
 Ojo: las cajas de vehículos solo existen para las fotos que pasaron por un detector. Las vecinas que no están en ninguna muestra no tienen cajas, y ahí solo ayudan la zona y la silueta.
@@ -66,7 +66,7 @@ La comparación usa las fotos del inventario, no solo las de la muestra. Con un 
 Qué dice esto:
 - Con los vehículos marcados, el cambio medido de la retro quieta baja a 0,002–0,02 y el del brazo que trabaja queda en 0,09–0,10. Antes los dos se mezclaban entre 0,07 y 0,29.
 - El «5 de 5 trabajando» del 10 de marzo en la primera validación salía con una caja que incluía la calzada: lo movía el tráfico, no el brazo. Con la caja ajustada al brazo, la versión 1 daba 4 de 5 como parada.
-- **Sin cajas de carros, la zona de obra sola no alcanza en proeri**: los carros pasan por dentro de la caja de la retro. Para esta cámara hace falta `traffic_runs` con la corrida de carros del registro.
+- **Sin cajas de carros, la zona de obra sola no alcanza en proeri**: los carros pasan por dentro de la caja de la retro. Para esta cámara hace falta `traffic_runs` con la corrida de carros del registro. Con la capa de vehículos de paso (patch 0012) las 12 fotos salen bien sin marcar nada a mano: ver [Vehículos de paso](vehiculos-de-paso.md).
 - El margen del brazo (0,09 contra el umbral de 0,08) es corto. Son 12 fotos: sirve para ver que la idea funciona, no para dar una tasa de acierto. Hace falta etiquetar a mano un día completo con draga.
 
 La comparación foto por foto está en `maquinaria/trafico/antes-despues.png` (carpeta del proyecto, fuera de Git).
@@ -102,6 +102,7 @@ En el JSON de la obra, clave `work_state` (todos opcionales):
 - `min_visible`: parte de la máquina que debe quedar a la vista en un par para usarlo.
 - `outside_limit`: desde qué parte del cambio en el borde un «trabajando» pasa a sin dato.
 - `use_zones`: `false` para no usar las zonas de `detection_filters`.
+- `use_passing_vehicles`: `false` para no usar la capa `passing-vehicles.json` aunque exista.
 - `max_gap_minutes`: fija el hueco máximo en lugar de calcularlo por cámara.
 - `classes`: también se puede pedir `vagoneta`, aunque una vagoneta que llega o se va siempre «cambia».
 

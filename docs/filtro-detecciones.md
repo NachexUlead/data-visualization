@@ -6,6 +6,7 @@ Es un filtro posterior. No cambia el detector ni las detecciones guardadas: lee 
 |---|---|
 | `kept` | Pasa todas las reglas. |
 | `outside_zone` | El centro de la caja queda fuera de la zona de obra de su vista. Ejemplo: furgones en la calzada de proeri v3 que salen como vagoneta. |
+| `passing_vehicle` | Vagoneta que la capa de vehículos de paso (YOLO11n COCO, `obra passing-vehicles`) ve como carro, bus o moto, o como camión sobre la calzada. Solo con esa capa; ver [Vehículos de paso](vehiculos-de-paso.md). |
 | `static` | Una caja casi idéntica (IoU ≥ `iou`) aparece en el mismo lugar en `min_days` días distintos o más. Suele ser un objeto fijo. Ojo: una máquina estacionada varios días también cae aquí. |
 | `isolated` | La clase aparece en esta foto y en ninguna de las fotos de la misma vista a ±`window_hours` horas, aunque sí hay fotos cercanas para comparar. Si no hay fotos cercanas, la caja se conserva. |
 

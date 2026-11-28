@@ -22,6 +22,7 @@
   --color-transparent: transparent;
   --color-detection-stroke: #7dd3fc;
   --color-detection-fill: #7dd3fc1a;
+  --color-vehicle-stroke: #f8fafc;
   color: var(--color-text);
   background: var(--color-background);
 }
@@ -88,6 +89,8 @@ input[type=checkbox] { accent-color: var(--color-text-accent); width: 17px; heig
 .detection-box { fill: var(--color-detection-fill); stroke: var(--color-detection-stroke); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .detection-box.filtered { fill: none; stroke: var(--color-text-muted); stroke-dasharray: 6 4; }
 .zone-outline { fill: none; stroke: var(--color-text-accent); stroke-width: 2; stroke-dasharray: 2 5; vector-effect: non-scaling-stroke; }
+.vehicle-box { fill: none; stroke: var(--color-vehicle-stroke); stroke-width: 2; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.box-label.vehicle-label { color: var(--color-text-muted); border-style: dotted; border-color: var(--color-text-muted); font-size: 10px; }
 .box-label.filtered { color: var(--color-text-muted); border-style: dashed; border-color: var(--color-text-muted); }
 .view-checks { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .detection-status .filter-note { color: var(--color-text-accent); }

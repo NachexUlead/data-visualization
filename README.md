@@ -88,6 +88,8 @@ docker compose down
 
 El volumen se conserva después de detener o reconstruir el servicio. No uses `down --volumes` si quieres mantener inventario y resultados. El puerto se expone únicamente en localhost y no se publica la aplicación ni las fotografías.
 
+Para que los carros, camiones y buses de la calzada no cuenten como maquinaria ni como trabajo, véase [Vehículos de paso](docs/vehiculos-de-paso.md) (`obra passing-vehicles` con los pesos COCO `yolo11n.pt`).
+
 Para guardar una copia del volumen (revisiones, índices, zonas; sin fotos ni pesos) y recuperarla, véase [Respaldar y restaurar los datos](docs/respaldo.md):
 
 ```bash

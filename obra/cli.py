@@ -83,6 +83,14 @@ def main():
     restore.add_argument("--data", type=Path, help="Carpeta destino; por omisión, output_dir de --config (/data en Docker)")
     restore.add_argument("--dry-run", action="store_true", help="Solo verificar manifiesto y SHA-256, sin escribir")
     restore.add_argument("--replace", action="store_true", help="Reemplazar archivos distintos que ya existan (se guarda copia aparte)")
+    passing = sub.add_parser("passing-vehicles", help="Capa auxiliar «vehículo de paso»: carros, camiones, buses y motos con YOLO11n COCO, aparte de la maquinaria")
+    passing.add_argument("--model", type=Path, required=True, help="Pesos COCO locales, por ejemplo /models/yolo11n.pt")
+    passing.add_argument("--confidence", type=float, default=.25)
+    passing.add_argument("--imgsz", type=int, default=640, help="Tamaño de entrada, múltiplo de 32")
+    passing.add_argument("--rotation", type=int, choices=(0, 180), help="Por omisión, el mismo giro de la detección de maquinaria")
+    passing.add_argument("--class", dest="classes", action="append", help="Clase COCO; se repite. Por omisión: car, truck, bus, motorcycle")
+    passing.add_argument("--scope", choices=("vecinas", "muestra", "todo"), default="vecinas",
+                         help="vecinas: la muestra y las fotos que compara work-state (por omisión); muestra; todo el inventario")
     args = parser.parse_args()
     try:
         if args.command == "detection-validate":
@@ -156,6 +164,10 @@ def main():
             value = evaluate(c, read_json(args.reference, {}))
             result = {"metrics": value["metrics"], "cross_day": value["cross_day"], "gallery": value["gallery"],
                       "confusion": value["confusion"], "report": str(c["out"] / "reid-evaluation.json")}
+        elif args.command == "passing-vehicles":
+            from .passing_vehicles import detect as detect_passing
+            result = detect_passing(c, args.model, args.confidence, args.rotation, args.imgsz, args.classes, args.scope,
+                                    log=lambda line: print(line, file=sys.stderr))
         elif args.command == "work-state":
             from .work_state import compute
             value = compute(c)
