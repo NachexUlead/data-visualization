@@ -1,0 +1,4021 @@
+{
+ "name": "prueba-congelada",
+ "version": 1,
+ "created": "2026-11-28",
+ "classes": [
+  "draga",
+  "retroexcavadora",
+  "manipulador",
+  "grúa",
+  "vagoneta"
+ ],
+ "box_format": "[x1,y1,x2,y2] normalizadas en la orientación ORIGINAL del archivo (antes de girar)",
+ "labeling": "Propuestas de SiteSense y obra-real (conf. 0,15) revisadas a ojo; se agregaron dragas omitidas cuando eran claras; 13 fotos ambiguas descartadas. Fondo sin caja = negativo.",
+ "summary": {
+  "images": 137,
+  "dropped_ambiguous": 13,
+  "with_draga": 65,
+  "hard_negatives": 36,
+  "boxes": {
+   "draga": 68,
+   "retroexcavadora": 13,
+   "manipulador": 6,
+   "grúa": 52,
+   "vagoneta": 10
+  },
+  "by_site": {
+   "limoncitoL3": 10,
+   "limoncito": 15,
+   "proeri": 100,
+   "ticaban": 12
+  },
+  "by_view": {
+   "L3-sin-techo": 5,
+   "L3-con-techo": 5,
+   "L3-crudas": 15,
+   "proeri-v2": 42,
+   "proeri-v3": 58,
+   "T1": 12
+  },
+  "by_month": {
+   "202508": 8,
+   "202509": 4,
+   "202511": 9,
+   "202512": 33,
+   "202602": 5,
+   "202603": 38,
+   "202604": 29,
+   "202605": 9,
+   "202606": 2
+  },
+  "days": [
+   "limoncitoL3|20260216",
+   "limoncitoL3|20260223",
+   "limoncitoL3|20260302",
+   "limoncitoL3|20260310",
+   "limoncitoL3|20260317",
+   "limoncitoL3|20260325",
+   "limoncitoL3|20260409",
+   "limoncito|20260419",
+   "limoncito|20260428",
+   "limoncito|20260505",
+   "limoncito|20260508",
+   "limoncito|20260512",
+   "limoncito|20260515",
+   "limoncito|20260522",
+   "limoncito|20260527",
+   "limoncito|20260621",
+   "proeri|20251115",
+   "proeri|20251119",
+   "proeri|20251124",
+   "proeri|20251127",
+   "proeri|20251129",
+   "proeri|20251201",
+   "proeri|20251203",
+   "proeri|20251205",
+   "proeri|20251207",
+   "proeri|20251210",
+   "proeri|20251213",
+   "proeri|20251215",
+   "proeri|20251219",
+   "proeri|20251221",
+   "proeri|20251223",
+   "proeri|20251225",
+   "proeri|20251230",
+   "proeri|20260306",
+   "proeri|20260307",
+   "proeri|20260309",
+   "proeri|20260313",
+   "proeri|20260318",
+   "proeri|20260319",
+   "proeri|20260324",
+   "proeri|20260327",
+   "proeri|20260330",
+   "proeri|20260407",
+   "proeri|20260409",
+   "proeri|20260411",
+   "proeri|20260414",
+   "proeri|20260416",
+   "ticaban|20250806",
+   "ticaban|20250810",
+   "ticaban|20250813",
+   "ticaban|20250816",
+   "ticaban|20250820",
+   "ticaban|20250823",
+   "ticaban|20250827",
+   "ticaban|20250830",
+   "ticaban|20250902",
+   "ticaban|20250905",
+   "ticaban|20250909",
+   "ticaban|20250913"
+  ]
+ },
+ "images": [
+  {
+   "path": "limoncitoL3/IMG_CAM_01_20260216_090213.jpg",
+   "source_sha256": "9b391be17f5a2e9e82527372258c7cec7e2d8bf952c041145b866a322657d831",
+   "site": "limoncitoL3",
+   "view": "L3-sin-techo",
+   "day": "20260216",
+   "month": "202602",
+   "rotation": 0,
+   "width": 1600,
+   "height": 1200,
+   "group": "limoncitoL3|20260216",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [
+     [
+      0.3094,
+      0.6999,
+      0.4367,
+      0.8393
+     ]
+    ],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.5132,
+      0.1453,
+      0.5652,
+      0.6892
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "limoncitoL3/IMG_CAM_01_20260216_120923.jpg",
+   "source_sha256": "74d1d8b99e33c3542a495a260c9636f2563fa50e212b17d7a3fe5c83dba10940",
+   "site": "limoncitoL3",
+   "view": "L3-sin-techo",
+   "day": "20260216",
+   "month": "202602",
+   "rotation": 0,
+   "width": 1600,
+   "height": 1200,
+   "group": "limoncitoL3|20260216",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [
+     [
+      0.35,
+      0.69,
+      0.44,
+      0.8
+     ]
+    ],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.5116,
+      0.1452,
+      0.5646,
+      0.5208
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "limoncitoL3/IMG_CAM_01_20260223_085613.jpg",
+   "source_sha256": "a86b09d8f9555c98ecd7505fb4e15ca537d86c45a249f7ecd058f5d2f4372685",
+   "site": "limoncitoL3",
+   "view": "L3-sin-techo",
+   "day": "20260223",
+   "month": "202602",
+   "rotation": 0,
+   "width": 1600,
+   "height": 1200,
+   "group": "limoncitoL3|20260223",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [
+     [
+      0.3684,
+      0.7031,
+      0.4882,
+      0.8351
+     ]
+    ],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.4997,
+      0.1456,
+      0.5711,
+      0.8235
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "limoncitoL3/IMG_CAM_01_20260223_120345.jpg",
+   "source_sha256": "fdb44fdc3b3ad234b3b18af06d55c78704bf8c0e7f6ac6b3bf4e6cee134bf091",
+   "site": "limoncitoL3",
+   "view": "L3-sin-techo",
+   "day": "20260223",
+   "month": "202602",
+   "rotation": 0,
+   "width": 1600,
+   "height": 1200,
+   "group": "limoncitoL3|20260223",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [
+     [
+      0.3712,
+      0.7006,
+      0.4877,
+      0.8352
+     ]
+    ],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.4962,
+      0.1426,
+      0.5654,
+      0.7928
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "limoncitoL3/IMG_CAM_01_20260223_145030.jpg",
+   "source_sha256": "a767424f76c2a9e9d590593fbf0231fe683c19a16befc090dd54f7532cf5a064",
+   "site": "limoncitoL3",
+   "view": "L3-sin-techo",
+   "day": "20260223",
+   "month": "202602",
+   "rotation": 0,
+   "width": 1600,
+   "height": 1200,
+   "group": "limoncitoL3|20260223",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [
+     [
+      0.3712,
+      0.7015,
+      0.4874,
+      0.8358
+     ]
+    ],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.4958,
+      0.1438,
+      0.5742,
+      0.8261
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "limoncitoL3/IMG_CAM_01_20260302_091014.jpg",
+   "source_sha256": "edb6def166f81d4fd0ff2c1cf76a7ad58cdfbc1fe2b80906b1ee8c43be833ba0",
+   "site": "limoncitoL3",
+   "view": "L3-con-techo",
+   "day": "20260302",
+   "month": "202603",
+   "rotation": 0,
+   "width": 1600,
+   "height": 1200,
+   "group": "limoncitoL3|20260302",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "limoncitoL3/IMG_CAM_01_20260310_085259.jpg",
+   "source_sha256": "779c36ede31ceba0f96aa3c6687dcd2f6b852a63c79937cee05450f2e21c36e7",
+   "site": "limoncitoL3",
+   "view": "L3-con-techo",
+   "day": "20260310",
+   "month": "202603",
+   "rotation": 0,
+   "width": 1600,
+   "height": 1200,
+   "group": "limoncitoL3|20260310",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.431,
+      0.1364,
+      0.6024,
+      0.85
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "limoncitoL3/IMG_CAM_01_20260317_090856.jpg",
+   "source_sha256": "9def78ee2245c7f626105270015b726d564ca515f1b9a43824f258e5515271fa",
+   "site": "limoncitoL3",
+   "view": "L3-con-techo",
+   "day": "20260317",
+   "month": "202603",
+   "rotation": 0,
+   "width": 1600,
+   "height": 1200,
+   "group": "limoncitoL3|20260317",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.5043,
+      0.1418,
+      0.5671,
+      0.7772
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "limoncitoL3/IMG_CAM_01_20260325_085322.jpg",
+   "source_sha256": "7bb7b4fbae09961e8621902d0ec99c4af1d9d108ee24a552a32e03518ffa3d17",
+   "site": "limoncitoL3",
+   "view": "L3-con-techo",
+   "day": "20260325",
+   "month": "202603",
+   "rotation": 0,
+   "width": 1600,
+   "height": 1200,
+   "group": "limoncitoL3|20260325",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.493,
+      0.1477,
+      0.5673,
+      0.7932
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "limoncitoL3/IMG_CAM_01_20260409_085312.jpg",
+   "source_sha256": "b36cd0350ef7d8c302f07d96abc655348d66aba0bb93412a46678a77ddd798ac",
+   "site": "limoncitoL3",
+   "view": "L3-con-techo",
+   "day": "20260409",
+   "month": "202604",
+   "rotation": 0,
+   "width": 1600,
+   "height": 1200,
+   "group": "limoncitoL3|20260409",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [
+     [
+      0.3983,
+      0.7041,
+      0.6561,
+      0.8994
+     ]
+    ],
+    "grúa": [
+     [
+      0.3939,
+      0.1363,
+      0.6511,
+      0.8988
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "limoncito/IMG_CAM_01_20260419_115609.jpg",
+   "source_sha256": "70fedd54ca35980176767fadeb76a8a98d3bbe88b4b6a1fbf1706a113f55ca6f",
+   "site": "limoncito",
+   "view": "L3-crudas",
+   "day": "20260419",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1600,
+   "height": 1200,
+   "group": "limoncito|20260419",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [
+     [
+      0.2671,
+      0.0079,
+      0.6403,
+      0.8183
+     ]
+    ],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "limoncito/IMG_CAM_01_20260428_095347.jpg",
+   "source_sha256": "82f80d076effde8b5d41ebd6a4b0fc1454c888ed8dbedbed7beb5e8794a45499",
+   "site": "limoncito",
+   "view": "L3-crudas",
+   "day": "20260428",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1600,
+   "height": 1200,
+   "group": "limoncito|20260428",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "limoncito/IMG_CAM_01_20260428_115847.jpg",
+   "source_sha256": "0851bf2c7a54537510486104eb39957cbcc887cd44f9a172942aa8e65b853a3e",
+   "site": "limoncito",
+   "view": "L3-crudas",
+   "day": "20260428",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1600,
+   "height": 1200,
+   "group": "limoncito|20260428",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "limoncito/IMG_CAM_01_20260428_140347.jpg",
+   "source_sha256": "d7e6c4a1bd14fda083ea162408d2bdce49705dad3f9e2290a25af2498e3008c3",
+   "site": "limoncito",
+   "view": "L3-crudas",
+   "day": "20260428",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1600,
+   "height": 1200,
+   "group": "limoncito|20260428",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [
+     [
+      0.3172,
+      0.0209,
+      0.6353,
+      0.7377
+     ]
+    ],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "limoncito/IMG_CAM_01_20260505_100345.jpg",
+   "source_sha256": "c7554e4ab07608d4976d9862776a37c39279769315750f5303bc9d576c70172c",
+   "site": "limoncito",
+   "view": "L3-crudas",
+   "day": "20260505",
+   "month": "202605",
+   "rotation": 180,
+   "width": 1600,
+   "height": 1200,
+   "group": "limoncito|20260505",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "limoncito/IMG_CAM_01_20260508_135313.jpg",
+   "source_sha256": "401bdbbd90d685411e6618ffeaa2ddd42afd15c6b3c8899090fa363d75951e74",
+   "site": "limoncito",
+   "view": "L3-crudas",
+   "day": "20260508",
+   "month": "202605",
+   "rotation": 180,
+   "width": 1600,
+   "height": 1200,
+   "group": "limoncito|20260508",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [
+     [
+      0.3845,
+      0.0352,
+      0.68,
+      0.3587
+     ]
+    ],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "limoncito/IMG_CAM_01_20260512_095242.jpg",
+   "source_sha256": "2c81f6fc389c0e458488b5fd08a2069ebd48d681c639bb4dc0319a160e7a259c",
+   "site": "limoncito",
+   "view": "L3-crudas",
+   "day": "20260512",
+   "month": "202605",
+   "rotation": 180,
+   "width": 1600,
+   "height": 1200,
+   "group": "limoncito|20260512",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "limoncito/IMG_CAM_01_20260515_095536.jpg",
+   "source_sha256": "dea57f2d204a89cf9ef74f73923be7b7522e209843aaac882da8d3abe75f4dd0",
+   "site": "limoncito",
+   "view": "L3-crudas",
+   "day": "20260515",
+   "month": "202605",
+   "rotation": 180,
+   "width": 1600,
+   "height": 1200,
+   "group": "limoncito|20260515",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "limoncito/IMG_CAM_01_20260515_120026.jpg",
+   "source_sha256": "2f4b6d57e1423d609854251d35ce00a51de3fa3ff0c1cfff214cc5f69465203e",
+   "site": "limoncito",
+   "view": "L3-crudas",
+   "day": "20260515",
+   "month": "202605",
+   "rotation": 180,
+   "width": 1600,
+   "height": 1200,
+   "group": "limoncito|20260515",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "limoncito/IMG_CAM_01_20260522_100637.jpg",
+   "source_sha256": "146cd10c8fbc8c95ca369cc84aa506e01d7fb08a7613f64b5be65739268e547b",
+   "site": "limoncito",
+   "view": "L3-crudas",
+   "day": "20260522",
+   "month": "202605",
+   "rotation": 180,
+   "width": 1600,
+   "height": 1200,
+   "group": "limoncito|20260522",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "limoncito/IMG_CAM_01_20260522_135523.jpg",
+   "source_sha256": "70f2a3292d1a0d04841ce51b60671c4ec8d0b268e90079c28a673fb7249fd982",
+   "site": "limoncito",
+   "view": "L3-crudas",
+   "day": "20260522",
+   "month": "202605",
+   "rotation": 180,
+   "width": 1600,
+   "height": 1200,
+   "group": "limoncito|20260522",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "limoncito/IMG_CAM_01_20260527_094038.jpg",
+   "source_sha256": "8952fd6ac4cefe9d42366ae332bacd8bbb180aff2aad8cd5e376fcd49e627bea",
+   "site": "limoncito",
+   "view": "L3-crudas",
+   "day": "20260527",
+   "month": "202605",
+   "rotation": 180,
+   "width": 1600,
+   "height": 1200,
+   "group": "limoncito|20260527",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [
+     [
+      0.3546,
+      0.0171,
+      0.6687,
+      0.269
+     ]
+    ],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "limoncito/IMG_CAM_01_20260527_141050.jpg",
+   "source_sha256": "fd5c8ab6c2bdfbf7c2fd36d31b7c284324b521fc605479b022f091ff597e6bc5",
+   "site": "limoncito",
+   "view": "L3-crudas",
+   "day": "20260527",
+   "month": "202605",
+   "rotation": 180,
+   "width": 1600,
+   "height": 1200,
+   "group": "limoncito|20260527",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "limoncito/IMG_CAM_01_20260621_095600.jpg",
+   "source_sha256": "7ede58b5bce1e02aa885e1c03d343c65536c54fed3c4a2ea38a1fe372e74496f",
+   "site": "limoncito",
+   "view": "L3-crudas",
+   "day": "20260621",
+   "month": "202606",
+   "rotation": 180,
+   "width": 1600,
+   "height": 1200,
+   "group": "limoncito|20260621",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [
+     [
+      0.4783,
+      0.0023,
+      0.7977,
+      0.3579
+     ]
+    ],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "limoncito/IMG_CAM_01_20260621_120018.jpg",
+   "source_sha256": "94b545339bf1db5296b52f8f52c429be30bc98a5cbf178d59987f100e6dd00ed",
+   "site": "limoncito",
+   "view": "L3-crudas",
+   "day": "20260621",
+   "month": "202606",
+   "rotation": 180,
+   "width": 1600,
+   "height": 1200,
+   "group": "limoncito|20260621",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251115-080214.jpg",
+   "source_sha256": "0766510401502afa8edc7f2877306c01f409da0c91d8453b73dbd67d2a22a0b3",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251115",
+   "month": "202511",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251115",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251119-070009.jpg",
+   "source_sha256": "7143a4725987c98a935ea9d535e92e3d5b1c960a9a9af08cd9a47010cfbe3c86",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251119",
+   "month": "202511",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251119",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.2069,
+      0.559,
+      0.4588,
+      1.0
+     ],
+     [
+      0.1155,
+      0.6127,
+      0.3433,
+      1.0
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251124-080259.jpg",
+   "source_sha256": "098bb8dcb1254d2039806095074b4917cf767487332b2e2ffcb5e4dc1163a6af",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251124",
+   "month": "202511",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251124",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.1073,
+      0.606,
+      0.2991,
+      0.9998
+     ],
+     [
+      0.3919,
+      0.5162,
+      0.6112,
+      1.0
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251124-110251.jpg",
+   "source_sha256": "e7243c9ebfa72ff636602616bdd2f586079d1a9174d2d2a94cc3ada181e18185",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251124",
+   "month": "202511",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251124",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.2935,
+      0.5472,
+      0.4934,
+      1.0
+     ],
+     [
+      0.3307,
+      0.5256,
+      0.6551,
+      1.0
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251124-140150.jpg",
+   "source_sha256": "07eecf3349ba3d8ef46eae078f51780f04cc513edec3791f3c9779c4d6372d0e",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251124",
+   "month": "202511",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251124",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.3369,
+      0.5578,
+      0.4654,
+      0.7605
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.1819,
+      0.5911,
+      0.3673,
+      1.0
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251124-150107.jpg",
+   "source_sha256": "886bdcf6ba22d953c3fe4f7a6039bf13ceee781580b50c33d42824b32b0fbb55",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251124",
+   "month": "202511",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251124",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.3257,
+      0.589,
+      0.4911,
+      0.701
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.1835,
+      0.6046,
+      0.3637,
+      0.9999
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251127-070150.jpg",
+   "source_sha256": "c0b645a435b1d3ab1a61ca17bc07468e25a059c104c4bf8d00f9a24d4c30de7f",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251127",
+   "month": "202511",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251127",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.4202,
+      0.5233,
+      0.6487,
+      1.0
+     ],
+     [
+      0.2175,
+      0.5886,
+      0.4388,
+      0.9996
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251127-145733.jpg",
+   "source_sha256": "ab31046b482bccbb556cf90b3c53ea8a335075f58af505711a733a164289212f",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251127",
+   "month": "202511",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251127",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.4865,
+      0.5518,
+      0.6083,
+      0.6686
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.0906,
+      0.5956,
+      0.2848,
+      1.0
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251129-072107.jpg",
+   "source_sha256": "70ca9e0c8f552744b5b473b2c88bd1a67725d2316e545878a7be2b3472990d1a",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251129",
+   "month": "202511",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251129",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.07,
+      0.5737,
+      0.4041,
+      0.9999
+     ],
+     [
+      0.0691,
+      0.6193,
+      0.2188,
+      1.0
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251201-095831.jpg",
+   "source_sha256": "5afa06f69a92446ed3d528e30ed4e90ea92a0563ce87fd734edb84460944dc79",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251201",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251201",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.0672,
+      0.549,
+      0.4145,
+      1.0
+     ],
+     [
+      0.0731,
+      0.6001,
+      0.2287,
+      1.0
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251203-070125.jpg",
+   "source_sha256": "9d09420f5cff521f725950d3a5981e01ff1fe5059f24000ec8e037e9b0c7263b",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251203",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251203",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.0724,
+      0.5424,
+      0.4112,
+      1.0
+     ],
+     [
+      0.0737,
+      0.629,
+      0.2309,
+      1.0
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251205-125938.jpg",
+   "source_sha256": "3ede63faac89c5eeef5dce0710d7d1765e6e6542e84c5a5a5e7c03d990091c7a",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251205",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251205",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.0,
+      0.5631,
+      0.3791,
+      1.0
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251207-075806.jpg",
+   "source_sha256": "14f0b8d204a43218e4bfd7b270acf41c6707b2794e0ae335dad71b2310113cec",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251207",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251207",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.2221,
+      0.5851,
+      0.3878,
+      0.9994
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251210-120038.jpg",
+   "source_sha256": "5bb599fdb78ed95f351bb63fa7608ab35eb1e86a5b233a67483b2ff620574c4f",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251210",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251210",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": [
+     [
+      0.3561,
+      0.4395,
+      0.6566,
+      0.6235
+     ]
+    ]
+   }
+  },
+  {
+   "path": "proeri/20251210-130043.jpg",
+   "source_sha256": "58b72420e3a96b2c3fbd750c638ebe6db84eadb49bc23802ab59913431f92a30",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251210",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251210",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": [
+     [
+      0.2512,
+      0.5908,
+      0.3829,
+      0.7708
+     ]
+    ]
+   }
+  },
+  {
+   "path": "proeri/20251213-080059.jpg",
+   "source_sha256": "091dda8afda23c4eedb8e34202e039db065c44582d00a0a97d39eef504db6f5b",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251213",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251213",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.18,
+      0.6,
+      0.265,
+      0.68
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251213-090023.jpg",
+   "source_sha256": "c8b1230cbe10a5893c1eff0ea5a2315d79a3ef3a9bdf4ca176bbf3e34368ed19",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251213",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251213",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.2378,
+      0.6158,
+      0.2842,
+      0.674
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251213-095942.jpg",
+   "source_sha256": "2adc80f096b7a623af7b2994fda72a4ba6702010b5675acf2132889c811984e6",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251213",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251213",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.1727,
+      0.6075,
+      0.2882,
+      0.6855
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251213-105857.jpg",
+   "source_sha256": "906be58b1c1c9eef1478664839b72f8973c8f9f283941ba48580badee638f626",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251213",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251213",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.1311,
+      0.6274,
+      0.182,
+      0.6793
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251213-115806.jpg",
+   "source_sha256": "557b21fc018e53024c4bc058a9cd092e5577c42ee418ab75e8fe7658f5bf939b",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251213",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251213",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.1324,
+      0.6194,
+      0.2242,
+      0.6922
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251213-130244.jpg",
+   "source_sha256": "7123f3ee124ca773f3fb2d92426caa863af8f7328021a9df31a352e8995586d0",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251213",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251213",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.1309,
+      0.6274,
+      0.1796,
+      0.6793
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251213-150124.jpg",
+   "source_sha256": "c44c01e7c32c544e7918403b19d4cbd5ae9f6e1585928508450c2fb9b9e9d5ce",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251213",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251213",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.1305,
+      0.6283,
+      0.1792,
+      0.6797
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251215-082245.jpg",
+   "source_sha256": "cfe4b67ec4180bac5d70fefded2f1eebd10b20322d8476cb95376508871098f0",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251215",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251215",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.1259,
+      0.6229,
+      0.1922,
+      0.6805
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251215-100007.jpg",
+   "source_sha256": "ff74c49ab6e589093e890e77bd4eed8d25e7623ad831925a9df89b6576fd8436",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251215",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251215",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.2964,
+      0.5716,
+      0.3863,
+      0.6505
+     ]
+    ],
+    "retroexcavadora": [
+     [
+      0.4421,
+      0.5645,
+      0.5063,
+      0.6514
+     ]
+    ],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251215-105925.jpg",
+   "source_sha256": "6890b876eee5b6aa4154278581def8530a553393bb3ff89cb60362ea03653882",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251215",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251215",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.304,
+      0.5716,
+      0.3806,
+      0.6546
+     ]
+    ],
+    "retroexcavadora": [
+     [
+      0.4069,
+      0.5506,
+      0.5183,
+      0.6532
+     ]
+    ],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251215-115848.jpg",
+   "source_sha256": "f312b255f7637d49a054e2e65f8585e8b9fd34fa32ab5d7014a65a8f8eb685a9",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251215",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251215",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.3021,
+      0.5797,
+      0.3788,
+      0.6525
+     ]
+    ],
+    "retroexcavadora": [
+     [
+      0.4014,
+      0.5602,
+      0.5423,
+      0.6647
+     ]
+    ],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251215-125812.jpg",
+   "source_sha256": "2bd3d99248723adb11ed99007654b38b032a893d544ca3fecd8ad80be1896c32",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251215",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251215",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.3011,
+      0.5738,
+      0.3772,
+      0.6532
+     ]
+    ],
+    "retroexcavadora": [
+     [
+      0.3915,
+      0.5599,
+      0.5027,
+      0.6665
+     ]
+    ],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251215-140257.jpg",
+   "source_sha256": "5c7ebe70dd6f6884c1b72178fe5545663ca9ef89bb2b4e6872e53c60b5add84a",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251215",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251215",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.296,
+      0.5736,
+      0.3809,
+      0.6538
+     ]
+    ],
+    "retroexcavadora": [
+     [
+      0.3976,
+      0.5553,
+      0.5107,
+      0.6642
+     ]
+    ],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251219-085950.jpg",
+   "source_sha256": "a86a85b0b924ea813c44616900755563f9fc88642ffcec7fe64d68425634c58a",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251219",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251219",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.0013,
+      0.6424,
+      0.151,
+      0.7587
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251219-095937.jpg",
+   "source_sha256": "ef185cd48c5aba7bc00fe2c3ca738fb62a05add9dd5d8562503502777c11f162",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251219",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251219",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.0796,
+      0.6396,
+      0.15,
+      0.7448
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251219-105921.jpg",
+   "source_sha256": "c3d30291078b86d209f122c9bc395ce7834ae2580bbe18734221250ae2badf47",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251219",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251219",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.1637,
+      0.6362,
+      0.2711,
+      0.7316
+     ],
+     [
+      0.0795,
+      0.6548,
+      0.1504,
+      0.7229
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": [
+     [
+      0.1705,
+      0.546,
+      0.284,
+      0.647
+     ]
+    ]
+   }
+  },
+  {
+   "path": "proeri/20251219-115839.jpg",
+   "source_sha256": "f88cf9fda7e0e897e09610d84010d7b337ef0a7dc9759876bf36c6a0573445d0",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251219",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251219",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.267,
+      0.5804,
+      0.4104,
+      0.7256
+     ],
+     [
+      0.0981,
+      0.6526,
+      0.1466,
+      0.7179
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251219-125806.jpg",
+   "source_sha256": "1e4e420341e8a13421615a59c67e6bc3046e4d84e2f79f4f9740e05a747810fa",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251219",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251219",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.2672,
+      0.5811,
+      0.4108,
+      0.726
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251219-150223.jpg",
+   "source_sha256": "d9699e26eea17ae98656800d04917727ae131088c708c83e1b8cf0889f558689",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251219",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251219",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251219-160141.jpg",
+   "source_sha256": "3d0e51e285273a141b1e9fd61b3ba38ca1efa1ea41273cd1065806beebe75212",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251219",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251219",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [
+     [
+      0.1083,
+      0.6324,
+      0.1573,
+      0.7036
+     ]
+    ],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251221-070249.jpg",
+   "source_sha256": "55724e2d01c83b1ff42656bdf38ce0112957c764f41643d922a129175e4a55c2",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251221",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251221",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251221-110245.jpg",
+   "source_sha256": "fa3c2b4157f457d2c7ac581ffdbfa04c36102587cf7932d649e5b83e3045fc8a",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251221",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251221",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251221-155849.jpg",
+   "source_sha256": "84c8c4c71fa695285b64a0f1aab3361e8a3639cd341a2c512af7b508f00c6412",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251221",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251221",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [
+     [
+      0.0763,
+      0.6438,
+      0.1574,
+      0.72
+     ]
+    ],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251223-071248.jpg",
+   "source_sha256": "67ccdaf1cca760b5611b896da6e26830303ab916171c43b711e6609c613dde18",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251223",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251223",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.0,
+      0.3708,
+      0.134,
+      0.6242
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251223-085833.jpg",
+   "source_sha256": "e04eb0ac866b57c9e9869850c7002beb142a3c957bed47d572afc0ca5ef0f169",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251223",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251223",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251225-080025.jpg",
+   "source_sha256": "73438d33b35752ed6bc49bc4b8c156c7c4e1d77905375805fe5ab4497bdd42df",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251225",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251225",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20251230-080034.jpg",
+   "source_sha256": "adb92d9264cb7838959e854d9bd4d5beaa753047651835cd8a2e6d0de5eaeae7",
+   "site": "proeri",
+   "view": "proeri-v2",
+   "day": "20251230",
+   "month": "202512",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20251230",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260306-070030.jpg",
+   "source_sha256": "421fbcf9f30ba3c835b3251f319d776cd176d1c543df6e3928fc066c6cc69da9",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260306",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260306",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.2674,
+      0.713,
+      0.5167,
+      0.8794
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260306-075943.jpg",
+   "source_sha256": "f1bff27c81b20b053ffa29f74c4a7d3602449782602df18d589ecdd9b2296dab",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260306",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260306",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.4465,
+      0.6695,
+      0.6602,
+      0.8807
+     ]
+    ],
+    "retroexcavadora": [
+     [
+      0.3493,
+      0.7216,
+      0.4618,
+      0.8033
+     ]
+    ],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": [
+     [
+      0.6789,
+      0.662,
+      0.8898,
+      0.7423
+     ]
+    ]
+   }
+  },
+  {
+   "path": "proeri/20260306-085900.jpg",
+   "source_sha256": "05db022afe54d62ef8a93f57da299deeb5c92744fb4341e17ceeb1513685b9e8",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260306",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260306",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.6073,
+      0.7292,
+      0.7532,
+      0.8649
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.2473,
+      0.7446,
+      0.4037,
+      0.9958
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260306-095804.jpg",
+   "source_sha256": "7d6d640625e74b012bbb98e4f599fe0718d1360d4f8b1d87cd09d77c03b86e8c",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260306",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260306",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.7199,
+      0.6523,
+      1.0,
+      0.8658
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.4634,
+      0.7208,
+      0.6451,
+      0.997
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260306-110232.jpg",
+   "source_sha256": "0aa6cea9a28283a4a27acf5cc4d1c96b98f1e885f59f737e84907e08288c0592",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260306",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260306",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260306-145859.jpg",
+   "source_sha256": "e253b6f59ed8dc49f0f3f604777ee186c6f282db5e05de7d908d7aff0dd1d9a4",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260306",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260306",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.7443,
+      0.6606,
+      0.9867,
+      0.8108
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.3018,
+      0.7593,
+      0.4568,
+      0.9981
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260306-155806.jpg",
+   "source_sha256": "644c50eef6906452ff6cf44c51531975f737e9b2e00b1e13f52c5c0c652883f4",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260306",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260306",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.5628,
+      0.7447,
+      0.7208,
+      0.8787
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260307-070121.jpg",
+   "source_sha256": "19fefdc4fc7a7c39831a04f4a6c1293eb65a903b8c23f48444642ea575508d0a",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260307",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260307",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.3696,
+      0.7586,
+      0.5202,
+      0.9997
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260307-080040.jpg",
+   "source_sha256": "324504d99b529739c5488ba6f2ad893ef0db3dd92134bb59dcff23fa92db5927",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260307",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260307",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.3678,
+      0.7589,
+      0.5251,
+      1.0
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260309-090223.jpg",
+   "source_sha256": "0b462a1214f5b7f8cc1065a1e571ba6c4e6f9f725e54549f2b9ebadbd2dd1808",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260309",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260309",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.6214,
+      0.658,
+      0.8366,
+      0.9414
+     ],
+     [
+      0.4706,
+      0.7457,
+      0.6624,
+      1.0
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260313-075822.jpg",
+   "source_sha256": "ce72f3d00a4b3f134cbd5e551433d40de7090c9a5e9ea3adbafa485099d455da",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260313",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260313",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.862,
+      0.6632,
+      1.0,
+      0.8239
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.4129,
+      0.75,
+      0.5663,
+      0.9952
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260313-085736.jpg",
+   "source_sha256": "d697d1b5e89c53f56394d33c300b8d28da4f3240153827658b7d95a43aebe496",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260313",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260313",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.561,
+      0.6894,
+      0.8021,
+      0.9934
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260313-110140.jpg",
+   "source_sha256": "530acfe73bea5d3d8bc4107b75f4e659710c7727403d4955c064ee1ebfc07cf3",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260313",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260313",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.3959,
+      0.765,
+      0.5339,
+      0.8452
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.3946,
+      0.7661,
+      0.5419,
+      0.9943
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260313-120049.jpg",
+   "source_sha256": "e38997f10993a5b5b24e46322e17fae2a38b3e287799003c45a20fd8d601f0cd",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260313",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260313",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.5079,
+      0.6621,
+      0.7339,
+      0.8347
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": [
+     [
+      0.3534,
+      0.0019,
+      1.0,
+      0.6459
+     ],
+     [
+      0.0004,
+      0.4446,
+      0.3894,
+      0.7688
+     ]
+    ]
+   }
+  },
+  {
+   "path": "proeri/20260313-125944.jpg",
+   "source_sha256": "5a200b54270c4cef8f5cc1952f5873642f57bab4f76ac40efe5c48c4db841570",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260313",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260313",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.4452,
+      0.7496,
+      0.5853,
+      0.883
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.5885,
+      0.6802,
+      0.7976,
+      1.0
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260313-145801.jpg",
+   "source_sha256": "b8978bcc4ec8f410d3a86674a12281a42ccb8deaa98b5777439a4450816a04d5",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260313",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260313",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.7978,
+      0.6656,
+      0.9978,
+      0.7848
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.4205,
+      0.7543,
+      0.5917,
+      1.0
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260313-155929.jpg",
+   "source_sha256": "d7b368661c778fd6cb8434cedfded1fb79faf375e7f896589e1c17861324c282",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260313",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260313",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.7969,
+      0.6642,
+      1.0,
+      0.7906
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260318-110139.jpg",
+   "source_sha256": "e56c2006eb43fbaa90772b48d112a5bc6808c1cb667b23f7b4f7c441de63253e",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260318",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260318",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.6541,
+      0.6209,
+      0.8421,
+      0.7473
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.8154,
+      0.7038,
+      1.0,
+      1.0
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260318-125942.jpg",
+   "source_sha256": "140068cfb0fede620a47d80519907fc3de6ad4b80243015c3c726684243e2929",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260318",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260318",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.5363,
+      0.6621,
+      0.7136,
+      0.8237
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.7506,
+      0.6553,
+      1.0,
+      1.0
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260318-135843.jpg",
+   "source_sha256": "ee1f0e048bf3654594131b94d5b2add1747d18ed219fcca5529333b20f74739a",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260318",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260318",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.5179,
+      0.6705,
+      0.7192,
+      0.8374
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260318-145755.jpg",
+   "source_sha256": "f3a340a0e12a605b105f3e3788038d2cace534914fdf2f7c08b88a963aa0c781",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260318",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260318",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.6817,
+      0.6882,
+      0.8459,
+      0.7859
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260318-160227.jpg",
+   "source_sha256": "13ff18faa4d4d0d01111967b2930fd71018458bc6c109db7c9a5c2758d0bdf1c",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260318",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260318",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.7846,
+      0.7492,
+      0.9038,
+      0.8065
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260319-070018.jpg",
+   "source_sha256": "3ba7a16d190d9433e5cf723d3e40b6f2e6d606420a2f63ec873a5b84539eebe2",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260319",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260319",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.8296,
+      0.636,
+      1.0,
+      0.998
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260319-120147.jpg",
+   "source_sha256": "5b5a04d0e17e156b9de3d285616007cf6c7b6fc2efdca82740d61cd192c9578e",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260319",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260319",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.5759,
+      0.6755,
+      0.805,
+      1.0
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260319-130047.jpg",
+   "source_sha256": "7d0967ca4392df00868fa68975365c1e0c92e2deb8ec423441bdb052220e85bc",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260319",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260319",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.3769,
+      0.6758,
+      0.7506,
+      1.0
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260319-145843.jpg",
+   "source_sha256": "bc35624a0b532435e12c8db1a8dc5791e9fa0bf72d9cd9942ae98f93deab97ac",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260319",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260319",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.6317,
+      0.6791,
+      0.7835,
+      0.8221
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.5209,
+      0.7429,
+      0.6702,
+      0.9956
+     ]
+    ],
+    "vagoneta": [
+     [
+      0.8262,
+      0.6651,
+      1.0,
+      0.7638
+     ]
+    ]
+   }
+  },
+  {
+   "path": "proeri/20260324-070051.jpg",
+   "source_sha256": "c4ea2c99c0ae654744e1368e44cc9bb51027ef8e1702e2838dff0c7a61af8ff6",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260324",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260324",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.4875,
+      0.7504,
+      0.6463,
+      0.9955
+     ],
+     [
+      0.2749,
+      0.7304,
+      0.4505,
+      0.9989
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260324-090045.jpg",
+   "source_sha256": "8c3ab0673c11e96782c1bc394e7614e5a921dbad2807a1cff843f13a321584c7",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260324",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260324",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.5056,
+      0.7434,
+      0.7328,
+      0.998
+     ],
+     [
+      0.273,
+      0.7269,
+      0.4513,
+      0.9991
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260327-075840.jpg",
+   "source_sha256": "a9c663f208b81cce7df952e1d63dc3e2fbf31443d8039f068914a617c96c28a7",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260327",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260327",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.8883,
+      0.6601,
+      1.0,
+      0.8381
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.5071,
+      0.6894,
+      0.7454,
+      0.9938
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260327-085822.jpg",
+   "source_sha256": "8d62244263225d711a77b08d68d83e787426e616139b04ff68b100304fcc98a4",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260327",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260327",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.8875,
+      0.6595,
+      1.0,
+      0.8378
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [
+     [
+      0.2843,
+      0.7018,
+      0.4608,
+      1.0
+     ]
+    ],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260327-100256.jpg",
+   "source_sha256": "7105fe93a094acfbd56ae85f1fbcb79a7d4400c720fd789185d0cb136584251e",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260327",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260327",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.6224,
+      0.6925,
+      0.7476,
+      0.831
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260327-111447.jpg",
+   "source_sha256": "1ba110f49b166a69cc4a85e01f9b1066ceed9413ec2246f1f749a24cd9a3fe45",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260327",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260327",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.5813,
+      0.6852,
+      0.8023,
+      0.883
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": [
+     [
+      0.7638,
+      0.6678,
+      0.9936,
+      0.7726
+     ]
+    ]
+   }
+  },
+  {
+   "path": "proeri/20260327-155958.jpg",
+   "source_sha256": "f2dd033397e0a2c15c4140dc3853380233ab5df413f7b97c10d1b5b95e704a53",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260327",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260327",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.8951,
+      0.6678,
+      0.9994,
+      0.7564
+     ],
+     [
+      0.715,
+      0.6945,
+      0.8273,
+      0.7711
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260330-065842.jpg",
+   "source_sha256": "9ac5df46e65b4304f20887a11565462c90a3427630debaf85e6103018fcc1bd4",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260330",
+   "month": "202603",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260330",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260407-090033.jpg",
+   "source_sha256": "544ba807ca67dd2c6a6c1b1e97c2e093ce883365ebeb561fb2360c4abce8178f",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260407",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260407",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.5807,
+      0.6812,
+      0.7267,
+      0.8671
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260407-105900.jpg",
+   "source_sha256": "986c5a022544cf077d93b05ac994568926ca53e2026bad2b75d733ffa3f562de",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260407",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260407",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.6071,
+      0.6643,
+      0.7088,
+      0.8259
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": [
+     [
+      0.7368,
+      0.6739,
+      0.9578,
+      0.7802
+     ]
+    ]
+   }
+  },
+  {
+   "path": "proeri/20260407-115848.jpg",
+   "source_sha256": "f7fb916f490011dafc1f45caed210baf80b801307d37af0d027fb205265594dd",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260407",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260407",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.6323,
+      0.6997,
+      0.7746,
+      0.8159
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260407-125749.jpg",
+   "source_sha256": "9ec2395640753934bbe2131b2d2a4abcc6be7f56efd5973b2982c90fe795ecab",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260407",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260407",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.6331,
+      0.7523,
+      0.7365,
+      0.8525
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260407-150133.jpg",
+   "source_sha256": "1990a4eaead2737ff7dec5980f96a50cf51024c8f43079473ebffaa295462754",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260407",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260407",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.6573,
+      0.6942,
+      0.8467,
+      0.8243
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": [
+     [
+      0.748,
+      0.6816,
+      0.9333,
+      0.7765
+     ]
+    ]
+   }
+  },
+  {
+   "path": "proeri/20260409-070130.jpg",
+   "source_sha256": "23aaedc0bcca94fd80a72947872d750f25d57c7888da8db755bc2c155ecbdb38",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260409",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260409",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.6127,
+      0.6513,
+      0.8344,
+      0.8114
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260409-095948.jpg",
+   "source_sha256": "dcbbe1860b5e6d60ca0bef356299d07c6705a84d0dd06e067f7f5d97859f2eeb",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260409",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260409",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.8064,
+      0.6679,
+      0.9993,
+      0.8187
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260409-115759.jpg",
+   "source_sha256": "16417b043ba0fc504146ec707d61e8065e489c60fa14e2905b30f1cf4add326f",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260409",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260409",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.6119,
+      0.6719,
+      0.7283,
+      0.7864
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260409-125828.jpg",
+   "source_sha256": "00bcdae1ff3b8918ef5a8fb4c544851e13246898cf7855db09b01e83ddc3a665",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260409",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260409",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.6258,
+      0.6717,
+      0.8071,
+      0.8099
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260409-140251.jpg",
+   "source_sha256": "208dc0950e1f0bbf3ea0f2769f93f38d6ff413dc41c76d1a1206c8075f2dd2c5",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260409",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260409",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260409-150205.jpg",
+   "source_sha256": "b2736fc6c6be488e6edfc72e4be441d8010178a4becebde4138e841141317799",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260409",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260409",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.7124,
+      0.6708,
+      0.9358,
+      0.8345
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260411-115758.jpg",
+   "source_sha256": "ab65ea30ca5371465ef8caee4e280baab562604a491f62aeb5f5b58f684f3967",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260411",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260411",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260411-155959.jpg",
+   "source_sha256": "25b0d5e38ff3639e2968ea8abf377af6ae22c45c096af017fab08e703fc4c3d0",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260411",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260411",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260414-070203.jpg",
+   "source_sha256": "02ab1275fc18c0f3a739eac3639cd04ccbbec6d61baeb20d8c7626c41d1168c6",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260414",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260414",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260414-080119.jpg",
+   "source_sha256": "8cb8ad84da514a1cd05606d753878e1af9bd8c27033f4c4257b5e05a3a92743c",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260414",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260414",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.614,
+      0.6557,
+      0.8434,
+      0.7979
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260414-090028.jpg",
+   "source_sha256": "140eb47035c7b9995118dfd1f8728e88a58e5110c6cacfd3fef86aa0e93b9af4",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260414",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260414",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.6679,
+      0.6993,
+      0.775,
+      0.8365
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260414-130249.jpg",
+   "source_sha256": "06ef5e614bf4f413f2ae7e51b924dfd127152ba7008cf7ff045232cdcd748bc0",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260414",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260414",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.9399,
+      0.7788,
+      1.0,
+      0.8983
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260414-140153.jpg",
+   "source_sha256": "625c3f21f1bf7876c38f5ccde756b2e578a875e60eeba0d1b1faeb6b972958f5",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260414",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260414",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.6359,
+      0.693,
+      0.7885,
+      0.8681
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260414-155958.jpg",
+   "source_sha256": "b404085edef1ae3eda2ab19082f5ed26aa5d00d883af2c578b22301a3bd0e4de",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260414",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260414",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.6437,
+      0.6957,
+      0.733,
+      0.8504
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260416-065958.jpg",
+   "source_sha256": "e5b1ce4a12d7833fc91daf1db74912aa848f0e669096a399d82b84335120b340",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260416",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260416",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.6923,
+      0.6908,
+      0.8862,
+      0.8398
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260416-095751.jpg",
+   "source_sha256": "28a07d572af4d827d7997f5b2c03b825e69d41de670c2af058ad288919e0859f",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260416",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260416",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.7175,
+      0.6876,
+      0.9373,
+      0.8692
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260416-110232.jpg",
+   "source_sha256": "7ad6b34fcc32fdfe1b8eb6dedbd899e01cfd986d59a2af6a5b6bd8bd57fd0d65",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260416",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260416",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.6372,
+      0.6753,
+      0.8263,
+      0.799
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260416-120136.jpg",
+   "source_sha256": "5dab19563b057bdce78d5b2d66680c2282989b6b17b6462ff83e010fbd4e59b3",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260416",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260416",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.6685,
+      0.686,
+      0.8561,
+      0.8171
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "proeri/20260416-130054.jpg",
+   "source_sha256": "eff5968754feaebb76a788f71d75fe9c2f3f8982ce91f33519ec092790d2e4d5",
+   "site": "proeri",
+   "view": "proeri-v3",
+   "day": "20260416",
+   "month": "202604",
+   "rotation": 180,
+   "width": 1280,
+   "height": 1024,
+   "group": "proeri|20260416",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [
+     [
+      0.6706,
+      0.687,
+      0.8522,
+      0.8159
+     ]
+    ],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "ticaban/20250806-155346.jpg",
+   "source_sha256": "2c3e07842203887de88a0366377774672fecb7319eef2049212b93966047d011",
+   "site": "ticaban",
+   "view": "T1",
+   "day": "20250806",
+   "month": "202508",
+   "rotation": 0,
+   "width": 640,
+   "height": 480,
+   "group": "ticaban|20250806",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "ticaban/20250810-154659.jpg",
+   "source_sha256": "ab644bcdf06f0feecc010aa208029a69dc318323fcd9b61141d112c50c935673",
+   "site": "ticaban",
+   "view": "T1",
+   "day": "20250810",
+   "month": "202508",
+   "rotation": 0,
+   "width": 640,
+   "height": 480,
+   "group": "ticaban|20250810",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "ticaban/20250813-153227.jpg",
+   "source_sha256": "78a6fc5b3cbd0326a312ac8671a8a6ce0d2994430dcedc484f9608329bfe1be9",
+   "site": "ticaban",
+   "view": "T1",
+   "day": "20250813",
+   "month": "202508",
+   "rotation": 0,
+   "width": 640,
+   "height": 480,
+   "group": "ticaban|20250813",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "ticaban/20250816-150314.jpg",
+   "source_sha256": "f27318c91f6e4c5251c4e2ba39f4cc1cedd1f289850e4dee12bb6d9e3bc0fe2e",
+   "site": "ticaban",
+   "view": "T1",
+   "day": "20250816",
+   "month": "202508",
+   "rotation": 0,
+   "width": 640,
+   "height": 480,
+   "group": "ticaban|20250816",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "ticaban/20250820-145231.jpg",
+   "source_sha256": "cfe6a8e675d467da43376053a31c454331633a3c7831d5ba1310275902fc1afd",
+   "site": "ticaban",
+   "view": "T1",
+   "day": "20250820",
+   "month": "202508",
+   "rotation": 0,
+   "width": 640,
+   "height": 480,
+   "group": "ticaban|20250820",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "ticaban/20250823-153557.jpg",
+   "source_sha256": "d5a1d7c7af2294d07f25e7cc55452c815d4c4d935da92d201f48a4b37bcce764",
+   "site": "ticaban",
+   "view": "T1",
+   "day": "20250823",
+   "month": "202508",
+   "rotation": 0,
+   "width": 640,
+   "height": 480,
+   "group": "ticaban|20250823",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "ticaban/20250827-152929.jpg",
+   "source_sha256": "6291926ba9058f2db0b7ada8094c1b7e8ce6847a5192260821719eeb798ab8e8",
+   "site": "ticaban",
+   "view": "T1",
+   "day": "20250827",
+   "month": "202508",
+   "rotation": 0,
+   "width": 640,
+   "height": 480,
+   "group": "ticaban|20250827",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "ticaban/20250830-160224.jpg",
+   "source_sha256": "942d62de9a3b025f6c17d4a3ef5b05bfbcda881e2ac265e74c51f2b2101ab76b",
+   "site": "ticaban",
+   "view": "T1",
+   "day": "20250830",
+   "month": "202508",
+   "rotation": 0,
+   "width": 640,
+   "height": 480,
+   "group": "ticaban|20250830",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "ticaban/20250902-152103.jpg",
+   "source_sha256": "619333c3d7764f80403dc4419653e2318ba9badd6e51e079aca2da8d52da6895",
+   "site": "ticaban",
+   "view": "T1",
+   "day": "20250902",
+   "month": "202509",
+   "rotation": 0,
+   "width": 640,
+   "height": 480,
+   "group": "ticaban|20250902",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "ticaban/20250905-154455.jpg",
+   "source_sha256": "25d1c8cd5667283f4ddae3e1cdb2359c54282c4ae0f36fabd8f03e8a4a52f7c9",
+   "site": "ticaban",
+   "view": "T1",
+   "day": "20250905",
+   "month": "202509",
+   "rotation": 0,
+   "width": 640,
+   "height": 480,
+   "group": "ticaban|20250905",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "ticaban/20250909-154109.jpg",
+   "source_sha256": "811790030bfed6b74331eb6630b965748b579dfac6121525e00850d16e2a1736",
+   "site": "ticaban",
+   "view": "T1",
+   "day": "20250909",
+   "month": "202509",
+   "rotation": 0,
+   "width": 640,
+   "height": 480,
+   "group": "ticaban|20250909",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  },
+  {
+   "path": "ticaban/20250913-153716.jpg",
+   "source_sha256": "492285dc19bc1bda6249a0bbbd065880c647b3987051361d23d02f00728741ea",
+   "site": "ticaban",
+   "view": "T1",
+   "day": "20250913",
+   "month": "202509",
+   "rotation": 0,
+   "width": 640,
+   "height": 480,
+   "group": "ticaban|20250913",
+   "split": "test",
+   "complete": true,
+   "boxes_by_class": {
+    "draga": [],
+    "retroexcavadora": [],
+    "manipulador": [],
+    "grúa": [],
+    "vagoneta": []
+   }
+  }
+ ]
+}
