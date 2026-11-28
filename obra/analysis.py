@@ -25,6 +25,13 @@ def prepare_sample(c, limit=12):
         raise ValueError("Primero genera un inventario con fotografías.")
     if not 1 <= limit <= 50:
         raise ValueError("La muestra debe tener entre 1 y 50 fotografías.")
+    if c.get("exclude_invalid_photos", True):
+        from .quality import invalid_ids
+        # Las fotos marcadas por `obra quality` (noche, borrosas, cámara movida) no entran a la muestra.
+        excluded = invalid_ids(c, entries)
+        entries = [e for e in entries if e["id"] not in excluded]
+        if not entries:
+            raise ValueError("Todas las fotografías quedaron marcadas como inválidas en quality.json.")
     # Reproducible coverage with adjacent pairs for the first association experiment.
     groups = defaultdict(list)
     for e in entries:

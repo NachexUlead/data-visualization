@@ -102,3 +102,19 @@ Algunas cámaras de obra están invertidas. Si se detecta sin girar la imagen, S
 - Un objeto `{"carpeta": 180, "*": 0}` asigna un valor por cámara. La carpeta es la `folder_hint` del inventario y `"*"` fija el valor por omisión.
 
 `obra detect` usa ese valor cuando no se pasa `--rotation`. Si se pasa, prevalece sobre la configuración. La foto original no se modifica: se gira solo la entrada del modelo y las cajas vuelven a las coordenadas originales. Cada resultado guarda la `rotation` usada. Si las cámaras de una muestra tienen orientaciones distintas, la corrida registra `"rotation": "por-camara"` y la tabla `rotation_by_camera`. La firma de la corrida cambia cuando cambia la asignación. `reid-index` gira los recortes de cámaras invertidas antes de calcular el embedding, así que los índices anteriores (`dinov2-small-cls-rgb-v1`) deben regenerarse.
+
+## Filtro de fotos inválidas
+
+`obra --config CONFIG quality` mide cada foto del inventario (`--scope sample` mide solo la muestra) y guarda `quality.json` en la carpeta de resultados. Las medidas se toman con la orientación de `camera_rotation`. Una foto se marca cuando:
+
+| Marca | Regla por omisión |
+| --- | --- |
+| `oscura` | Brillo medio < 40 (0–255): de noche o lente tapada |
+| `sobreexpuesta` | Brillo medio > 230 |
+| `sin_contraste` | Desviación de luminancia < 20: imagen lavada, empañada o con la cámara apuntando a un plano (techo, pared) |
+| `borrosa` | Desviación de bordes < 9 a 256 px: lente empañada o desenfocada |
+| `encuadre` | Distancia mediana de dHash > 30 (de 64) a las 6 fotos anteriores y posteriores de la misma cámara |
+
+El encuadre se compara con fotos cercanas en el tiempo. Un cambio de vista que se mantiene varios días se acepta como la nueva vista y solo se marcan las fotos aisladas. Los umbrales se ajustan con `quality_thresholds` en la configuración. Cuando existe `quality.json`, `obra sample` deja fuera las fotos marcadas. Para incluirlas, se usa `"exclude_invalid_photos": false`.
+
+Calibración (nov 2026): de 1031 fotos diurnas de proeri, Limoncito y Ticabán, el filtro marcó 20, todas de proeri. Al revisarlas a ojo, las 20 eran inválidas: 14 con la cámara apuntando al cielo raso, 2 con la lente empañada, 1 negra, 1 verde, 1 sobreexpuesta y 1 con colores invertidos. En las láminas revisadas no vi fotos útiles marcadas por error.
