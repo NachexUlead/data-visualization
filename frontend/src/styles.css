@@ -238,6 +238,8 @@ footer a { display: inline-block; margin-top: 8px; }
   .compare-tag.before { left: 6px; }
   .compare-tag.after { right: 6px; }
   .view-options { flex-wrap: wrap; }
+}
+
 /* Revisión rápida de pre-etiquetas */
 :root {
   --color-class-0: #d9480f; --color-class-1: #7048e8; --color-class-2: #0b7285;

@@ -1,6 +1,7 @@
 import os
 from io import BytesIO
 from pathlib import Path
+from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
@@ -225,7 +226,13 @@ def create_app(config_path=None, *, pilot_config=None):
                     image = ImageOps.exif_transpose(raw).convert("RGB")
                     image.thumbnail((1600, 1600))
                     dest.parent.mkdir(parents=True, exist_ok=True)
-                    image.save(dest, quality=88, format="JPEG")
+                    # Escribe aparte y renombra: dos pedidos a la vez no sirven un archivo a medias.
+                    partial = dest.with_name(f"{dest.stem}.{uuid4().hex}.part")
+                    try:
+                        image.save(partial, quality=88, format="JPEG")
+                        partial.replace(dest)
+                    finally:
+                        partial.unlink(missing_ok=True)
             except (OSError, UnidentifiedImageError, Image.DecompressionBombError) as exc:
                 raise HTTPException(422, f"No se pudo leer la imagen: {exc}") from exc
         return FileResponse(dest, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
