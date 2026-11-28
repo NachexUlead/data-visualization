@@ -41,3 +41,15 @@ YOLO11s (pesos base de Ultralytics) a 640 px en CPU, con `batch=8`, `seed=2026` 
 ```bash
 yolo detect train model=/models/yolo11s.pt data=/d/train-real/yolo/data.yaml epochs=50 imgsz=640 batch=8 device=cpu workers=2 seed=2026 patience=15
 ```
+
+## Segunda ronda: obra-real v2 (28 nov 2026)
+
+Lo único que cambia es la partición. Los 12 días de proeri con draga que pasaron a la [prueba congelada](../evaluacion/README.md) salen del entrenamiento: quedan 191 fotos de entrenamiento (112 cajas, 41 de draga) y 45 de validación (20 cajas, 10 de draga).
+
+Se usó el mismo YOLO11s a 640 en CPU. Se detuvo en la época 40 (3,5 h, con la CPU compartida). La mejor fue la 25: mAP50 de 0,40 en validación. Los pesos quedan en `models/obra-real-y11s-v2.pt` (SHA-256 `bc54680005fcca42ce5c5c8a585726ae487764b8dbc98bd98f561764274399a4`), fuera de Git.
+
+En la prueba congelada no supera a SiteSense: a 640, draga P 0,79 / R 0,72 frente a 0,82 / 0,81. Sí sirve para el veto de retroexcavadoras. El detalle está en [comparacion-modelos.md](comparacion-modelos.md).
+
+```bash
+yolo detect train model=/models/yolo11s.pt data=/d/train-real/yolo2/data.yaml epochs=50 imgsz=640 batch=8 device=cpu workers=2 seed=2026 patience=15 name=y11s-v2
+```
