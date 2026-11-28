@@ -8,6 +8,8 @@ import io
 from collections import defaultdict
 from datetime import datetime
 
+from .work_state import STATES, photo_state
+
 MACHINE_CLASSES = ("draga", "vagoneta")
 MAX_GAP_MINUTES = 24 * 60
 
@@ -60,6 +62,8 @@ def activity_for(c, min_score=None, gap_minutes=None, include_filtered=False):
     # Boxes under the model threshold were never stored, so a lower request cannot recover them.
     threshold = max((v for v in (min_score, model_confidence) if v is not None), default=None)
     results = detection["images"] if detection else {}
+    work, work_note = _work_state(c, detection)
+    work_classes = [name for name in classes if work and name in work["parameters"]["classes"]]
 
     days = defaultdict(lambda: {"photos": 0, "processed": 0, "observations": []})
     undated = 0
@@ -75,12 +79,18 @@ def activity_for(c, min_score=None, gap_minutes=None, include_filtered=False):
             continue
         day["processed"] += 1
         counts = {name: 0 for name in classes}
+        box_states = {name: [] for name in work_classes}
+        saved = (work["images"].get(entry["id"]) or {}).get("boxes", {}) if work else {}
         for box in result["boxes"]:
             if not include_filtered and box.get("filter", {}).get("status", "kept") != "kept":
                 continue
             if box["class"] in counts and (threshold is None or box["score"] >= threshold):
                 counts[box["class"]] += 1
-        day["observations"].append({"id": entry["id"], "at": entry.get("captured_at"), "counts": counts})
+                if box["class"] in box_states:
+                    box_states[box["class"]].append((saved.get(box["id"]) or {}).get("state", "sin_dato"))
+        states = {name: photo_state(values) for name, values in box_states.items()}
+        day["observations"].append({"id": entry["id"], "at": entry.get("captured_at"), "counts": counts,
+                                    "states": states})
 
     rows = []
     for date in sorted(days):
@@ -93,6 +103,14 @@ def activity_for(c, min_score=None, gap_minutes=None, include_filtered=False):
             for name in classes:
                 slot[name] = max(slot[name], o["counts"][name])
             hours[hour] = slot
+        hour_states = [None] * 24
+        for o in timed:
+            hour = _local(o["at"]).hour
+            for name, state in o["states"].items():
+                if state:
+                    slot = hour_states[hour] or {}
+                    slot[name] = min(state, slot.get(name, state), key=STATES.index)
+                    hour_states[hour] = slot
         by_class = {}
         for name in classes:
             positives = [o for o in day["observations"] if o["counts"][name]]
@@ -106,9 +124,10 @@ def activity_for(c, min_score=None, gap_minutes=None, include_filtered=False):
                 "last_seen": seen[-1] if seen else None,
                 "approx_hours": round(sum(end - start for start, end in spans) / 3600, 2),
                 "first_photo_id": positives[0]["id"] if positives else None,
+                "work": _work_hours(timed, name, gap * 60) if name in work_classes else None,
             }
         rows.append({"date": date, "photos": day["photos"], "processed": day["processed"],
-                     "timed_photos": len(timed), "hours": hours, "by_class": by_class})
+                     "timed_photos": len(timed), "hours": hours, "hour_states": hour_states, "by_class": by_class})
 
     processed_days = [r for r in rows if r["processed"]]
     summary = {
@@ -123,6 +142,7 @@ def activity_for(c, min_score=None, gap_minutes=None, include_filtered=False):
             "max_simultaneous": max((r["by_class"][name]["max_simultaneous"] for r in rows), default=0),
             "first_day": next((r["date"] for r in rows if r["by_class"][name]["photos"]), None),
             "last_day": next((r["date"] for r in reversed(rows) if r["by_class"][name]["photos"]), None),
+            "work": _sum_work([r["by_class"][name]["work"] for r in rows]) if name in work_classes else None,
         } for name in classes},
     }
     return {
@@ -138,9 +158,42 @@ def activity_for(c, min_score=None, gap_minutes=None, include_filtered=False):
             "include_filtered": include_filtered,
         },
         "filters": _filter_summary(detection, classes),
+        "work_state": {"available": work is not None, "classes": work_classes, "note": work_note,
+                       "generated_at": work.get("generated_at") if work else None,
+                       "change_threshold": work["parameters"]["change_threshold"] if work else None},
         "summary": summary,
         "days": rows,
     }
+
+
+def _work_state(c, detection):
+    """Estado trabajando/parada guardado por `obra work-state`, si es de esta corrida."""
+    if not detection or not detection.get("signature"):
+        return None, None
+    from .work_state import load
+    return load(c, detection["signature"], detection["sample_id"])
+
+
+def _work_hours(timed, name, cap_seconds):
+    """Reparte las horas de la clase según el estado de cada foto (misma regla de la mitad del hueco)."""
+    hours = {state: 0.0 for state in STATES}
+    photos = {state: 0 for state in STATES}
+    for i, o in enumerate(timed):
+        state = o["states"].get(name)
+        if not o["counts"][name] or not state:
+            continue
+        moment = _local(o["at"])
+        before = (moment - _local(timed[i - 1]["at"])).total_seconds() if i else 0
+        after = (_local(timed[i + 1]["at"]) - moment).total_seconds() if i + 1 < len(timed) else 0
+        hours[state] += (min(before, cap_seconds) + min(after, cap_seconds)) / 2 / 3600
+        photos[state] += 1
+    return {"hours": {k: round(v, 2) for k, v in hours.items()}, "photos": photos}
+
+
+def _sum_work(values):
+    values = [v for v in values if v]
+    return {"hours": {s: round(sum(v["hours"][s] for v in values), 2) for s in STATES},
+            "photos": {s: sum(v["photos"][s] for v in values) for s in STATES}}
 
 
 def _filter_summary(detection, classes):
@@ -157,6 +210,9 @@ def activity_csv(activity):
     header = ["fecha", "fotos", "fotos_procesadas"]
     for name in activity["classes"]:
         header += [f"{name}_fotos", f"{name}_max_simultaneas", f"{name}_primera", f"{name}_ultima", f"{name}_horas_aprox"]
+    work_classes = (activity.get("work_state") or {}).get("classes") or []
+    for name in work_classes:
+        header += [f"{name}_horas_trabajando", f"{name}_horas_parada", f"{name}_horas_sin_dato"]
     writer.writerow(header)
     for row in activity["days"]:
         values = [row["date"], row["photos"], row["processed"]]
@@ -164,5 +220,8 @@ def activity_csv(activity):
             k = row["by_class"][name]
             values += [k["photos"], k["max_simultaneous"], k["first_seen"] or "", k["last_seen"] or "",
                        f"{k['approx_hours']:.2f}".replace(".", ",")]
+        for name in work_classes:
+            hours = row["by_class"][name]["work"]["hours"]
+            values += [f"{hours[state]:.2f}".replace(".", ",") for state in STATES]
         writer.writerow(values)
     return "﻿" + out.getvalue()

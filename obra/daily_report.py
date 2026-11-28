@@ -193,7 +193,8 @@ def daily_report(c, date_from=None, date_to=None, camera_down_hours=None, now=No
                               "max_simultaneous": k["max_simultaneous"] if k else 0,
                               "photos": k["photos"] if k else 0,
                               "first_seen": k["first_seen"] if k else None,
-                              "last_seen": k["last_seen"] if k else None}
+                              "last_seen": k["last_seen"] if k else None,
+                              "work_hours": (k.get("work") or {}).get("hours") if k else None}
         processed = act["processed"] if act else 0
         received = photos_by_day.get(key, 0)
         if activity["detection_available"] and received > processed:
@@ -217,6 +218,7 @@ def daily_report(c, date_from=None, date_to=None, camera_down_hours=None, now=No
             "gap_minutes": activity["parameters"]["gap_minutes"],
             "weights_name": activity["parameters"]["weights_name"],
             "include_filtered": bool(include_filtered), "filters": activity.get("filters"),
+            "work_state": activity.get("work_state"),
             "date_from": days[0].isoformat() if days else None, "date_to": days[-1].isoformat() if days else None,
         },
         "summary": {
@@ -226,10 +228,26 @@ def daily_report(c, date_from=None, date_to=None, camera_down_hours=None, now=No
             "photos_received": sum(r["photos_received"] for r in rows),
             "photos_expected": sum(r["photos_expected"] for r in rows) if expected_per_camera is not None else None,
             "draga_hours": round(sum(r["machines"].get("draga", {}).get("approx_hours", 0) for r in rows), 2),
+            "draga_work_hours": _work_total(rows, "draga"),
             "max_vagonetas": max((r["machines"].get("vagoneta", {}).get("max_simultaneous", 0) for r in rows), default=0),
         },
         "days": rows,
     }
+
+
+def _work_total(rows, name):
+    """Horas con la máquina trabajando, parada y sin dato en todo el periodo; None si no se calculó."""
+    values = [r["machines"].get(name, {}).get("work_hours") for r in rows]
+    if not any(values):
+        return None
+    return {state: round(sum((v or {}).get(state, 0) for v in values), 2) for state in ("trabajando", "parada", "sin_dato")}
+
+
+def _work_cell(row, name="draga"):
+    hours = row["machines"].get(name, {}).get("work_hours")
+    if not hours:
+        return "—"
+    return f"{_decimal(hours['trabajando'], 1)} / {_decimal(hours['parada'], 1)} / {_decimal(hours['sin_dato'], 1)}"
 
 
 def _decimal(value, digits=2):
@@ -243,7 +261,8 @@ def _machine(row, name, field, default=""):
 
 CSV_HEADER = ["obra", "fecha", "dia_parcial", "fotos_recibidas", "fotos_de_dia", "fotos_esperadas", "cobertura_pct",
               "fotos_procesadas", "horas_draga_aprox", "max_dragas_a_la_vez", "max_vagonetas_a_la_vez",
-              "mayor_hueco_horas", "camara_caida", "alertas"]
+              "mayor_hueco_horas", "camara_caida", "alertas",
+              "horas_draga_trabajando", "horas_draga_parada", "horas_draga_sin_dato"]
 
 
 def report_csv(reports):
@@ -262,6 +281,8 @@ def report_csv(reports):
                 _machine(row, "draga", "max_simultaneous"), _machine(row, "vagoneta", "max_simultaneous"),
                 _decimal(row["longest_gap_hours"]), "sí" if down else "no",
                 " | ".join(a["detail"] for a in row["alerts"]),
+                *[_decimal(((row["machines"].get("draga") or {}).get("work_hours") or {}).get(state))
+                  for state in ("trabajando", "parada", "sin_dato")],
             ])
     return "﻿" + out.getvalue()
 
@@ -313,16 +334,29 @@ def report_markdown(reports):
                   + (f" de {s['photos_expected']} esperadas de día" if s["photos_expected"] is not None else "")
                   + f", {_decimal(s['draga_hours'])} h aproximadas con draga, máximo {s['max_vagonetas']}"
                     " vagonetas a la vez.",
-                  f"- Días con alerta: {s['days_with_alerts']} de {s['days']}.", ""]
+                  f"- Días con alerta: {s['days_with_alerts']} de {s['days']}."]
+        work = s.get("draga_work_hours")
+        ws = p.get("work_state") or {}
+        if work:
+            lines.append(f"- Draga trabajando / parada / sin dato: {_decimal(work['trabajando'])} h / "
+                         f"{_decimal(work['parada'])} h / {_decimal(work['sin_dato'])} h (aproximado).")
+        elif ws.get("note") and "draga" in report["classes"]:
+            lines.append(f"- Draga trabajando o parada: {ws['note']}")
+        lines.append("")
         if report["days"]:
-            lines += ["| Fecha | Fotos (de día / esperadas) | Horas con draga | Vagonetas a la vez | Mayor hueco | Alertas |",
-                      "| --- | --- | --- | --- | --- | --- |"]
+            # La columna de trabajo solo aparece si se calculó con `obra work-state`.
+            with_work = bool(s.get("draga_work_hours"))
+            work_head = " Draga trabajando / parada / sin dato (h) |" if with_work else ""
+            lines += ["| Fecha | Fotos (de día / esperadas) | Horas con draga |" + work_head
+                      + " Vagonetas a la vez | Mayor hueco | Alertas |",
+                      "| --- | --- | --- |" + (" --- |" if with_work else "") + " --- | --- | --- |"]
             for row in report["days"]:
                 expected = "?" if row["photos_expected"] is None else row["photos_expected"]
                 flags = sorted({ALERT_TEXT[a["type"]] for a in row["alerts"]})
                 date = row["date"] + (" (en curso)" if row["partial_day"] else "")
+                work_cell = f"{_work_cell(row)} | " if with_work else ""
                 lines.append(f"| {date} | {row['photos_received']} ({row['daylight_photos']} / {expected}) | "
-                             f"{_cell(_decimal(_machine(row, 'draga', 'approx_hours', None)))} | "
+                             f"{_cell(_decimal(_machine(row, 'draga', 'approx_hours', None)))} | {work_cell}"
                              f"{_cell(_machine(row, 'vagoneta', 'max_simultaneous', None))} | "
                              f"{_decimal(row['longest_gap_hours'], 1)} h | {_cell(', '.join(flags))} |")
             lines.append("")
@@ -330,7 +364,9 @@ def report_markdown(reports):
             if alerts:
                 lines += ["## Alertas", ""] + [f"- **{d}** · {ALERT_TEXT[a['type']]}: {a['detail']}" for d, a in alerts] + [""]
         lines += ["Las horas con draga son aproximadas: cada foto con draga cuenta la mitad del hueco hasta sus vecinas."
-                  " «A la vez» es el máximo de cajas en una sola foto, no unidades distintas.", ""]
+                  " «A la vez» es el máximo de cajas en una sola foto, no unidades distintas."
+                  " Trabajando o parada sale de comparar la zona de la draga con las fotos vecinas de la misma cámara:"
+                  " es aproximado y el tráfico que pasa delante puede hacer que una draga quieta cuente como trabajando.", ""]
     return "\n".join(lines)
 
 

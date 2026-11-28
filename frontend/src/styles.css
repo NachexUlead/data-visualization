@@ -183,6 +183,10 @@ footer a { display: inline-block; margin-top: 8px; }
 .hour.no-photo { background: var(--color-hour-empty); outline: 1px dashed var(--color-border); outline-offset: -1px; }
 .hour i { display: block; flex: 1; }
 .hour i.on { background: var(--class-color); }
+/* Draga parada: rayado; sin dato: solo el borde. Trabajando queda en color lleno. */
+.hour i.on[data-state="parada"], .legend [data-state="parada"] i { background: repeating-linear-gradient(135deg, var(--class-color) 0 2px, transparent 2px 4px); }
+.hour i.on[data-state="sin_dato"], .legend [data-state="sin_dato"] i { background: transparent; box-shadow: inset 0 0 0 1px var(--class-color); }
+.work-line { color: var(--color-text-muted); }
 .day-button, .link { min-height: 0; padding: 2px 0; border: 0; background: none; text-align: left; text-decoration: underline; font-variant-numeric: tabular-nums; }
 .day-button:hover, .link:hover { background: none; color: var(--color-text); }
 .class-cell { display: grid; gap: 2px; font-variant-numeric: tabular-nums; }

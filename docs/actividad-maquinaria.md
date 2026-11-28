@@ -17,6 +17,10 @@ Cada foto con la clase cuenta la mitad del tiempo hasta la foto anterior y la mi
 
 «A la vez» es el máximo de cajas de la clase en una misma foto. Sirve como límite inferior del número de máquinas presentes; no cuenta unidades distintas a lo largo del día.
 
+## Trabajando o parada
+
+Con `obra --config CONFIG work-state` cada draga detectada se compara con las fotos vecinas de la misma cámara y las horas se reparten entre trabajando, parada y sin dato. Ver [trabajo-parada.md](trabajo-parada.md).
+
 ## API
 
 | Ruta | Parámetros opcionales | Respuesta |

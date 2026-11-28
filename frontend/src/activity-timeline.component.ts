@@ -1,17 +1,21 @@
 import { Component, computed, EventEmitter, Input, OnInit, Output, signal } from '@angular/core';
 
 type Counts = Record<string, number>;
+type WorkStateName = 'trabajando' | 'parada' | 'sin_dato';
+interface Work { hours: Record<WorkStateName, number>; photos: Record<WorkStateName, number>; }
 interface ClassDay {
   photos: number; detections: number; max_simultaneous: number;
   first_seen: string | null; last_seen: string | null; approx_hours: number; first_photo_id: string | null;
+  work?: Work | null;
 }
 interface ActivityDay {
   date: string; photos: number; processed: number; timed_photos: number;
   hours: (Counts | null)[]; by_class: Record<string, ClassDay>;
+  hour_states?: (Record<string, WorkStateName> | null)[];
 }
 interface ClassSummary {
   days: number; photos: number; approx_hours: number; max_simultaneous: number;
-  first_day: string | null; last_day: string | null;
+  first_day: string | null; last_day: string | null; work?: Work | null;
 }
 export interface Activity {
   classes: string[]; detection_available: boolean; sample_error: string | null;
@@ -19,6 +23,7 @@ export interface Activity {
   summary: { days_with_photos: number; days_processed: number; undated_photos: number; unprocessed_photos: number; by_class: Record<string, ClassSummary>; };
   days: ActivityDay[];
   filters?: { configured: boolean; error: string | null; removed: Record<string, Record<string, number>>; };
+  work_state?: { available: boolean; classes: string[]; note: string | null; generated_at: string | null; change_threshold: number | null; };
 }
 
 const LABELS: Record<string, [string, string]> = { draga: ['draga', 'dragas'], vagoneta: ['vagoneta', 'vagonetas'] };
@@ -61,6 +66,7 @@ const LABELS: Record<string, [string, string]> = { draga: ['draga', 'dragas'], v
                   <span>{{s.photos}} {{s.photos === 1 ? 'foto' : 'fotos'}} · ~{{hours(s.approx_hours)}} de actividad</span>
                   <span>Hasta {{s.max_simultaneous}} a la vez</span>
                   @if (s.first_day) {<span>{{formatDate(s.first_day)}} – {{formatDate(s.last_day)}}</span>}
+                  @if (s.work; as w) {<span class="work-line">Trabajando ~{{hours(w.hours.trabajando)}} · parada ~{{hours(w.hours.parada)}}@if (w.hours.sin_dato) { · sin dato ~{{hours(w.hours.sin_dato)}} }</span>}
                 </div>
               }
             }
@@ -71,11 +77,18 @@ const LABELS: Record<string, [string, string]> = { draga: ['draga', 'dragas'], v
               @if (a.summary.undated_photos) {<span>{{a.summary.undated_photos}} fotos sin fecha (fuera de la línea)</span>}
             </div>
           </div>
+          @if (a.work_state && !a.work_state.available && a.work_state.note) {
+            <p class="activity-filter-note">Trabajando o parada · {{a.work_state.note}}</p>
+          }
           @if (a.days.length) {
             <div class="activity-filters">
               <label class="check"><input type="checkbox" [checked]="onlyActive()" (change)="onlyActive.set(checked($event))"> Solo días con maquinaria</label>
               <span class="legend">
                 @for (name of a.classes; track name) {<span [attr.data-class]="name"><i aria-hidden="true"></i>{{title(name)}}</span>}
+                @if (a.work_state?.available) {
+                  <span data-class="draga" data-state="parada"><i aria-hidden="true"></i>Draga parada</span>
+                  <span data-class="draga" data-state="sin_dato"><i aria-hidden="true"></i>Draga sin dato</span>
+                }
                 <span data-class="none"><i aria-hidden="true"></i>Foto sin maquinaria</span>
                 <span data-class="empty"><i aria-hidden="true"></i>Sin foto</span>
               </span>
@@ -91,9 +104,9 @@ const LABELS: Record<string, [string, string]> = { draga: ['draga', 'dragas'], v
                   <span role="cell"><button type="button" class="day-button" (click)="openDay.emit(day.date)" [attr.aria-label]="'Ver fotos del ' + formatDate(day.date)">{{formatDate(day.date)}}</button>
                     <small>{{day.processed}}/{{day.photos}} fotos</small></span>
                   <span role="cell" class="hours" [attr.aria-label]="hoursLabel(day)">
-                    @for (slot of day.hours; track $index) {
-                      <span class="hour" [class.no-photo]="!slot" [attr.title]="slotTitle($index, slot)">
-                        @for (name of a.classes; track name) {<i [attr.data-class]="name" [class.on]="!!slot && slot[name] > 0"></i>}
+                    @for (slot of day.hours; track $index; let hour = $index) {
+                      <span class="hour" [class.no-photo]="!slot" [attr.title]="slotTitle($index, slot, day)">
+                        @for (name of a.classes; track name) {<i [attr.data-class]="name" [attr.data-state]="stateAt(day, hour, name)" [class.on]="!!slot && slot[name] > 0"></i>}
                       </span>
                     }
                   </span>
@@ -104,6 +117,7 @@ const LABELS: Record<string, [string, string]> = { draga: ['draga', 'dragas'], v
                           <button type="button" class="link" (click)="openPhoto.emit(k.first_photo_id!)" [attr.aria-label]="'Abrir la primera foto con ' + label(name, 1) + ' del ' + formatDate(day.date)">
                             {{k.first_seen === k.last_seen ? k.first_seen : k.first_seen + '–' + k.last_seen}}</button>
                           <small>{{k.photos}} {{k.photos === 1 ? 'foto' : 'fotos'}} · ~{{hours(k.approx_hours)}}@if (k.max_simultaneous > 1) { · {{k.max_simultaneous}} a la vez }</small>
+                          @if (k.work; as w) {<small class="work-line">Trabaja ~{{hours(w.hours.trabajando)}} · parada ~{{hours(w.hours.parada)}}</small>}
                         } @else {<small>{{day.processed ? '—' : 'Sin procesar'}}</small>}
                       </span>
                     }
@@ -112,7 +126,7 @@ const LABELS: Record<string, [string, string]> = { draga: ['draga', 'dragas'], v
               } @empty {<p class="activity-empty">Ningún día tiene maquinaria con esta confianza.</p>}
             </div>
           }
-          <p class="activity-note">Las horas son aproximadas: cada foto con maquinaria cuenta la mitad del tiempo hasta la foto anterior y la siguiente, contando como máximo {{a.parameters.gap_minutes}} minutos entre dos fotos. «A la vez» es el máximo de máquinas en una misma foto; no identifica cuál máquina es cuál. Horario de {{a.parameters.capture_timezone || 'la cámara'}}.</p>
+          <p class="activity-note">Las horas son aproximadas: cada foto con maquinaria cuenta la mitad del tiempo hasta la foto anterior y la siguiente, contando como máximo {{a.parameters.gap_minutes}} minutos entre dos fotos. «A la vez» es el máximo de máquinas en una misma foto; no identifica cuál máquina es cuál. Horario de {{a.parameters.capture_timezone || 'la cámara'}}.@if (a.work_state?.available) { Trabajando o parada se estima comparando la zona de la draga con las fotos vecinas de la misma cámara: es aproximado, y el tráfico que pasa delante puede hacer que una draga quieta cuente como trabajando. }</p>
         </section>
       }
     }
@@ -169,10 +183,15 @@ export class ActivityTimeline implements OnInit {
     return value.toFixed(1).replace('.', ',') + ' h';
   }
   formatDate(date: string | null) { if (!date) return ''; const [y, m, d] = date.split('-'); return `${d}/${m}/${y}`; }
-  slotTitle(hour: number, slot: Counts | null) {
+  stateAt(day: ActivityDay, hour: number, name: string) { return day.hour_states?.[hour]?.[name] ?? null; }
+  slotTitle(hour: number, slot: Counts | null, day?: ActivityDay) {
     const range = `${String(hour).padStart(2, '0')}:00`;
     if (!slot) return `${range} · sin fotos`;
-    const parts = (this.activity()?.classes || []).filter(n => slot[n]).map(n => `${slot[n]} ${this.label(n, slot[n])}`);
+    const states: Record<string, string> = { trabajando: 'trabajando', parada: 'parada', sin_dato: 'sin dato' };
+    const parts = (this.activity()?.classes || []).filter(n => slot[n]).map(n => {
+      const state = day ? this.stateAt(day, hour, n) : null;
+      return `${slot[n]} ${this.label(n, slot[n])}` + (state ? ` (${states[state]})` : '');
+    });
     return `${range} · ${parts.join(', ') || 'sin maquinaria'}`;
   }
   hoursLabel(day: ActivityDay) {

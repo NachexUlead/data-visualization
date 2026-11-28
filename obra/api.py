@@ -51,6 +51,7 @@ def timeline_for(c):
         "sample_error": sample_error,
         "detection": None if not run else {
             "parameters": run["parameters"], "processed_at": run.get("processed_at"), "images": images,
+            "signature": run.get("signature"), "sample_id": run.get("sample_id"),
             "filters": filters,
         },
     }

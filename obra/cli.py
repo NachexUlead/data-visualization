@@ -48,6 +48,7 @@ def main():
     daily.add_argument("--camera-down-hours", type=float, help="Horas de luz sin fotos para avisar de cámara caída")
     daily.add_argument("--output", type=Path, help="Carpeta donde escribir resumen-diario.md y .csv")
     daily.add_argument("--include-filtered", action="store_true", help="Contar también las cajas que descarta detection_filters")
+    sub.add_parser("work-state", help="Estimar si cada draga detectada trabaja o está parada comparando fotos seguidas de la misma cámara")
     assoc = sub.add_parser("associate")
     assoc.add_argument("--max-minutes", type=float, default=30)
     sub.add_parser("report")
@@ -109,6 +110,12 @@ def main():
             value = evaluate(c, read_json(args.reference, {}))
             result = {"metrics": value["metrics"], "cross_day": value["cross_day"], "gallery": value["gallery"],
                       "confusion": value["confusion"], "report": str(c["out"] / "reid-evaluation.json")}
+        elif args.command == "work-state":
+            from .work_state import compute
+            value = compute(c)
+            result = {"boxes": value["boxes"], "images": len(value["images"]),
+                      "auto_gap_minutes": value["auto_gap_minutes"], "parameters": value["parameters"],
+                      "file": str(c["out"] / "work-state.json")}
         elif args.command == "associate":
             value = associate(c, args.max_minutes)
             result = {"hypotheses": len(value["links"])}

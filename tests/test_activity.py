@@ -75,7 +75,7 @@ def test_daily_activity_counts_hours_and_unprocessed_days(obra):
     assert summary["by_class"]["draga"]["days"] == 1
     assert summary["by_class"]["vagoneta"] | {"approx_hours": 0} == {
         "days": 2, "photos": 2, "approx_hours": 0, "max_simultaneous": 2,
-        "first_day": "2026-01-01", "last_day": "2026-01-02"}
+        "first_day": "2026-01-01", "last_day": "2026-01-02", "work": None}
 
 
 def test_stricter_threshold_drops_weak_boxes_but_lower_cannot_recover(obra):
