@@ -71,7 +71,7 @@ cd data-visualization
 
 ### 2. Bajar los pesos de Drive
 
-Los pesos no están en Git. Están en la carpeta compartida [obra-compartir](https://drive.google.com/drive/folders/11f8e0fGspKTquKC6YQ6MEw3qyFGbPP7Y). Baja los cuatro archivos a la carpeta `models/` del repositorio, con estos nombres exactos:
+Los pesos no están en Git. Están en la carpeta compartida de modelos (pide el enlace a Justin). Baja los cuatro archivos a la carpeta `models/` del repositorio, con estos nombres exactos:
 
 | Archivo | Ruta en el repositorio | Qué es | Tamaño | SHA-256 |
 | --- | --- | --- | ---: | --- |
@@ -191,7 +191,7 @@ Todo esto está en `.gitignore` y `.dockerignore` a propósito. Quien quiera los
 
 ## Qué falta
 
-- **Pruebas automáticas en GitHub (CI).** El commit que agrega `.github/workflows/pruebas.yml` (pytest y compilación de Angular en cada push y PR) está listo, pero GitHub rechazó el push porque las credenciales de la PC de Kenneth no tienen el permiso `workflow`. Hay dos salidas: que Ignacio lo suba desde su cuenta, o que Kenneth renueve su token con ese permiso. El patch está en la carpeta del proyecto como `0003-ci-pruebas-github.patch`.
+- **Pruebas automáticas en GitHub (CI).** El commit que agrega `.github/workflows/pruebas.yml` (pytest y compilación de Angular en cada push y PR) está listo, pero GitHub rechazó el push porque las credenciales de la PC de Justin no tienen el permiso `workflow`. Hay dos salidas: que Ignacio lo suba desde su cuenta, o que Justin renueve su token con ese permiso. El patch está en la carpeta del proyecto como `0003-ci-pruebas-github.patch`.
 - **Descripción del PR.** En GitHub todavía describe solo `reid-evaluate`. Se puede reemplazar por un enlace a esta guía.
 - **Evaluar el buscador de dragas con datos reales.** `reid-evaluate` funciona, pero no hay registros de qué unidad física sale en cada foto. Sin eso, las cifras de identidad no se pueden calcular. La identidad solo se confirma con evidencia (placa, número económico, registro de la obra).
 - **Detector.** El visor sigue con SiteSense YOLO26l. El modelo propio reentrenado aún no lo supera en todo y queda como experimental. El siguiente paso es llegar a 500–800 fotos etiquetadas con la cola de Revisión y repetir la prueba con un conjunto más grande.
