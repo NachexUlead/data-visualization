@@ -2,6 +2,7 @@ import { Component, computed, HostListener, OnDestroy, signal } from '@angular/c
 import { bootstrapApplication } from '@angular/platform-browser';
 import { ImagePanel, Entry, Detection } from './image-panel.component';
 import { DragaSearch } from './draga-search.component';
+import { ActivityTimeline } from './activity-timeline.component';
 
 interface DetectionResult { processed_at: string | null; boxes: Detection[]; }
 interface TimelineState {
@@ -18,7 +19,7 @@ interface TimelineState {
 }
 
 @Component({
-  selector: 'app-root', standalone: true, imports: [ImagePanel, DragaSearch],
+  selector: 'app-root', standalone: true, imports: [ImagePanel, DragaSearch, ActivityTimeline],
   template: `
     <header class="topbar">
       <a class="brand" href="/" aria-label="Obra en el Tiempo, inicio"><span class="brand-symbol" aria-hidden="true">◴</span><span>Obra <em>en el</em> Tiempo</span></a>
@@ -77,6 +78,7 @@ interface TimelineState {
               <button [class.selected]="i===index()" [attr.aria-pressed]="i===index()" (click)="seek(i)" [attr.aria-label]="'Ver captura '+(i+1)+': '+item.path"><img loading="lazy" [class.rotated]="rotation()===180" [src]="apiBase+'/images/'+item.id+'/preview'" alt=""><span>{{formatDate(item.captured_date)}}</span><small>{{item.captured_at?.slice(11,19) || 'Sin hora'}}</small></button>
             }</section>
           }
+          @if (s.detection) {<activity-timeline [apiBase]="apiBase" (openDay)="showDay($event)" (openPhoto)="showPhoto($event)"/>}
           @if (s.sample_error) {<p class="notice">Las detecciones necesitan actualizarse porque cambió la selección de fotografías.</p>}
           <footer>
             @if (s.detection; as d) {<span>Detección: {{d.parameters.weights_name || 'modelo configurado'}} · {{targetLabel(' y ')}} · umbral {{d.parameters.confidence ?? 'no registrado'}}.</span>}
@@ -151,6 +153,16 @@ export class App implements OnDestroy {
     this.day.set('');
     this.index.set(index);
   }
+  showDay(day: string) {this.changeDay(day); this.scrollToViewer();}
+  showPhoto(id: string) {
+    const entry = this.entries().find(e => e.id === id);
+    if (!entry) return;
+    this.changeDay(entry.captured_date || 'undated');
+    const index = this.filtered().findIndex(e => e.id === id);
+    if (index > 0) {this.resetImage(); this.index.set(index);}
+    this.scrollToViewer();
+  }
+  private scrollToViewer() {document.querySelector('.viewer')?.scrollIntoView({behavior: 'smooth', block: 'start'});}
   private moveTo(index: number) {
     const next = Math.max(0, Math.min(this.filtered().length-1,index));
     if (next===this.index()) return;

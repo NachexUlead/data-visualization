@@ -129,6 +129,18 @@ def create_app(config_path=None, *, pilot_config=None):
             payload["pilot_available"] = True
         return JSONResponse(payload, headers=NO_STORE)
 
+    @app.get("/api/activity")
+    def activity(min_score: float | None = None, gap_minutes: int | None = None):
+        from .activity import activity_for
+        return JSONResponse(activity_for(config(), min_score, gap_minutes), headers=NO_STORE)
+
+    @app.get("/api/activity.csv")
+    def activity_export(min_score: float | None = None, gap_minutes: int | None = None):
+        from .activity import activity_csv, activity_for
+        body = activity_csv(activity_for(config(), min_score, gap_minutes))
+        return Response(body, media_type="text/csv; charset=utf-8", headers={
+            **NO_STORE, "Content-Disposition": 'attachment; filename="actividad-maquinaria.csv"'})
+
     def entry_for(c, image_id):
         entry = next((e for e in inventory(c)["entries"] if e["id"] == image_id), None)
         if not entry:
