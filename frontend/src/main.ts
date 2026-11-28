@@ -1,9 +1,10 @@
-import { Component, computed, HostListener, OnDestroy, signal } from '@angular/core';
+import { Component, computed, HostListener, OnDestroy, signal, ViewChild } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { ImagePanel, Entry, Detection, PassingVehicle, FILTER_LABELS } from './image-panel.component';
 import { DragaSearch } from './draga-search.component';
 import { ActivityTimeline } from './activity-timeline.component';
 import { HeatmapView } from './heatmap.component';
+import { CompareViewPanel } from './compare-view.component';
 
 interface DetectionResult { processed_at: string | null; boxes: Detection[]; view_id?: string | null; passing_vehicles?: PassingVehicle[]; }
 interface FilterView { id: string; description: string; zone: number[][] | null; }
@@ -22,7 +23,7 @@ interface TimelineState {
 }
 
 @Component({
-  selector: 'app-root', standalone: true, imports: [ImagePanel, DragaSearch, ActivityTimeline, HeatmapView],
+  selector: 'app-root', standalone: true, imports: [ImagePanel, DragaSearch, ActivityTimeline, HeatmapView, CompareViewPanel],
   template: `
     <header class="topbar">
       <a class="brand" href="/" aria-label="Obra en el Tiempo, inicio"><span class="brand-symbol" aria-hidden="true">◴</span><span>Obra <em>en el</em> Tiempo</span></a>
@@ -54,7 +55,10 @@ interface TimelineState {
                   @if (filtersOn()) {<label class="check"><input type="checkbox" [checked]="showFiltered()" (change)="showFiltered.set(checked($event))"> Ver también lo filtrado</label>}
                   @if (vehicleLayer()) {<label class="check"><input type="checkbox" [checked]="showVehicles()" (change)="showVehicles.set(checked($event))"> Vehículos de paso</label>}
                 </span>
-                <button class="subtle" [attr.aria-pressed]="rotation()===180" (click)="rotation.set(rotation()===180 ? 0 : 180)">Girar vista 180°</button>
+                <span class="view-buttons">
+                  @if (entries().length>1) {<button class="subtle" (click)="compareFrom(e.id)">Comparar con otra fecha</button>}
+                  <button class="subtle" [attr.aria-pressed]="rotation()===180" (click)="rotation.set(rotation()===180 ? 0 : 180)">Girar vista 180°</button>
+                </span>
               </div>
               @for (capture of [e]; track capture.id) {
                 <image-panel [entry]="capture" [apiBase]="apiBase" [detections]="boxes()" [showDetections]="showDetections()" [rotation]="rotation()" [zone]="showFiltered() ? zone() : null" [vehicles]="showVehicles() ? vehicles() : []" (imageReady)="onImageReady(capture.id,$event)"/>
@@ -89,6 +93,7 @@ interface TimelineState {
               <button [class.selected]="i===index()" [attr.aria-pressed]="i===index()" (click)="seek(i)" [attr.aria-label]="'Ver captura '+(i+1)+': '+item.path"><img loading="lazy" [class.rotated]="rotation()===180" [src]="apiBase+'/images/'+item.id+'/preview'" alt=""><span>{{formatDate(item.captured_date)}}</span><small>{{item.captured_at?.slice(11,19) || 'Sin hora'}}</small></button>
             }</section>
           }
+          @if (entries().length>1) {<compare-view #compare [apiBase]="apiBase" [entries]="entries()" [images]="s.detection?.images ?? null" [views]="s.detection?.filters?.views ?? []" [defaultRotation]="rotation()" (openPhoto)="showPhoto($event)"/>}
           @if (s.detection) {<activity-timeline [apiBase]="apiBase" (openDay)="showDay($event)" (openPhoto)="showPhoto($event)"/>}
           @if (s.detection) {<heatmap-view [apiBase]="apiBase" (openPhoto)="showPhoto($event)"/>}
           @if (s.detection?.filters?.error) {<p class="notice" role="alert">El filtro de detecciones no se aplicó: {{s.detection?.filters?.error}}</p>}
@@ -155,7 +160,12 @@ export class App implements OnDestroy {
     return labels[name]?.[count === 1 ? 0 : 1] ?? name;
   }
   playbackStatus = computed(() => this.imageFailed() ? 'Reproducción detenida: no se pudo cargar esta fotografía.' : !this.imageLoaded() ? 'Cargando captura…' : this.playing() ? 'Reproduciendo. Cada captura se carga antes de avanzar.' : this.index()===this.filtered().length-1 && this.filtered().length>1 ? 'Fin de la secuencia. Puedes volver a reproducirla.' : 'Secuencia en pausa.');
+  @ViewChild('compare') compare?: CompareViewPanel;
   constructor() { void this.reload(); }
+  compareFrom(id: string) {
+    this.pause();
+    if (this.compare?.openWith(id)) document.getElementById('comparar')?.scrollIntoView({behavior: 'smooth', block: 'start'});
+  }
   value(event: Event) { return (event.target as HTMLInputElement).value; }
   checked(event: Event) { return (event.target as HTMLInputElement).checked; }
   formatDate(date: string | null) { if (!date || date==='undated') return 'Sin fecha'; const [year,month,day] = date.split('-'); return `${day}/${month}/${year}`; }
