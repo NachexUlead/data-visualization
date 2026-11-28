@@ -86,6 +86,25 @@ def main():
     heat.add_argument("--rotation", type=int, choices=(0, 180), help="Girar la imagen final; por defecto, el giro de la detección")
     heat.add_argument("--include-filtered", action="store_true", help="Contar también las cajas que descarta detection_filters")
     heat.add_argument("--output", type=Path, help="Carpeta del PNG y el JSON (por omisión, resultados/mapas-calor)")
+    lapse = sub.add_parser("timelapse", help="Video timelapse MP4 de una vista con las fotos útiles, por partes para cuidar el disco")
+    lapse.add_argument("--from", dest="date_from", help="Primer día, AAAA-MM-DD")
+    lapse.add_argument("--to", dest="date_to", help="Último día, AAAA-MM-DD")
+    lapse.add_argument("--view", help="Vista de detection_filters o carpeta de cámara. Por defecto, la que tiene más fotos útiles")
+    lapse.add_argument("--fps", type=int, help="Fotos por segundo de video (por omisión 8)")
+    lapse.add_argument("--every-minutes", type=float, help="Dejar al menos estos minutos entre fotos para acortar el video")
+    lapse.add_argument("--max-frames", type=int, help="Máximo de cuadros; reparte las fotos parejo en el rango")
+    lapse.add_argument("--width", type=int, help="Ancho del video en píxeles (por omisión 1280; nunca agranda)")
+    lapse.add_argument("--part-frames", type=int, help="Cuadros por parte (por omisión 480 = 1 min a 8 fps)")
+    lapse.add_argument("--min-free-mb", type=int, help="Espacio libre que debe quedar en disco (por omisión 500 MB)")
+    lapse.add_argument("--boxes", action="store_true", help="Dibujar las cajas de draga y vagoneta")
+    lapse.add_argument("--work-state", action="store_true", help="Mostrar si la draga trabaja o está parada (incluye --boxes)")
+    lapse.add_argument("--class", dest="classes", action="append", choices=("draga", "vagoneta"), help="Solo estas cajas; se repite")
+    lapse.add_argument("--include-filtered", action="store_true", help="Dibujar también las cajas que descarta detection_filters")
+    lapse.add_argument("--include-night", action="store_true", help="Incluir fotos de noche")
+    lapse.add_argument("--only-machines", action="store_true", help="Solo fotos con maquinaria detectada")
+    lapse.add_argument("--rotation", type=int, choices=(0, 180), help="Forzar el giro; por defecto, el de cada cámara")
+    lapse.add_argument("--join", action="store_true", help="Unir las partes en un solo MP4 al final (sin recodificar) y borrar las partes")
+    lapse.add_argument("--dry-run", action="store_true", help="Solo mostrar cuántas fotos entran, la duración y el tamaño estimado")
     assoc = sub.add_parser("associate")
     assoc.add_argument("--max-minutes", type=float, default=30)
     sub.add_parser("report")
@@ -236,6 +255,14 @@ def main():
             from .heatmap import run_cli
             result = run_cli(c, args.date_from, args.date_to, args.classes, args.view, args.include_filtered,
                              args.output, args.rotation)
+        elif args.command == "timelapse":
+            from .timelapse import run_cli as run_timelapse
+            raw = {"date_from": args.date_from, "date_to": args.date_to, "view": args.view, "fps": args.fps,
+                   "every_minutes": args.every_minutes, "max_frames": args.max_frames, "width": args.width,
+                   "part_frames": args.part_frames, "min_free_mb": args.min_free_mb, "boxes": args.boxes,
+                   "work_state": args.work_state, "classes": args.classes, "include_filtered": args.include_filtered,
+                   "include_night": args.include_night, "only_machines": args.only_machines, "rotation": args.rotation}
+            result = run_timelapse(c, raw, args.join, args.dry_run, log=lambda line: print(line, file=sys.stderr))
         elif args.command == "associate":
             value = associate(c, args.max_minutes)
             result = {"hypotheses": len(value["links"])}

@@ -4,6 +4,7 @@ import { ImagePanel, Entry, Detection, PassingVehicle, FILTER_LABELS } from './i
 import { DragaSearch } from './draga-search.component';
 import { ActivityTimeline } from './activity-timeline.component';
 import { HeatmapView } from './heatmap.component';
+import { TimelapseExport } from './timelapse.component';
 import { CompareViewPanel } from './compare-view.component';
 import { ReviewQueue } from './review-queue.component';
 import { ObrasPage } from './obras.component';
@@ -27,7 +28,7 @@ interface TimelineState {
 }
 
 @Component({
-  selector: 'app-root', standalone: true, imports: [ImagePanel, DragaSearch, ActivityTimeline, HeatmapView, CompareViewPanel, ReviewQueue, ObrasPage],
+  selector: 'app-root', standalone: true, imports: [ImagePanel, DragaSearch, ActivityTimeline, HeatmapView, TimelapseExport, CompareViewPanel, ReviewQueue, ObrasPage],
   template: `
     <header class="topbar">
       <a class="brand" href="/" aria-label="Obra en el Tiempo, inicio"><span class="brand-symbol" aria-hidden="true">◴</span><span>Obra <em>en el</em> Tiempo</span></a>
@@ -104,6 +105,7 @@ interface TimelineState {
           @if (entries().length>1) {<compare-view #compare [apiBase]="apiBase" [entries]="entries()" [images]="s.detection?.images ?? null" [views]="s.detection?.filters?.views ?? []" [defaultRotation]="rotation()" (openPhoto)="showPhoto($event)"/>}
           @if (s.detection) {<activity-timeline [apiBase]="apiBase" (openDay)="showDay($event)" (openPhoto)="showPhoto($event)"/>}
           @if (s.detection) {<heatmap-view [apiBase]="apiBase" (openPhoto)="showPhoto($event)"/>}
+          @if (entries().length>1) {<timelapse-export [apiBase]="apiBase"/>}
           @if (s.detection?.filters?.error) {<p class="notice" role="alert">El filtro de detecciones no se aplicó: {{s.detection?.filters?.error}}</p>}
           @if (s.sample_error) {<p class="notice">Las detecciones necesitan actualizarse porque cambió la selección de fotografías.</p>}
           <footer>

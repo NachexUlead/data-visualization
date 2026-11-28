@@ -154,7 +154,7 @@ footer a { display: inline-block; margin-top: 8px; }
   .filmstrip button { flex-basis: 105px; }
 }
 :root { --color-draga: #d97706; --color-vagoneta: #2f7fc1; --color-hour-none: #dcebf6; --color-hour-empty: #f4f8fb; }
-.activity, .heatmap { margin-top: 26px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; padding: 22px; box-shadow: 0 8px 28px var(--color-shadow); }
+.activity, .heatmap, .timelapse { margin-top: 26px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; padding: 22px; box-shadow: 0 8px 28px var(--color-shadow); }
 .activity-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; flex-wrap: wrap; }
 .activity-heading p { margin: 8px 0 0; font-size: 13px; color: var(--color-text-muted); }
 .activity-controls { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
@@ -196,7 +196,7 @@ footer a { display: inline-block; margin-top: 8px; }
 .activity-empty, .activity-note { font-size: 12px; color: var(--color-text-muted); line-height: 1.6; }
 .activity-note { margin: 14px 0 0; }
 @media (max-width: 640px) {
-  .activity, .heatmap { padding: 16px; }
+  .activity, .heatmap, .timelapse { padding: 16px; }
   .activity-row { grid-template-columns: 92px minmax(200px, 1fr) repeat(var(--class-cols, 2), 110px); gap: 8px; }
 }
 
@@ -330,3 +330,17 @@ button.link.back { justify-self: start; font-size: 13px; }
 @media (max-width: 650px) {
   .obra-panel { padding: 14px; }
 }
+
+/* Video timelapse */
+.timelapse-controls { margin-top: 16px; }
+.timelapse-options { display: flex; flex-wrap: wrap; gap: 10px 20px; margin: 14px 0 4px; }
+.timelapse-skipped { margin: 0 0 8px; }
+.timelapse-actions, .timelapse-progress { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 8px 0 4px; }
+.timelapse-progress progress { flex: 1 1 220px; height: 12px; accent-color: var(--color-text-accent); }
+.timelapse-progress span { font-size: 13px; font-variant-numeric: tabular-nums; }
+.timelapse-subtitle { font-size: 15px; margin: 22px 0 10px; }
+.timelapse-video { width: 100%; max-height: 70vh; border-radius: 10px; background: #000; border: 1px solid var(--color-border); }
+.timelapse-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 2px; }
+.timelapse-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--color-border); font-size: 13px; }
+.timelapse-list small { display: block; color: var(--color-text-muted); font-size: 12px; margin-top: 4px; }
+.timelapse-files { display: flex; gap: 8px; flex-wrap: wrap; }
