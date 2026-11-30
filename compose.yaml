@@ -14,7 +14,7 @@ services:
       OBRA_MODELS_DIR: /models
       OBRA_GOOGLE_API_KEY: ${OBRA_GOOGLE_API_KEY:-}
     ports:
-      - "127.0.0.1:8000:8000"
+      - "${OBRA_BIND:-127.0.0.1}:8000:8000"
     volumes:
       - results:/data
       # Carpeta (o disco) con las fotos de las obras, solo lectura. Por omisión ./fotos.
