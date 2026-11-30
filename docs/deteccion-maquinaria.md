@@ -66,7 +66,7 @@ El validador calcula AP por clase en `test`. La variante de grises usa las misma
 
 Para probar los pesos de SiteSense con el mismo flujo, añade `"model_class_names": {"vagoneta": "dump_truck", "draga": "excavator"}` al archivo de revisión y usa la ruta a esos pesos en `obra detect`. El mapeo conserva las etiquetas del visor y forma parte de la firma de la corrida.
 
-El manifiesto revisado, las fotos de trabajo, los pesos de SiteSense y los informes JSON están en `data/maquinaria-audit/`. El modelo ajustado está en `models/obra-maquinaria-piloto.pt`. Estas carpetas se excluyen de Git. El piloto usa un directorio de resultados independiente del volumen de la demostración de carros.
+El manifiesto revisado, las fotos de trabajo, los pesos de SiteSense y los informes JSON están en `data/maquinaria-audit/`. El modelo ajustado está en `models/obra-maquinaria-piloto.pt`. Estas carpetas se excluyen de Git. Los pesos se bajan de la [carpeta compartida de pesos y datos](https://drive.google.com/drive/folders/1TRbAnFXepuqaze9ghbbLtc7bhbuOthLI?usp=drive_link). El piloto usa un directorio de resultados independiente del volumen de la demostración de carros.
 
 ## Buscar otras fotos de una draga
 

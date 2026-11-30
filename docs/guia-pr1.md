@@ -71,7 +71,7 @@ cd data-visualization
 
 ### 2. Bajar los pesos de Drive
 
-Los pesos no están en Git. Están en la carpeta compartida de modelos (pide el enlace a Justin). Baja los cuatro archivos a la carpeta `models/` del repositorio, con estos nombres exactos:
+Los pesos no están en Git. Están en la [carpeta compartida de pesos y datos](https://drive.google.com/drive/folders/1TRbAnFXepuqaze9ghbbLtc7bhbuOthLI?usp=drive_link). `models/` trae los 7 pesos: cópialos a la carpeta `models/` del repositorio y verifica `SHA256SUMS` si está; `obra-subir-drive/` trae los datos de ejemplo y su LEEME. El visor necesita al menos estos cuatro, con estos nombres exactos:
 
 | Archivo | Ruta en el repositorio | Qué es | Tamaño | SHA-256 |
 | --- | --- | --- | ---: | --- |
@@ -183,7 +183,7 @@ Todo esto está en `.gitignore` y `.dockerignore` a propósito. Quien quiera los
 | Fotos de las cámaras | Google Drive, o la carpeta de `OBRA_IMAGES_PATH` | Son datos de las obras y pesan mucho |
 | Fotos, anotaciones e informes del piloto | `data/maquinaria-audit/` | Datos reales |
 | Fotos y etiquetas del reentrenamiento | `data/train-real/` | Datos reales |
-| Pesos de los modelos (SiteSense, YOLO11n, `obra-real.pt`, DINOv2 ONNX) | `models/`; se comparten aparte (ver «Preparar una PC nueva») | Pesan cientos de MB y algunos tienen licencia propia |
+| Pesos de los modelos (SiteSense, YOLO11n, `obra-real.pt`, DINOv2 ONNX) | `models/`; se bajan de la [carpeta compartida](https://drive.google.com/drive/folders/1TRbAnFXepuqaze9ghbbLtc7bhbuOthLI?usp=drive_link) (ver «Preparar una PC nueva») | Pesan cientos de MB y algunos tienen licencia propia |
 | Resultados: detecciones, revisiones, índices, colas, informes | Volumen Docker `results` (`/data`) | Se regeneran con los comandos; se respaldan con `obra backup` |
 | Configuración y enlaces privados | `.env` | Solo se versiona `.env.example`, vacío |
 
