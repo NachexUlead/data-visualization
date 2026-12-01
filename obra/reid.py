@@ -103,6 +103,19 @@ def _shape_score(cosine):
     return max(0.0, min(1.0, (cosine - .3) / .65))
 
 
+def _tracks(c, run, signatures):
+    """Estancias de unit-tracks.json; se calculan solas si faltan o son de otra corrida."""
+    from .unit_tracks import compute, load
+
+    value = load(c, run)
+    if value is None:
+        try:
+            value = compute(c, signatures)
+        except (KeyError, OSError, ValueError):
+            return []
+    return value.get("tracks", [])
+
+
 def _current(c, name, method, context):
     index = read_json(c["out"] / name, {})
     if not index:
@@ -159,6 +172,16 @@ def similar_photos(c, image_id, detection_id, order="mixto"):
                     if not prior or status == "confirmed":
                         known[key] = (status, evidence, unit if status == "confirmed" else None)
 
+    # Seguimiento foto a foto (cámara fija): evidencia observable de que es la misma máquina.
+    tracks = _tracks(c, run, signatures)
+    for track in tracks:
+        members = {(m["image_id"], m["detection_id"]): m["source_sha256"] for m in track["members"]}
+        if members.get(query_key) != query_sha:
+            continue
+        for key, sha in members.items():
+            if key in by_detection and by_detection[key][1] == sha and known.get(key, ("",))[0] != "confirmed":
+                known[key] = ("tracked", track["evidence"], None)
+
     matches = []
     for key, (entry, sha, box) in by_detection.items():
         if entry["id"] == image_id or sha == query_sha:
@@ -189,7 +212,7 @@ def similar_photos(c, image_id, detection_id, order="mixto"):
                                                              "palette": color_summary(signature)},
                         "status": status, "evidence": evidence, "unit_id": unit_id, "warning": warning,
                         "source_sha256": sha})
-    ranks = {"confirmed": 0, "probable": 1, "similar": 2}
+    ranks = {"confirmed": 0, "tracked": 1, "probable": 2, "similar": 3}
     matches.sort(key=lambda m: (ranks[m["status"]], -m["score"], m["path"]))
     photos = []
     seen = set()

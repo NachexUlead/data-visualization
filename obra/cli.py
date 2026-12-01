@@ -58,6 +58,7 @@ def main():
     review_manifest.add_argument("--frozen-test", type=Path, action="append")
     index = sub.add_parser("reid-index", help="Indexar recortes de dragas para búsqueda visual")
     index.add_argument("--model", type=Path, required=True)
+    sub.add_parser("unit-tracks", help="Seguir cada draga en fotos seguidas de la misma cámara (estancias)")
     sub.add_parser("reid-colors", help="Calcular la firma de color de cada draga (no necesita modelo)")
     reid_eval = sub.add_parser("reid-evaluate", help="Medir top-k, mAP y confusiones del buscador de dragas con una referencia de identidad")
     reid_mode = reid_eval.add_mutually_exclusive_group(required=True)
@@ -224,6 +225,12 @@ def main():
         elif args.command == "reid-index":
             from .reid import build_index
             result = build_index(c, args.model)
+        elif args.command == "unit-tracks":
+            from .reid import COLOR_INDEX
+            from .unit_tracks import compute as compute_tracks
+            colors = read_json(c["out"] / COLOR_INDEX, {}).get("colors")
+            value = compute_tracks(c, colors)
+            result = {**value["summary"], "report": str(c["out"] / "unit-tracks.json")}
         elif args.command == "reid-colors":
             from .reid import build_color_index
             result = build_color_index(c)

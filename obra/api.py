@@ -126,6 +126,22 @@ class Annotation(BaseModel):
         return self
 
 
+class DetailSearch(BaseModel):
+    box: list[float] = Field(min_length=4, max_length=4)
+    note: str = Field(default="", max_length=300)
+
+
+class DetailMember(BaseModel):
+    image_id: str = Field(min_length=1, max_length=64)
+    detection_id: str = Field(min_length=1, max_length=16)
+
+
+class UnitConfirmation(BaseModel):
+    members: list[DetailMember] = Field(min_length=1, max_length=200)
+    unit_id: str = Field(min_length=1, max_length=60)
+    evidence: str = Field(min_length=3, max_length=1000)
+
+
 class LinkReview(BaseModel):
     verdict: str = Field(pattern="^(correct|incorrect|uncertain)$")
     reviewer: str = Field(min_length=1, max_length=100)
@@ -214,6 +230,39 @@ def create_app(config_path=None, *, pilot_config=None, obras=None):
         if result is None:
             raise HTTPException(404, "La draga seleccionada ya no está en esta colección.")
         return JSONResponse(result, headers=NO_STORE)
+
+    @app.get("/api/images/{image_id}/dragas/{detection_id}/recorte")
+    def draga_crop(image_id: str, detection_id: str):
+        """Recorte de la draga orientado como la máquina, para marcar un detalle."""
+        from .reid import gallery
+        from .unit_detail import upright_crop
+
+        c = config()
+        run, observations = gallery(c)
+        found = next(((e, sha, b) for e, sha, b in observations if e["id"] == image_id and b["id"] == detection_id), None)
+        if not found:
+            raise HTTPException(404, "La draga seleccionada ya no está en esta colección.")
+        crop = upright_crop(c, run, *found)
+        crop.thumbnail((960, 960))
+        buffer = BytesIO()
+        crop.save(buffer, "JPEG", quality=88)
+        return Response(buffer.getvalue(), media_type="image/jpeg", headers=NO_STORE)
+
+    @app.post("/api/images/{image_id}/dragas/{detection_id}/detalle")
+    def draga_detail(image_id: str, detection_id: str, body: DetailSearch):
+        from .unit_detail import search
+
+        result = search(config(), image_id, detection_id, body.box, body.note)
+        if result is None:
+            raise HTTPException(404, "La draga seleccionada ya no está en esta colección.")
+        return JSONResponse(result, headers=NO_STORE)
+
+    @app.post("/api/images/{image_id}/dragas/{detection_id}/confirmar")
+    def draga_confirm(image_id: str, detection_id: str, body: UnitConfirmation):
+        from .unit_detail import confirm
+
+        members = [m.model_dump() for m in body.members]
+        return JSONResponse(confirm(config(), image_id, detection_id, members, body.unit_id, body.evidence), headers=NO_STORE)
 
     @app.get("/api/images/{image_id}/preview")
     def preview(image_id: str):

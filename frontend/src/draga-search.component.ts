@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, OnDestroy, Output, signal } from '@angular/core';
 import { Detection } from './image-panel.component';
+import { DragaDetail } from './draga-detail.component';
 
 interface PaletteColor { name: string; hex: string; share: number; }
 
@@ -11,7 +12,7 @@ interface SimilarPhoto {
   similarity: number | null;
   score: number;
   color: ColorMatch | null;
-  status: 'similar' | 'probable' | 'confirmed';
+  status: 'similar' | 'probable' | 'tracked' | 'confirmed';
   evidence: string | null;
   unit_id: string | null;
   warning: string | null;
@@ -22,6 +23,7 @@ type Order = 'mixto' | 'color' | 'forma';
 @Component({
   selector: 'draga-search',
   standalone: true,
+  imports: [DragaDetail],
   template: `
     <section class="draga-search" aria-label="Búsqueda de dragas">
       <div class="search-order" role="group" aria-label="Ordenar las fotos similares">
@@ -36,8 +38,15 @@ type Order = 'mixto' | 'color' | 'forma';
           <button type="button" (click)="search(draga.id)" [disabled]="loading()">
             Buscar fotos similares @if (dragas.length > 1) { · Draga {{i+1}} }
           </button>
+          <button type="button" [attr.aria-pressed]="marking() === draga.id" (click)="toggleMarking(draga.id)">
+            Marcar un detalle @if (dragas.length > 1) { · Draga {{i+1}} }
+          </button>
         }
       </div>
+      @if (marking(); as detectionId) {
+        <draga-detail [apiBase]="apiBase" [imageId]="imageId" [detectionId]="detectionId"
+          (openPhoto)="openPhoto.emit($event)" (confirmed)="search(detectionId)"/>
+      }
       @if (loading()) {<p role="status">Buscando dragas similares…</p>}
       @if (error()) {<p role="alert">{{error()}}</p>}
       @if (results(); as photos) {
@@ -93,12 +102,18 @@ export class DragaSearch implements OnDestroy {
   readonly results = signal<SimilarPhoto[] | null>(null);
   readonly queryPalette = signal<PaletteColor[] | null>(null);
   readonly order = signal<Order>('mixto');
-  readonly labels = {similar: 'Parecido visual', probable: 'Misma unidad probable', confirmed: 'Misma unidad confirmada'};
+  readonly labels = {similar: 'Parecido visual', probable: 'Misma unidad probable', tracked: 'Misma unidad · seguida foto a foto', confirmed: 'Misma unidad confirmada'};
   readonly verdicts = {same: 'Colores coinciden', close: 'Colores parecidos', different: 'Colores distintos'};
   readonly orders: {id: Order, label: string}[] = [
     {id: 'mixto', label: 'Color y forma'}, {id: 'color', label: 'Solo color'}, {id: 'forma', label: 'Solo forma'}];
   private request?: AbortController;
   private lastDetection = '';
+
+  readonly marking = signal<string | null>(null);
+
+  toggleMarking(detectionId: string) {
+    this.marking.set(this.marking() === detectionId ? null : detectionId);
+  }
 
   describe(palette: PaletteColor[]) {
     return palette.map(c => `${c.name} ${Math.round(c.share * 100)} %`).join(', ');
