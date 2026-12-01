@@ -47,6 +47,8 @@ DEFAULT_FILTERS = {
     "views": [],
     "isolated": {"classes": ["draga"], "window_hours": 3, "min_neighbor_photos": 1},
     "static": {"classes": ["draga", "vagoneta"], "min_days": 4, "iou": 0.85},
+    # Una sola caja por máquina: en proeri 7 de las 15 dragas falsas eran una segunda caja sobre la misma draga.
+    "duplicates": {"containment": 0.8, "cross_class_iou": 0.7},
 }
 STEP_LABELS = {
     "descargar": "Bajar las fotos de Drive",

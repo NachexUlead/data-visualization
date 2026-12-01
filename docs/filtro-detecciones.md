@@ -10,6 +10,8 @@ Es un filtro posterior. No cambia el detector ni las detecciones guardadas: lee 
 | `backhoe_doubt` | Draga dudosa: el modelo reentrenado (`obra backhoe-layer`) ve en el mismo sitio (IoU ≥ 0,5) una retroexcavadora con confianza ≥ `min_confidence`. Solo con esa capa; ver [Veto de retroexcavadoras](veto-retroexcavadoras.md). |
 | `static` | Una caja casi idéntica (IoU ≥ `iou`) aparece en el mismo lugar en `min_days` días distintos o más. Suele ser un objeto fijo. Ojo: una máquina estacionada varios días también cae aquí. |
 | `isolated` | La clase aparece en esta foto y en ninguna de las fotos de la misma vista a ±`window_hours` horas, aunque sí hay fotos cercanas para comparar. Si no hay fotos cercanas, la caja se conserva. |
+| `duplicate` | Caja repetida sobre la misma máquina. Misma clase: la caja queda casi entera dentro (o alrededor) de otra con más confianza (`containment`, 0,8). Distinta clase: las dos cajas se solapan con IoU ≥ `cross_class_iou` (0,7), por ejemplo una miniexcavadora marcada a la vez como draga y como vagoneta. Se queda la de más confianza. |
+| `low_confidence` | Confianza por debajo del mínimo de su clase en `min_confidence` (por ejemplo `{"vagoneta": 0.4}`). Apagado si no se pone. |
 
 Sin la clave `detection_filters` en la configuración no se filtra nada.
 
@@ -39,6 +41,19 @@ Se agrega al JSON de configuración de la colección (por ejemplo, el del piloto
 - **Zona.** Polígono con coordenadas de 0 a 1 (x de izquierda a derecha, y de arriba abajo). Si se dibuja sobre la foto ya girada 180° (como se ve en el visor con «Girar vista 180°»), poner `"zone_rotation": 180`. `zone_classes` limita la zona a esas clases; sin ella se aplica a todas.
 - El polígono del ejemplo es ilustrativo: hay que medirlo sobre una foto real de cada vista.
 - Las reglas de tiempo se calculan con el umbral del modelo, no con la «Confianza mínima» que se elija en la línea de tiempo.
+
+### Cajas repetidas y mínimo por clase
+
+```json
+"detection_filters": {
+  "duplicates": {"containment": 0.8, "cross_class_iou": 0.7},
+  "min_confidence": {"vagoneta": 0.4}
+}
+```
+
+- `duplicates` viene activo en cada obra nueva (página **Obras**). `"duplicates": false` lo apaga.
+- `min_confidence` no viene activo: en proeri subirlo a 0,40 para vagoneta quitó falsas un día y una vagoneta verdadera el otro (ver [Falsas detecciones en proeri](falsas-detecciones-proeri.md)).
+- En la página **Obras**, al dibujar la zona se puede marcar «Usar esta zona en todas las cámaras que se ven igual»: sirve cuando cada carpeta es un día de la misma cámara.
 
 ## En el visor
 

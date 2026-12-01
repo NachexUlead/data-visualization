@@ -210,3 +210,41 @@ def test_cli_writes_the_filter_report(obra, monkeypatch, capsys):
     printed = json.loads(capsys.readouterr().out)
     assert printed["removed_boxes"] == 2
     assert read_json(c["out"] / "filter-report.json")["summary"]["vagoneta"]["outside_zone"] == 1
+
+
+def test_second_box_on_the_same_machine_is_a_duplicate():
+    # proeri: SiteSense marks the excavator twice, the arm alone and arm plus barriers below.
+    entries = [entry("a", "2026-03-27T08:00:00-06:00")]
+    images = {"a": {"boxes": [box("0", "draga", [.40, .30, .50, .50], .57),
+                              box("1", "draga", [.39, .30, .51, .70], .39),   # contains box 0
+                              box("2", "draga", [.70, .30, .80, .50], .30),   # another excavator, apart
+                              box("3", "vagoneta", [.71, .30, .80, .50], .26),  # same mini excavator, other class
+                              box("4", "vagoneta", [.10, .30, .30, .45], .80)]}}
+    labels = evaluate(entries, images, {"duplicates": {}})["images"]["a"]["boxes"]
+    assert [labels[k]["status"] for k in "01234"] == ["kept", "duplicate", "kept", "duplicate", "kept"]
+    assert labels["1"]["duplicate_of"] == "0" and labels["3"]["duplicate_of"] == "2"
+    assert "draga" in labels["3"]["reason"]
+    off = evaluate(entries, images, {"duplicates": False})
+    assert "duplicate" not in off["summary"]["draga"]
+    assert evaluate(entries, images, {})["summary"]["draga"] == {"kept": 3, "outside_zone": 0, "static": 0, "isolated": 0}
+
+
+def test_duplicate_of_a_box_outside_the_zone_is_not_hidden_twice():
+    entries = [entry("a", "2026-03-27T08:00:00-06:00")]
+    images = {"a": {"boxes": [box("0", "vagoneta", [.10, .05, .30, .30], .9),
+                              box("1", "vagoneta", [.12, .06, .28, .28], .5)]}}
+    labels = evaluate(entries, images, {"views": [{"id": "v", "zone": SITE}], "duplicates": {}})["images"]["a"]["boxes"]
+    assert labels["0"]["status"] == labels["1"]["status"] == "outside_zone"
+
+
+def test_min_confidence_per_class():
+    entries = [entry("a", "2026-03-27T08:00:00-06:00")]
+    images = {"a": {"boxes": [box("0", "vagoneta", ON_SITE, .30), box("1", "draga", ON_SITE, .30),
+                              box("2", "vagoneta", PARKED, .45)]}}
+    result = evaluate(entries, images, {"min_confidence": {"vagoneta": .4}})
+    labels = result["images"]["a"]["boxes"]
+    assert [labels[k]["status"] for k in "012"] == ["low_confidence", "kept", "kept"]
+    assert "0,40" in labels["0"]["reason"] and result["rules"]["min_confidence"] == {"vagoneta": .4}
+    for bad in ({"min_confidence": {"vagoneta": 2}}, {"min_confidence": [.4]}, {"duplicates": {"containment": .1}}):
+        with pytest.raises(ValueError):
+            parse_config(bad)

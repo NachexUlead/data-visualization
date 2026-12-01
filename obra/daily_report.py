@@ -333,7 +333,7 @@ def _cell(value):
     return "—" if value in (None, "") else str(value).replace("|", "/")
 
 
-FILTER_REASONS = {"outside_zone": "fuera de zona", "passing_vehicle": "vehículo de paso", "backhoe_doubt": "dudosa (retroexcavadora)", "static": "objeto fijo", "isolated": "aislada"}
+FILTER_REASONS = {"outside_zone": "fuera de zona", "passing_vehicle": "vehículo de paso", "backhoe_doubt": "dudosa (retroexcavadora)", "low_confidence": "confianza baja", "duplicate": "caja repetida", "static": "objeto fijo", "isolated": "aislada"}
 
 
 def _filter_lines(p):

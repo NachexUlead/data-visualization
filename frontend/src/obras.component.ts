@@ -111,6 +111,9 @@ const STATE_LABELS: Record<string, string> = { en_cola: 'En cola', corriendo: 'A
                 @for (p of points(); track $index) {<circle [attr.cx]="p[0] * 1000" [attr.cy]="p[1] * 1000" r="7" class="zone-point"/>}
               </svg>
             </div>
+            @if (o.camaras.length > 1) {
+              <label class="check"><input type="checkbox" [checked]="zoneForAll()" (change)="zoneForAll.set($any($event.target).checked)"> Usar esta zona en todas las cámaras que se ven igual ({{o.camaras.length}}; por ejemplo, una carpeta por día)</label>
+            }
             <div class="search-actions">
               <button type="button" (click)="undoPoint()" [disabled]="!points().length">Deshacer punto</button>
               <button type="button" (click)="points.set([])" [disabled]="!points().length">Borrar zona</button>
@@ -216,6 +219,7 @@ export class ObrasPage implements OnDestroy {
   name = signal('');
   zoneCam = signal<Camera | null>(null);
   points = signal<number[][]>([]);
+  zoneForAll = signal(false);
   confirmDelete = signal(false);
   running = computed(() => { const job = this.detail()?.trabajo; return !!job && this.active(job); });
   canCreate = computed(() => !!this.name().trim() && (this.kind() === 'carpeta' ? !!this.folderCheck()?.photos : !!this.driveCheck()?.ok && !!this.driveCheck()?.photos));
@@ -365,7 +369,11 @@ export class ObrasPage implements OnDestroy {
   async saveZone(slug: string, cam: Camera) {
     const zonas: Record<string, number[][] | null> = {};
     for (const other of this.detail()!.camaras) zonas[other.id] = other.zone;
-    zonas[cam.id] = this.points().length >= 3 ? this.points() : null;
+    const zone = this.points().length >= 3 ? this.points() : null;
+    // Misma cámara en varias carpetas (una por día): se dibuja una vez y vale para todas las que giran igual.
+    for (const other of this.detail()!.camaras) {
+      if (other.id === cam.id || (this.zoneForAll() && this.rotation(other) === this.rotation(cam))) zonas[other.id] = zone;
+    }
     await this.run(async () => {
       this.detail.set(await this.call<ObraDetail>('/api/obras/' + slug + '/zonas', { method: 'PUT', body: JSON.stringify({ zonas }) }));
       this.zoneCam.set(null);
