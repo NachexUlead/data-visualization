@@ -31,15 +31,17 @@ const shot = process.env.OBRA_SCREENSHOT;
   assert.match(await page.locator('.box-label.filtered').first().textContent(), /fuera de zona|foto aislada/);
 
   // The timeline counts only what survived, and can include everything on request.
+  await page.getByRole('link', {name: 'Análisis', exact: true}).click();
   const note = page.locator('.activity-filter-note');
   await note.getByText(/Sin las detecciones filtradas/).waitFor();
   await page.getByLabel('Incluir lo filtrado').check();
   await note.getByText(/Incluye las detecciones filtradas/).waitFor();
-  assert.match(await page.locator('.activity .button-link').getAttribute('href'), /include_filtered=true/);
+  assert.match(await page.locator('.activity').getByRole('link', {name: 'Descargar CSV'}).getAttribute('href'), /include_filtered=true/);
   await page.getByLabel('Incluir lo filtrado').uncheck();
   await note.getByText(/Sin las detecciones filtradas/).waitFor();
   if (shot) {
-    await page.locator('.viewer').scrollIntoViewIfNeeded();
+    await page.getByRole('link', {name: 'Fotos', exact: true}).click();
+    await page.locator('.viewer').waitFor();
     await page.screenshot({path: shot, fullPage: true});
   }
 

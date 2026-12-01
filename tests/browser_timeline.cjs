@@ -1,5 +1,6 @@
 // Verify UI mechanics. Synthetic fixtures never represent detector accuracy.
-const {chromium} = require('/qa/node_modules/playwright');
+let chromium;
+try { ({chromium} = require('/qa/node_modules/playwright')); } catch { ({chromium} = require('playwright')); }
 const assert = require('node:assert/strict');
 
 (async () => {
@@ -9,12 +10,12 @@ const assert = require('node:assert/strict');
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('http://127.0.0.1:8000/', {waitUntil:'domcontentloaded'});
-  await page.getByRole('heading', {name:'Mira cómo cambia la obra.'}).waitFor();
+  await page.locator('.page-head h1').waitFor();
   const data = await (await page.request.get('http://127.0.0.1:8000/api/timeline')).json();
   const entries = [...data.inventory.entries].sort((a,b) => (a.captured_at||a.captured_date||'~').localeCompare(b.captured_at||b.captured_date||'~') || a.path.localeCompare(b.path) || a.id.localeCompare(b.id));
   const waitImage = async () => page.waitForFunction(() => {const image=document.querySelector('image-panel img'); return image && image.complete && image.naturalWidth>0 && !image.classList.contains('pending-image');}, null, {timeout:60000});
   await waitImage();
-  assert.equal(await page.locator('aside, nav, multicamera-panel').count(), 0);
+  assert.equal(await page.locator('multicamera-panel').count(), 0);
   assert.equal(await page.locator('.filmstrip button').count(), fixture?4:12);
   assert.equal(await page.locator('.detection-box').count(), data.detection.images[entries[0].id].boxes.length);
   const original = page.getByRole('link', {name:'Abrir original ↗'});

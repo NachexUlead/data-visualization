@@ -1,4 +1,4 @@
-import { Component, computed, HostListener, OnDestroy, signal, ViewChild } from '@angular/core';
+import { Component, computed, effect, HostListener, OnDestroy, signal, ViewChild } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { ImagePanel, Entry, Detection, PassingVehicle, FILTER_LABELS } from './image-panel.component';
 import { DragaSearch } from './draga-search.component';
@@ -30,82 +30,122 @@ interface TimelineState {
 @Component({
   selector: 'app-root', standalone: true, imports: [ImagePanel, DragaSearch, ActivityTimeline, HeatmapView, TimelapseExport, CompareViewPanel, ReviewQueue, ObrasPage],
   template: `
-    <header class="topbar">
-      <a class="brand" href="/" aria-label="Obra en el Tiempo, inicio"><span class="brand-symbol" aria-hidden="true">◴</span><span>Obra <em>en el</em> Tiempo</span></a>
-      @if (isMachinery || state()?.pilot_available || state()?.obras_available || obraSlug || obrasPage()) {
-        <div class="collections" role="group" aria-label="Colecciones">
-          <a href="/" [attr.aria-current]="isMachinery || obraSlug || obrasPage() ? null : 'page'">Obra</a>
-          @if (isMachinery || state()?.pilot_available) {<a href="/maquinaria/" [attr.aria-current]="isMachinery && !review() ? 'page' : null">Maquinaria</a>}
-          @if (isMachinery) {<a href="/maquinaria/#revision" [attr.aria-current]="review() ? 'page' : null">Revisión</a>}
-          @if (obraSlug) {<a [href]="'/#obras/' + obraSlug" aria-current="page">{{state()?.obra_name || 'Obra nueva'}}</a>}
-          <a href="/#obras" (click)="openObras($event)" [attr.aria-current]="obrasPage() ? 'page' : null">Obras</a>
+    <div class="shell" [class.nav-open]="menuOpen()">
+      <aside class="side" aria-label="Navegación">
+        <div class="side-top">
+          <a class="brand" href="/" aria-label="Obra en el Tiempo, inicio"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12h5"/></svg></span><span>Obra en el Tiempo</span></a>
+          <button class="menu-toggle" (click)="menuOpen.set(!menuOpen())" [attr.aria-expanded]="menuOpen()" aria-controls="side-nav">{{menuOpen() ? 'Cerrar' : 'Menú'}}</button>
         </div>
-      } @else {
-        <span class="platform-label">Una obra, a través del tiempo</span>
-      }
-    </header>
-    <main>
+        <div class="side-body" id="side-nav">
+          @if (!obrasPage()) {
+            <p class="side-label">{{collectionName()}}</p>
+            <nav class="sections" aria-label="Secciones">
+              <a [href]="here + '#fotos'" (click)="nav($event, 'fotos')" [attr.aria-current]="!review() && active()==='fotos' ? 'page' : null"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/></svg>Fotos</a>
+              <a [href]="here + '#analisis'" (click)="nav($event, 'analisis')" [attr.aria-current]="!review() && active()==='analisis' ? 'page' : null"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Análisis</a>
+              <a [href]="here + '#comparar'" (click)="nav($event, 'comparar')" [attr.aria-current]="!review() && active()==='comparar' ? 'page' : null"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 3v18"/></svg>Comparar</a>
+              <a [href]="here + '#exportar'" (click)="nav($event, 'exportar')" [attr.aria-current]="!review() && active()==='exportar' ? 'page' : null"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M4 20h16"/></svg>Video e informe</a>
+              @if (isMachinery) {<a [href]="here + '#revision'" (click)="menuOpen.set(false)" [attr.aria-current]="review() ? 'page' : null"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>Revisión</a>}
+            </nav>
+          }
+          <p class="side-label">Colecciones</p>
+          <nav class="collections" aria-label="Colecciones">
+            <a href="/" [attr.aria-current]="isMachinery || obraSlug || obrasPage() ? null : 'page'">Obra principal</a>
+            @if (isMachinery || state()?.pilot_available) {<a href="/maquinaria/" [attr.aria-current]="isMachinery ? 'page' : null">Maquinaria</a>}
+            @if (obraSlug) {<a [href]="'/obras/' + obraSlug + '/'" aria-current="page">{{state()?.obra_name || 'Obra nueva'}}</a>}
+            <a href="/#obras" (click)="openObras($event)" [attr.aria-current]="obrasPage() ? 'page' : null">Todas las obras</a>
+          </nav>
+          <a class="side-cta" href="/#obras" (click)="openObras($event)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Analizar una carpeta</a>
+          @if (state()?.detection; as d) {<p class="side-model">Modelo: {{d.parameters.weights_name || 'configurado'}}<br>Umbral {{d.parameters.confidence ?? '—'}}</p>}
+        </div>
+      </aside>
+      <main>
       @if (obrasPage()) {<obras-page/>} @else if (review()) {<review-queue [apiBase]="apiBase"/>} @else {
-      <div class="page-heading"><span class="eyebrow">REGISTRO FOTOGRÁFICO</span><h1>Mira cómo cambia la obra.</h1><p>Reproduce las capturas o recórrelas a tu ritmo.</p></div>
       @if (error()) {<div class="error" role="alert">{{error()}} <button (click)="reload()" [disabled]="loading()">Reintentar</button></div>}
       @if (loading()) {<div class="empty" role="status">Cargando fotografías…</div>}
       @if (!loading() && state(); as s) {
+        <header class="page-head">
+          <div>
+            <p class="crumb">{{sectionTitle()}}</p>
+            <h1>{{s.obra_name || s.inventory.source_name || 'Fotografías de la obra'}}</h1>
+            @if (entries().length) {<p class="facts"><span>{{entries().length}} capturas</span><span>{{dates().length}} fechas</span>@if (entries().length) {<span>{{formatDate(dates()[0])}} a {{formatDate(dates()[dates().length-1])}}</span>}@if (s.inventory.scope==='partial_selection') {<span>Selección parcial</span>}<span [class.ok]="!!s.detection">{{s.detection ? 'Detección lista' : 'Sin detección todavía'}}</span></p>}
+          </div>
+          @if (active()==='fotos' && entries().length) {
+            <label class="day-pick">Fecha<select aria-label="Fecha" (change)="changeDay(value($event))"><option value="" [selected]="day()===''">Todas las fechas</option>@for (date of dates(); track date) {<option [value]="date" [selected]="day()===date">{{date==='undated' ? 'Sin fecha' : formatDate(date)}}</option>}</select></label>
+          }
+        </header>
         @if (entries().length) {
-          <section class="collection-bar" aria-label="Selección de fotografías">
-            <div><strong>{{s.obra_name || s.inventory.source_name || 'Fotografías de la obra'}}</strong><span>{{entries().length}} capturas · {{dates().length}} fechas @if (s.inventory.scope==='partial_selection') { · Selección parcial }</span></div>
-            <label>Fecha<select aria-label="Fecha" [value]="day()" (change)="changeDay(value($event))"><option value="">Todas las fechas</option>@for (date of dates(); track date) {<option [value]="date">{{date==='undated' ? 'Sin fecha' : formatDate(date)}}</option>}</select></label>
-          </section>
+          @if (active()==='fotos') {
           @if (current(); as e) {
             <section class="viewer" aria-label="Evolución de la obra">
-              <div class="viewer-heading"><div><span class="eyebrow">CAPTURA {{index()+1}} DE {{filtered().length}}</span><h2>{{formatDate(e.captured_date)}}</h2></div><span class="capture-time">{{e.captured_at?.slice(11,19) || 'Sin hora'}}<small>Fecha y hora inferidas del nombre</small></span></div>
-              <div class="view-options">
-                <span class="view-checks">
+              <div class="viewer-stage">
+                @for (capture of [e]; track capture.id) {
+                  <image-panel [entry]="capture" [apiBase]="apiBase" [detections]="boxes()" [showDetections]="showDetections()" [rotation]="rotation()" [zone]="showFiltered() ? zone() : null" [vehicles]="showVehicles() ? vehicles() : []" (imageReady)="onImageReady(capture.id,$event)"/>
+                }
+                <div class="playback" aria-label="Controles de reproducción">
+                  <button class="primary play" (click)="togglePlayback()" [disabled]="filtered().length<2 || imageFailed()" [attr.aria-label]="playing() ? 'Pausar secuencia' : 'Reproducir secuencia'">{{playing() ? 'Ⅱ Pausar' : '▶ Reproducir'}}</button>
+                  <button (click)="step(-1)" [disabled]="index()===0" aria-label="Captura anterior">←</button>
+                  <button (click)="step(1)" [disabled]="index()>=filtered().length-1" aria-label="Captura siguiente">→</button>
+                  <label class="timeline-label"><span class="sr-only">Línea de tiempo</span><input type="range" aria-label="Recorrer capturas" min="0" [max]="filtered().length-1" [value]="index()" (input)="seek(+value($event))" [disabled]="filtered().length<2"></label>
+                  <span class="counter">{{index()+1}} / {{filtered().length}}</span>
+                </div>
+                <p class="playback-status" aria-live="polite">{{playbackStatus()}}</p>
+              </div>
+              <div class="viewer-side">
+                <div class="viewer-heading"><span class="crumb">Captura {{index()+1}} de {{filtered().length}}</span><h2>{{formatDate(e.captured_date)}}</h2><span class="capture-time">{{e.captured_at?.slice(11,19) || 'Sin hora'}}<small>Fecha y hora inferidas del nombre</small></span></div>
+                <div class="detect-summary" [class.has]="boxes().length">
+                  @if (!processed()) {<strong>Sin detección</strong><span>Esta captura aún no tiene detección procesada.</span>}
+                  @else if (!boxes().length) {<strong>Nada detectado</strong><span>El modelo no detectó {{targetLabel()}} con el umbral configurado.</span>}
+                  @else {<strong>{{boxes().length}} {{boxes().length===1 ? 'detección' : 'detecciones'}} en esta captura</strong><span>{{classCounts()}}</span>}
+                </div>
+                <p class="detection-status" role="status">
+                  @if (hidden().length) {
+                    <span class="filter-note">{{hidden().length===1 ? 'Una detección filtrada' : hidden().length + ' detecciones filtradas'}} ({{hiddenSummary()}}).@if (!showFiltered()) { Activa «Ver también lo filtrado» para verlas.}</span>
+                    @if (showFiltered()) {<ul class="filter-reasons">@for (d of hidden(); track d.id) {<li><strong>{{pluralClass(d.class, 1)}} {{(d.score*100).toFixed(0)}}%:</strong> {{d.filter?.reason}}</li>}</ul>}
+                  }
+                  @if (processed()) {<span>La puntuación expresa confianza del modelo; puede haber errores u omisiones.</span>}
+                </p>
+                <div class="view-checks">
                   <label class="check"><input type="checkbox" [checked]="showDetections()" (change)="showDetections.set(checked($event))"> Mostrar detecciones</label>
                   @if (filtersOn()) {<label class="check"><input type="checkbox" [checked]="showFiltered()" (change)="showFiltered.set(checked($event))"> Ver también lo filtrado</label>}
                   @if (vehicleLayer()) {<label class="check"><input type="checkbox" [checked]="showVehicles()" (change)="showVehicles.set(checked($event))"> Vehículos de paso</label>}
-                </span>
-                <span class="view-buttons">
+                </div>
+                <div class="view-buttons">
                   @if (entries().length>1) {<button class="subtle" (click)="compareFrom(e.id)">Comparar con otra fecha</button>}
                   <button class="subtle" [attr.aria-pressed]="rotation()===180" (click)="rotation.set(rotation()===180 ? 0 : 180)">Girar vista 180°</button>
-                </span>
+                </div>
+                <label class="speed">Ritmo de reproducción<select aria-label="Ritmo" (change)="changeInterval(+value($event))"><option value="800" [selected]="interval()===800">Rápido · 0,8 s</option><option value="1500" [selected]="interval()===1500">Normal · 1,5 s</option><option value="3000" [selected]="interval()===3000">Pausado · 3 s</option></select></label>
               </div>
+            </section>
+            @if (isMachinery && dragas().length) {
               @for (capture of [e]; track capture.id) {
-                <image-panel [entry]="capture" [apiBase]="apiBase" [detections]="boxes()" [showDetections]="showDetections()" [rotation]="rotation()" [zone]="showFiltered() ? zone() : null" [vehicles]="showVehicles() ? vehicles() : []" (imageReady)="onImageReady(capture.id,$event)"/>
-              }
-              <p class="detection-status" role="status">
-                @if (!processed()) {Esta captura aún no tiene detección procesada.}
-                @else if (!boxes().length) {El modelo no detectó {{targetLabel()}} con el umbral configurado.}
-                @else {{{boxes().length}} {{boxes().length===1 ? 'detección' : 'detecciones'}} en esta captura{{classCounts() ? ' · ' + classCounts() : ''}}.}
-                @if (hidden().length) {
-                  <span class="filter-note">{{hidden().length===1 ? 'Una detección filtrada' : hidden().length + ' detecciones filtradas'}} ({{hiddenSummary()}}).@if (!showFiltered()) { Activa «Ver también lo filtrado» para verlas.}</span>
-                  @if (showFiltered()) {<ul class="filter-reasons">@for (d of hidden(); track d.id) {<li><strong>{{pluralClass(d.class, 1)}} {{(d.score*100).toFixed(0)}}%:</strong> {{d.filter?.reason}}</li>}</ul>}
-                }
-                @if (processed()) {<span>La puntuación expresa confianza del modelo; puede haber errores u omisiones.</span>}
-              </p>
-              @if (isMachinery && dragas().length) {
-                @for (capture of [e]; track capture.id) {
+                <section class="panel">
                   <draga-search [apiBase]="apiBase" [imageId]="capture.id" [dragas]="dragas()"
                     (searching)="pause()" (openPhoto)="openCapture($event)"/>
-                }
+                </section>
               }
-              <div class="playback" aria-label="Controles de reproducción">
-                <button class="primary play" (click)="togglePlayback()" [disabled]="filtered().length<2 || imageFailed()" [attr.aria-label]="playing() ? 'Pausar secuencia' : 'Reproducir secuencia'">{{playing() ? 'Ⅱ Pausar' : '▶ Reproducir'}}</button>
-                <button (click)="step(-1)" [disabled]="index()===0" aria-label="Captura anterior">←</button>
-                <button (click)="step(1)" [disabled]="index()>=filtered().length-1" aria-label="Captura siguiente">→</button>
-                <label class="speed">Ritmo<select aria-label="Ritmo" [value]="interval()" (change)="changeInterval(+value($event))"><option value="800">Rápido · 0,8 s</option><option value="1500">Normal · 1,5 s</option><option value="3000">Pausado · 3 s</option></select></label>
-              </div>
-              <label class="timeline-label">Línea de tiempo<span>{{index()+1}} / {{filtered().length}}</span><input type="range" aria-label="Recorrer capturas" min="0" [max]="filtered().length-1" [value]="index()" (input)="seek(+value($event))" [disabled]="filtered().length<2"></label>
-              <div class="timeline-ends"><span>{{formatDate(filtered()[0].captured_date)}}</span><span>{{formatDate(filtered()[filtered().length-1].captured_date)}}</span></div>
-              <p class="playback-status" aria-live="polite">{{playbackStatus()}}</p>
-            </section>
+            }
             <section class="filmstrip" aria-label="Capturas de la secuencia">@for (item of filtered(); track item.id; let i=$index) {
               <button [class.selected]="i===index()" [attr.aria-pressed]="i===index()" (click)="seek(i)" [attr.aria-label]="'Ver captura '+(i+1)+': '+item.path"><img loading="lazy" [class.rotated]="rotation()===180" [src]="apiBase+'/images/'+item.id+'/preview'" alt=""><span>{{formatDate(item.captured_date)}}</span><small>{{item.captured_at?.slice(11,19) || 'Sin hora'}}</small></button>
             }</section>
           }
-          @if (entries().length>1) {<compare-view #compare [apiBase]="apiBase" [entries]="entries()" [images]="s.detection?.images ?? null" [views]="s.detection?.filters?.views ?? []" [defaultRotation]="rotation()" (openPhoto)="showPhoto($event)"/>}
-          @if (s.detection) {<activity-timeline [apiBase]="apiBase" (openDay)="showDay($event)" (openPhoto)="showPhoto($event)"/>}
-          @if (s.detection) {<heatmap-view [apiBase]="apiBase" (openPhoto)="showPhoto($event)"/>}
-          @if (entries().length>1) {<timelapse-export [apiBase]="apiBase"/>}
+          }
+          @if (active()==='comparar') {
+            @if (entries().length>1) {<compare-view #compare [apiBase]="apiBase" [entries]="entries()" [images]="s.detection?.images ?? null" [views]="s.detection?.filters?.views ?? []" [defaultRotation]="rotation()" (openPhoto)="showPhoto($event)"/>}
+            @else {<section class="empty"><h2>Hace falta más de una foto para comparar.</h2></section>}
+          }
+          @if (active()==='analisis' || active()==='exportar') {
+            @if (s.detection) {
+              @if (active()==='analisis') {
+                <activity-timeline [apiBase]="apiBase" (openDay)="showDay($event)" (openPhoto)="showPhoto($event)"/>
+                <heatmap-view [apiBase]="apiBase" (openPhoto)="showPhoto($event)"/>
+              } @else {
+                @if (entries().length>1) {<timelapse-export [apiBase]="apiBase"/>}
+                <section class="panel export-report"><div><h2>Informe semanal</h2><p>Una página por semana con horas de draga, vagonetas, fotos recibidas y alertas de cámara. Se abre lista para imprimir o guardar en PDF.</p></div><a class="button-link primary" [href]="apiBase + '/weekly-report.html'" target="_blank" rel="noopener">Abrir informe semanal</a></section>
+              }
+            } @else {
+              <section class="empty"><h2>Estas fotos todavía no tienen detección.</h2><p>Analízalas para ver la línea de tiempo, el mapa de calor, el video y el informe.</p><p><a class="button-link primary" href="/#obras" (click)="openObras($event)">Analizar una carpeta</a></p></section>
+            }
+          }
           @if (s.detection?.filters?.error) {<p class="notice" role="alert">El filtro de detecciones no se aplicó: {{s.detection?.filters?.error}}</p>}
           @if (s.sample_error) {<p class="notice">Las detecciones necesitan actualizarse porque cambió la selección de fotografías.</p>}
           <footer>
@@ -116,7 +156,8 @@ interface TimelineState {
         } @else {<section class="empty"><h2>Aún no hay fotografías disponibles.</h2><p>La secuencia aparecerá cuando se configure e incorpore una colección real.</p>@if (s.obras_available && !obraSlug) {<p><a class="button-link primary" href="/#obras" (click)="openObras($event)">Analizar una carpeta de fotos</a></p>} @else if (obraSlug) {<p>Esta obra todavía no tiene fotos analizadas. <a [href]="'/#obras/' + obraSlug">Ver el avance</a></p>}<button (click)="reload()">Actualizar</button></section>}
       }
       }
-    </main>
+      </main>
+    </div>
   `,
 })
 export class App implements OnDestroy {
@@ -131,6 +172,14 @@ export class App implements OnDestroy {
   showFiltered = signal(false);
   showVehicles = signal(false);
   review = signal(window.location.hash === '#revision');
+  /** Sección visible dentro de una colección; vive en el hash para poder enlazarla. */
+  active = signal<Section>(sectionFromHash(window.location.hash));
+  menuOpen = signal(false);
+  /** Ruta de la colección: con <base href="/">, un «#seccion» suelto llevaría a la raíz. */
+  readonly here = window.location.pathname;
+  collectionName = computed(() => this.isMachinery ? 'Maquinaria' : this.obraSlug ? (this.state()?.obra_name || 'Obra') : 'Obra principal');
+  sectionTitle = computed(() => ({fotos: 'Fotos', analisis: 'Análisis', comparar: 'Comparar fechas', exportar: 'Video e informe'})[this.active()]);
+  private pendingCompare: string | null = null;
   imageLoaded = signal(false); imageFailed = signal(false);
   private timer: ReturnType<typeof setTimeout> | undefined;
   private orientationInitialized = false;
@@ -176,10 +225,33 @@ export class App implements OnDestroy {
   }
   playbackStatus = computed(() => this.imageFailed() ? 'Reproducción detenida: no se pudo cargar esta fotografía.' : !this.imageLoaded() ? 'Cargando captura…' : this.playing() ? 'Reproduciendo. Cada captura se carga antes de avanzar.' : this.index()===this.filtered().length-1 && this.filtered().length>1 ? 'Fin de la secuencia. Puedes volver a reproducirla.' : 'Secuencia en pausa.');
   @ViewChild('compare') compare?: CompareViewPanel;
-  constructor() { if (!this.obrasPage()) void this.reload(); else this.loading.set(false); }
+  constructor() {
+    if (!this.obrasPage()) void this.reload(); else this.loading.set(false);
+    // El panel de comparar existe solo en su sección: se abre con la foto pedida cuando aparece.
+    effect(() => {
+      if (this.active() !== 'comparar' || !this.pendingCompare || !this.state()) return;
+      const id = this.pendingCompare;
+      const tryOpen = (left: number) => {
+        if (this.compare) {this.compare.openWith(id); this.pendingCompare = null;}
+        else if (left > 0) setTimeout(() => tryOpen(left - 1), 30);
+      };
+      setTimeout(() => tryOpen(20));
+    });
+  }
   compareFrom(id: string) {
     this.pause();
-    if (this.compare?.openWith(id)) document.getElementById('comparar')?.scrollIntoView({behavior: 'smooth', block: 'start'});
+    this.pendingCompare = id;
+    this.go('comparar');
+  }
+  nav(event: MouseEvent, section: Section) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
+    event.preventDefault(); this.pause(); this.go(section);
+  }
+  /** Cambia de sección sin recargar; el hash queda para compartir el enlace. */
+  go(section: Section) {
+    if (this.active() !== section) history.pushState(null, '', this.here + '#' + section);
+    this.active.set(section); this.review.set(false); this.menuOpen.set(false);
+    window.scrollTo({top: 0});
   }
   value(event: Event) { return (event.target as HTMLInputElement).value; }
   checked(event: Event) { return (event.target as HTMLInputElement).checked; }
@@ -208,16 +280,15 @@ export class App implements OnDestroy {
     this.day.set('');
     this.index.set(index);
   }
-  showDay(day: string) {this.changeDay(day); this.scrollToViewer();}
+  showDay(day: string) {this.changeDay(day); this.go('fotos');}
   showPhoto(id: string) {
     const entry = this.entries().find(e => e.id === id);
     if (!entry) return;
     this.changeDay(entry.captured_date || 'undated');
     const index = this.filtered().findIndex(e => e.id === id);
     if (index > 0) {this.resetImage(); this.index.set(index);}
-    this.scrollToViewer();
+    this.go('fotos');
   }
-  private scrollToViewer() {document.querySelector('.viewer')?.scrollIntoView({behavior: 'smooth', block: 'start'});}
   private moveTo(index: number) {
     const next = Math.max(0, Math.min(this.filtered().length-1,index));
     if (next===this.index()) return;
@@ -249,6 +320,7 @@ export class App implements OnDestroy {
   }
   @HostListener('window:hashchange') onHashChange() {
     this.pause(); this.review.set(window.location.hash === '#revision');
+    this.active.set(sectionFromHash(window.location.hash)); this.menuOpen.set(false);
     const obras = !this.isMachinery && !this.obraSlug && window.location.hash.startsWith('#obras');
     if (obras !== this.obrasPage()) {this.obrasPage.set(obras); if (!obras) void this.reload();}
   }
@@ -259,6 +331,14 @@ export class App implements OnDestroy {
   }
   @HostListener('document:visibilitychange') onVisibilityChange() {if (document.hidden) this.pause();}
   ngOnDestroy() {this.pause();}
+}
+
+type Section = 'fotos' | 'analisis' | 'comparar' | 'exportar';
+function sectionFromHash(hash: string): Section {
+  if (hash.startsWith('#analisis')) return 'analisis';
+  if (hash.startsWith('#comparar')) return 'comparar';
+  if (hash.startsWith('#exportar')) return 'exportar';
+  return 'fotos';
 }
 
 bootstrapApplication(App).catch(console.error);

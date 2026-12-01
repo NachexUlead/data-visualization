@@ -67,12 +67,14 @@ const shots = process.env.OBRA_SCREENSHOTS;
   // Abrir el visor de la obra: mismas pantallas que la colección principal.
   await page.getByRole('link', {name: 'Abrir la obra →'}).click();
   await page.waitForURL(/\/obras\/puente-rio-frio\/$/);
-  await page.locator('.collection-bar strong', {hasText: 'Puente Río Frío'}).waitFor();
+  await page.locator('.page-head h1', {hasText: 'Puente Río Frío'}).waitFor();
   await page.getByText(/90 capturas/).waitFor();
   await page.getByText(/detección en esta captura/).waitFor();
+  if (shots) await page.screenshot({path: `${shots}/obras-5-fotos.png`});
+  await page.getByRole('link', {name: 'Análisis', exact: true}).click();
   await page.getByRole('heading', {name: 'Mapa de calor de maquinaria'}).waitFor({timeout: 20000});
   if (shots) await page.screenshot({path: `${shots}/obras-5-visor.png`});
-  await page.getByRole('link', {name: 'Obras'}).click();
+  await page.getByRole('link', {name: 'Todas las obras'}).click();
   await page.getByRole('heading', {name: 'Tus obras'}).waitFor();
   await page.getByText(/90 fotos · 90 analizadas/).waitFor();
 

@@ -10,7 +10,7 @@ const base = process.env.OBRA_BASE_URL || 'http://127.0.0.1:8000/maquinaria/';
   const page = await browser.newPage({viewport: {width: 1280, height: 900}});
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(base, {waitUntil: 'domcontentloaded'});
+  await page.goto(new URL('#analisis', base).href, {waitUntil: 'domcontentloaded'});
   const api = new URL('api/activity', base).href;
   const data = await (await page.request.get(api)).json();
   assert.ok(data.classes.length, 'La colección necesita detecciones de draga o vagoneta.');

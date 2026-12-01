@@ -11,7 +11,7 @@ const shot = process.env.OBRA_SCREENSHOT;
   const page = await browser.newPage({viewport: {width: 1280, height: 1000}, deviceScaleFactor: shot ? 2 : 1});
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(base, {waitUntil: 'domcontentloaded'});
+  await page.goto(new URL('#analisis', base).href, {waitUntil: 'domcontentloaded'});
   const panel = page.locator('section.heatmap');
   await panel.getByRole('heading', {name: 'Mapa de calor de maquinaria'}).waitFor();
   const img = panel.locator('.heatmap-figure img');

@@ -11,7 +11,7 @@ const shot = process.env.OBRA_SCREENSHOT;
   const page = await browser.newPage({viewport: {width: 1280, height: 1000}, deviceScaleFactor: shot ? 2 : 1});
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(base, {waitUntil: 'domcontentloaded'});
+  await page.goto(new URL('#exportar', base).href, {waitUntil: 'domcontentloaded'});
   const panel = page.locator('section.timelapse');
   await panel.getByRole('heading', {name: 'Video timelapse'}).waitFor();
   const frames = panel.locator('.activity-card').first();

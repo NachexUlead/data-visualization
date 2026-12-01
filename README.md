@@ -84,6 +84,8 @@ docker build --target test -t obra-en-el-tiempo:test .
 
 67 pruebas Python aprobadas, incluidas las de configuración por entorno y rechazo de enlaces inválidos. El visor también se verifica en Chromium a 1440×1000 y 390×844 con fotografías reales. Un servidor sintético aislado comprueba cajas giradas, carga lenta, errores/reintento y diferencia entre cero detecciones y fotografía no procesada. Esas pruebas de interfaz no miden la precisión del modelo.
 
+El visor se organiza en secciones (Fotos, Análisis, Comparar, Video e informe y Revisión); ver [docs/visor-secciones.md](docs/visor-secciones.md).
+
 Los comandos de las pruebas de navegador están en [docs/visor-temporal.md](docs/visor-temporal.md). La evidencia anterior sobre la muestra está en [docs/hallazgos.md](docs/hallazgos.md); la implementación multicámara queda documentada como antecedente técnico en [docs/multicamara.md](docs/multicamara.md).
 
 ```bash
