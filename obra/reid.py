@@ -206,7 +206,7 @@ def similar_photos(c, image_id, detection_id, order="mixto"):
         warning = None
         if status != "similar" and color and color["verdict"] == "different":
             warning = "Los colores no coinciden con esta draga: revisa la evidencia del grupo."
-        matches.append({"image_id": entry["id"], "path": entry["path"], "captured_date": entry.get("captured_date"),
+        matches.append({"image_id": entry["id"], "detection_id": box["id"], "path": entry["path"], "captured_date": entry.get("captured_date"),
                         "similarity": None if cosine is None else round(cosine, 4), "score": round(score, 4),
                         "color": None if color is None else {"score": color["score"], "verdict": color["verdict"],
                                                              "palette": color_summary(signature)},

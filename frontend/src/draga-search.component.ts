@@ -8,6 +8,7 @@ interface ColorMatch { score: number; verdict: 'same' | 'close' | 'different'; p
 
 interface SimilarPhoto {
   image_id: string;
+  detection_id?: string;
   path: string;
   similarity: number | null;
   score: number;
@@ -67,7 +68,7 @@ type Order = 'mixto' | 'color' | 'forma';
             @for (photo of photos; track photo.image_id) {
               <li>
                 <button type="button" (click)="openPhoto.emit(photo.image_id)">
-                  <img [src]="apiBase+'/images/'+photo.image_id+'/preview'" alt="" loading="lazy">
+                  <img [src]="thumb(photo)" alt="" loading="lazy">
                   <strong>{{photo.path.split('/').pop()}}</strong>
                   <span>{{labels[photo.status]}}</span>
                   @if (photo.unit_id) {<span>Unidad {{photo.unit_id}}</span>}
@@ -113,6 +114,13 @@ export class DragaSearch implements OnDestroy {
 
   toggleMarking(detectionId: string) {
     this.marking.set(this.marking() === detectionId ? null : detectionId);
+  }
+
+  /** Recorte de la draga ya orientado (cámaras invertidas incluidas); sin detección, la foto entera. */
+  thumb(photo: SimilarPhoto) {
+    return photo.detection_id === undefined
+      ? this.apiBase + '/images/' + photo.image_id + '/preview'
+      : this.apiBase + '/images/' + encodeURIComponent(photo.image_id) + '/dragas/' + encodeURIComponent(photo.detection_id) + '/recorte';
   }
 
   describe(palette: PaletteColor[]) {

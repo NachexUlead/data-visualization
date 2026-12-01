@@ -34,3 +34,23 @@ Límites: el detalle tiene que verse desde un ángulo parecido y con suficientes
 ## Por qué no se compara el detalle automáticamente
 
 Se probó comparar trozo a trozo las dos dragas con DINOv2 (emparejamiento mutuo y consistencia espacial). En proeri parecía muy bueno (top-1 0,95), pero el control con **solo el fondo** alrededor de la caja daba casi lo mismo (0,88): reconocía «mismo lugar, misma hora», no la máquina. Sin pares de dos unidades iguales con identidad conocida no se puede demostrar que distinga unidades, así que no se activó.
+
+## Prueba con días completos de proeri
+
+Cuatro días completos de la cámara de proeri (18-nov-2025, 15-dic-2025, 16-mar-2026 y
+27-mar-2026; 518 fotos, una cada ~5 min) con el detector SiteSense:
+
+| Día | Fotos | Dragas detectadas | En una estancia |
+|---|---|---|---|
+| 2025-11-18 | 120 | 38 | 29 |
+| 2025-12-15 | 112 | 88 | 74 |
+| 2026-03-16 | 146 | 53 | 46 |
+| 2026-03-27 | 140 | 94 | 70 |
+
+Resultado: 41 estancias y 219 de 273 detecciones (80 %) seguidas foto a foto. Revisadas a ojo,
+ninguna estancia mezcla dos máquinas. Las detecciones falsas de noche quedan sueltas. Cuando la
+cámara cambia de zoom o de vista durante el día, la estancia se corta en dos (se prefiere cortar
+a unir mal); unir esos tramos queda para la detección de cámara movida.
+
+En el buscador, las fotos se muestran con el recorte de la draga ya orientado, también en
+cámaras montadas al revés.
