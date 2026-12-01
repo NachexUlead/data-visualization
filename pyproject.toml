@@ -7,7 +7,7 @@ name = "obra-en-el-tiempo"
 version = "0.1.0"
 description = "Exploración local y trazable de fotografías de obra pública"
 requires-python = ">=3.11"
-dependencies = ["fastapi>=0.115,<1", "uvicorn>=0.34,<1", "Pillow>=11,<13", "av>=14,<20"]
+dependencies = ["fastapi>=0.115,<1", "uvicorn>=0.34,<1", "Pillow>=11,<13", "av>=14,<20", "numpy>=1.26,<3"]
 
 [project.optional-dependencies]
 detection = ["ultralytics>=8.3,<9"]

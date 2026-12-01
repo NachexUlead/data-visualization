@@ -1,20 +1,36 @@
 import { Component, EventEmitter, Input, OnDestroy, Output, signal } from '@angular/core';
 import { Detection } from './image-panel.component';
 
+interface PaletteColor { name: string; hex: string; share: number; }
+
+interface ColorMatch { score: number; verdict: 'same' | 'close' | 'different'; palette: PaletteColor[] | null; }
+
 interface SimilarPhoto {
   image_id: string;
   path: string;
-  similarity: number;
+  similarity: number | null;
+  score: number;
+  color: ColorMatch | null;
   status: 'similar' | 'probable' | 'confirmed';
   evidence: string | null;
   unit_id: string | null;
+  warning: string | null;
 }
+
+type Order = 'mixto' | 'color' | 'forma';
 
 @Component({
   selector: 'draga-search',
   standalone: true,
   template: `
     <section class="draga-search" aria-label="Búsqueda de dragas">
+      <div class="search-order" role="group" aria-label="Ordenar las fotos similares">
+        <span>Ordenar por</span>
+        @for (option of orders; track option.id) {
+          <button type="button" [attr.aria-pressed]="order() === option.id" (click)="setOrder(option.id)"
+                  [disabled]="loading()">{{option.label}}</button>
+        }
+      </div>
       <div class="search-actions">
         @for (draga of dragas; track draga.id; let i = $index) {
           <button type="button" (click)="search(draga.id)" [disabled]="loading()">
@@ -26,9 +42,18 @@ interface SimilarPhoto {
       @if (error()) {<p role="alert">{{error()}}</p>}
       @if (results(); as photos) {
         <h3>Fotos similares</h3>
+        @if (queryPalette(); as palette) {
+          <div class="color-profile">
+            <span>Colores de esta draga</span>
+            <span class="palette-strip" aria-hidden="true">
+              @for (c of palette; track c.name) {<i [style.background]="c.hex" [style.flex-grow]="c.share"></i>}
+            </span>
+            <small>{{describe(palette)}}</small>
+          </div>
+        }
         @if (!photos.length) {<p>No hay otras fotos de dragas en el índice.</p>}
         @else {
-          <p>La similitud visual sirve para proponer fotos candidatas. La identidad confirmada requiere evidencia de la unidad.</p>
+          <p>El color y la forma proponen fotos candidatas. Colores que coinciden hacen probable que sea la misma draga, pero dos máquinas iguales pintadas igual también coinciden: la identidad confirmada requiere evidencia de la unidad.</p>
           <ul class="similar-photos">
             @for (photo of photos; track photo.image_id) {
               <li>
@@ -38,7 +63,16 @@ interface SimilarPhoto {
                   <span>{{labels[photo.status]}}</span>
                   @if (photo.unit_id) {<span>Unidad {{photo.unit_id}}</span>}
                   @if (photo.evidence) {<span>{{photo.evidence}}</span>}
-                  <small>Similitud visual {{photo.similarity.toFixed(2)}}</small>
+                  @if (photo.color; as color) {
+                    <span class="color-verdict" [attr.data-verdict]="color.verdict">{{verdicts[color.verdict]}} · {{color.score.toFixed(2)}}</span>
+                    @if (color.palette; as palette) {
+                      <span class="palette-strip" [attr.title]="describe(palette)" aria-hidden="true">
+                        @for (c of palette; track c.name) {<i [style.background]="c.hex" [style.flex-grow]="c.share"></i>}
+                      </span>
+                    }
+                  }
+                  @if (photo.warning) {<span class="color-warning" role="note">{{photo.warning}}</span>}
+                  @if (photo.similarity !== null) {<small>Forma (DINOv2) {{photo.similarity.toFixed(2)}}</small>}
                 </button>
               </li>
             }
@@ -57,10 +91,27 @@ export class DragaSearch implements OnDestroy {
   readonly loading = signal(false);
   readonly error = signal('');
   readonly results = signal<SimilarPhoto[] | null>(null);
+  readonly queryPalette = signal<PaletteColor[] | null>(null);
+  readonly order = signal<Order>('mixto');
   readonly labels = {similar: 'Parecido visual', probable: 'Misma unidad probable', confirmed: 'Misma unidad confirmada'};
+  readonly verdicts = {same: 'Colores coinciden', close: 'Colores parecidos', different: 'Colores distintos'};
+  readonly orders: {id: Order, label: string}[] = [
+    {id: 'mixto', label: 'Color y forma'}, {id: 'color', label: 'Solo color'}, {id: 'forma', label: 'Solo forma'}];
   private request?: AbortController;
+  private lastDetection = '';
+
+  describe(palette: PaletteColor[]) {
+    return palette.map(c => `${c.name} ${Math.round(c.share * 100)} %`).join(', ');
+  }
+
+  setOrder(order: Order) {
+    this.order.set(order);
+    if (this.lastDetection) this.search(this.lastDetection);
+  }
 
   async search(detectionId: string) {
+    this.lastDetection = detectionId;
+    this.queryPalette.set(null);
     this.searching.emit();
     this.results.set(null);
     this.error.set('');
@@ -69,10 +120,11 @@ export class DragaSearch implements OnDestroy {
     this.request = request;
     try {
       const url = this.apiBase + '/images/' + encodeURIComponent(this.imageId) + '/dragas/' +
-        encodeURIComponent(detectionId) + '/similar';
+        encodeURIComponent(detectionId) + '/similar?orden=' + this.order();
       const response = await fetch(url, {signal: request.signal, cache: 'no-store'});
       const result = await response.json();
       if (!response.ok) throw new Error(result.detail || 'No se pudo efectuar la búsqueda.');
+      this.queryPalette.set(result.query_palette ?? null);
       this.results.set(result.matches);
     } catch (error) {
       if (!request.signal.aborted) {

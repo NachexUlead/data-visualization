@@ -207,10 +207,10 @@ def create_app(config_path=None, *, pilot_config=None, obras=None):
         return FileResponse(source_file(c, e), headers=NO_STORE)
 
     @app.get("/api/images/{image_id}/dragas/{detection_id}/similar")
-    def search_draga(image_id: str, detection_id: str):
+    def search_draga(image_id: str, detection_id: str, orden: str = "mixto"):
         from .reid import similar_photos
 
-        result = similar_photos(config(), image_id, detection_id)
+        result = similar_photos(config(), image_id, detection_id, orden)
         if result is None:
             raise HTTPException(404, "La draga seleccionada ya no está en esta colección.")
         return JSONResponse(result, headers=NO_STORE)

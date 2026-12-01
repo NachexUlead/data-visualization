@@ -58,10 +58,13 @@ def main():
     review_manifest.add_argument("--frozen-test", type=Path, action="append")
     index = sub.add_parser("reid-index", help="Indexar recortes de dragas para búsqueda visual")
     index.add_argument("--model", type=Path, required=True)
+    sub.add_parser("reid-colors", help="Calcular la firma de color de cada draga (no necesita modelo)")
     reid_eval = sub.add_parser("reid-evaluate", help="Medir top-k, mAP y confusiones del buscador de dragas con una referencia de identidad")
     reid_mode = reid_eval.add_mutually_exclusive_group(required=True)
     reid_mode.add_argument("--reference", type=Path, help="Referencia de identidad con unit_id y evidence")
     reid_mode.add_argument("--template", type=Path, help="Crear una plantilla con las dragas de la corrida activa")
+    reid_eval.add_argument("--ranking", choices=["forma", "color", "mixto"], default="forma",
+                           help="Qué ordena los candidatos: forma (DINOv2, por defecto), color o mixto")
     daily = sub.add_parser("daily-report", help="Resumen diario por obra: horas con draga, vagonetas, fotos y cámara caída")
     daily.add_argument("--obra-config", type=Path, action="append", help="Configuración de cada obra; se repite. Por defecto, --config")
     daily.add_argument("--date", help="Un solo día, AAAA-MM-DD")
@@ -221,14 +224,17 @@ def main():
         elif args.command == "reid-index":
             from .reid import build_index
             result = build_index(c, args.model)
+        elif args.command == "reid-colors":
+            from .reid import build_color_index
+            result = build_color_index(c)
         elif args.command == "reid-evaluate":
             from .reid_eval import evaluate, reference_template
             if args.template:
                 print(json.dumps(reference_template(c, args.template), ensure_ascii=False, indent=2))
                 return
-            value = evaluate(c, read_json(args.reference, {}))
-            result = {"metrics": value["metrics"], "cross_day": value["cross_day"], "gallery": value["gallery"],
-                      "confusion": value["confusion"], "report": str(c["out"] / "reid-evaluation.json")}
+            value = evaluate(c, read_json(args.reference, {}), args.ranking)
+            result = {"ranking": value["ranking"], "metrics": value["metrics"], "cross_day": value["cross_day"], "gallery": value["gallery"],
+                      "confusion": value["confusion"], "report": str(c["out"] / ("reid-evaluation.json" if args.ranking == "forma" else f"reid-evaluation-{args.ranking}.json"))}
         elif args.command == "passing-vehicles":
             from .passing_vehicles import detect as detect_passing
             result = detect_passing(c, args.model, args.confidence, args.rotation, args.imgsz, args.classes, args.scope,

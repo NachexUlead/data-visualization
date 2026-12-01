@@ -1,6 +1,7 @@
 """Evaluación de la búsqueda visual de dragas contra una referencia de identidad independiente.
 
-Solo usa la similitud coseno del índice DINOv2. No lee reid-review.json ni el orden de
+Ordena con una sola señal elegida: forma (coseno del índice DINOv2, por defecto), color
+(firma de color) o mixto (la misma mezcla que el visor). No lee reid-review.json ni el orden de
 ``similar_photos``, porque esas sugerencias ya priorizan grupos revisados y la medición
 sería circular. Las métricas de detección se calculan en otro módulo y no se mezclan aquí.
 """
@@ -8,7 +9,9 @@ sería circular. Las métricas de detección se calculan en otro módulo y no se
 import math
 from collections import Counter, defaultdict
 
-from .reid import METHOD, gallery
+from .color_signature import METHOD as COLOR_METHOD
+from .color_signature import similarity as color_similarity
+from .reid import COLOR_INDEX, COLOR_WEIGHT, METHOD, _shape_score, build_color_index, gallery
 from .storage import now, read_json, write_json
 
 TOP_K = (1, 5)
@@ -81,17 +84,41 @@ def reference_template(c, output):
     return {"template": str(output), "detections": len(observations)}
 
 
-def evaluate(c, reference):
+RANKINGS = {"forma": "cosine-only", "color": "color-only", "mixto": "color+shape"}
+
+
+def evaluate(c, reference, ranking="forma"):
+    if ranking not in RANKINGS:
+        raise ValueError("Orden desconocido: usa forma, color o mixto.")
     run, observations = gallery(c)
+    context = (run["sample_id"], run["signature"])
     by_detection = {(entry["id"], box["id"]): (entry, sha, box) for entry, sha, box in observations}
-    index = read_json(c["out"] / "reid-index.json", {})
-    if (index.get("sample_id"), index.get("signature")) != (run["sample_id"], run["signature"]) or index.get("method") != METHOD:
-        raise ValueError("Actualiza el índice visual de las dragas antes de evaluar.")
     labels = _reference(run, by_detection, reference)
-    vectors = {key: index["vectors"].get(key[0], {}).get(key[1]) for key in labels}
-    missing = sorted(f"{k[0]}/{k[1]}" for k, v in vectors.items() if not v)
+    vectors, colors = {}, {}
+    if ranking in ("forma", "mixto"):
+        index = read_json(c["out"] / "reid-index.json", {})
+        if (index.get("sample_id"), index.get("signature")) != context or index.get("method") != METHOD:
+            raise ValueError("Actualiza el índice visual de las dragas antes de evaluar.")
+        vectors = {key: index["vectors"].get(key[0], {}).get(key[1]) for key in labels}
+    if ranking in ("color", "mixto"):
+        index = read_json(c["out"] / COLOR_INDEX, {})
+        if (index.get("sample_id"), index.get("signature")) != context or index.get("method") != COLOR_METHOD:
+            build_color_index(c)
+            index = read_json(c["out"] / COLOR_INDEX, {})
+        colors = {key: index["colors"].get(key[0], {}).get(key[1]) for key in labels}
+    missing = sorted(f"{k[0]}/{k[1]}" for k in labels
+                     if (ranking != "color" and not vectors.get(k)) or (ranking != "forma" and not colors.get(k)))
     if missing:
         raise ValueError("Faltan recortes indexados para: " + ", ".join(missing))
+
+    def score(a, b):
+        if ranking == "forma":
+            return _cosine(vectors[a], vectors[b])
+        color = color_similarity(colors[a], colors[b])
+        color = color["score"] if color else 0.0
+        if ranking == "color":
+            return color
+        return COLOR_WEIGHT * color + (1 - COLOR_WEIGHT) * _shape_score(_cosine(vectors[a], vectors[b]))
 
     units = Counter(label["unit_id"] for label in labels.values())
     results, confusion = [], defaultdict(Counter)
@@ -104,7 +131,7 @@ def evaluate(c, reference):
             if entry["id"] == q_entry["id"] or sha == q_sha:
                 continue
             same_day = bool(q_entry.get("captured_date")) and entry.get("captured_date") == q_entry.get("captured_date")
-            candidates.append((-_cosine(vectors[query], vectors[key]), entry["path"], key, other["unit_id"], same_day))
+            candidates.append((-score(query, key), entry["path"], key, other["unit_id"], same_day))
         candidates.sort()
         relevance = [unit == label["unit_id"] for _, _, _, unit, _ in candidates]
         rank = next((i for i, hit in enumerate(relevance, start=1) if hit), None)
@@ -123,7 +150,8 @@ def evaluate(c, reference):
 
     cross_day = [r for r in results if r["cross_day_positives"] > 0]
     report = {
-        "method": METHOD, "ranking": "cosine-only", "generated_at": now(),
+        "method": {"forma": METHOD, "color": COLOR_METHOD, "mixto": f"{COLOR_METHOD}+{METHOD}"}[ranking],
+        "ranking": RANKINGS[ranking], "generated_at": now(),
         "sample_id": run["sample_id"], "signature": run["signature"],
         "gallery": {"labeled_detections": len(labels), "units": len(units),
                     "units_with_one_observation": sum(n == 1 for n in units.values()),
@@ -135,5 +163,6 @@ def evaluate(c, reference):
         "queries": results,
         "limits": "Galería cerrada: solo detecciones etiquetadas. Sin unidades distintas del mismo tipo, top-k no mide confusiones. Una similitud alta sugiere, no confirma, identidad.",
     }
-    write_json(c["out"] / "reid-evaluation.json", report)
+    name = "reid-evaluation.json" if ranking == "forma" else f"reid-evaluation-{ranking}.json"
+    write_json(c["out"] / name, report)
     return report
