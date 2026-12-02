@@ -24,9 +24,9 @@ CHROMATIC_MIN = 12.0    # por debajo, el píxel cuenta como gris/negro/blanco
 GRAY_BINS = (32.0, 62.0)  # negro | gris | blanco, en L*
 UPPER_FRACTION = .62    # parte alta de la caja (superestructura); el resto son las orugas
 MAX_SIDE = 160
-WB_STRENGTH = 1.0   # balance de blancos parcial: el suelo café de la obra engaña al mundo gris completo
+WB_STRENGTH = 1.0   # 1,0 = mundo gris completo (ganancias limitadas a 0,6–1,6); <1 lo haría parcial si el suelo café engaña
 FG_FLOOR = .15
-DARK_L = 0.0      # en la sombra profunda el tono es ruido: cuenta como negro
+DARK_L = 0.0      # apagado (0): subirlo haría que la sombra profunda cuente como negro en vez de color
 PALETTE_SIZE = 4
 # Umbrales del veredicto. «Coinciden» se recalibró (2-dic-2026) con 29 500 pares etiquetados a
 # mano de proeri: con 0,75 el 24–31 % de los pares de máquinas DISTINTAS salían «coinciden»; con

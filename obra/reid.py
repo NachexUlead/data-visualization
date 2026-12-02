@@ -90,12 +90,33 @@ def build_color_index(c):
     run, observations = gallery(c)
     if not observations:
         raise ValueError("La corrida activa no contiene dragas.")
-    colors = {}
+    colors, skipped, loaded = {}, set(), (None, None)
     for entry, expected_sha, box in observations:
-        image = _load(c, entry, expected_sha)
-        colors.setdefault(entry["id"], {})[box["id"]] = describe_color(image, box["box"], image_rotation(run, entry["id"]))
+        # Una foto ilegible o cambiada después de la detección no debe dejar a toda la colección sin
+        # firma de color (y rehacer el índice en cada búsqueda): se salta y se cuenta.
+        if entry["id"] in skipped:
+            continue
+        if loaded[0] != entry["id"]:
+            try:
+                loaded = (entry["id"], _load(c, entry, expected_sha))
+            except (OSError, ValueError):
+                skipped.add(entry["id"])
+                continue
+        colors.setdefault(entry["id"], {})[box["id"]] = describe_color(loaded[1], box["box"], image_rotation(run, entry["id"]))
     _write_colors(c, run, colors)
-    return {"images": len(colors), "detections": len(observations), "method": COLOR_METHOD}
+    return {"images": len(colors), "detections": len(observations), "method": COLOR_METHOD, "skipped_images": len(skipped)}
+
+
+def current_colors(c, context):
+    """Firma de color de la corrida activa (se calcula sola si falta); ``(index, True)`` o ``(None, False)``."""
+    colors, ok = _current(c, COLOR_INDEX, COLOR_METHOD, context)
+    if ok:
+        return colors, True
+    try:
+        build_color_index(c)
+    except (ImportError, KeyError, OSError, ValueError):  # sin numpy o sin cajas: se busca solo por forma
+        return None, False
+    return _current(c, COLOR_INDEX, COLOR_METHOD, context)
 
 
 def _shape_score(cosine):
@@ -108,7 +129,9 @@ def _tracks(c, run, signatures):
     from .unit_tracks import compute, load
 
     value = load(c, run)
-    if value is None:
+    # Estancias calculadas sin firma de color (p. ej. desde «Unidades» antes de buscar) no aplicaron el
+    # veto de «colores distintos»: si ahora hay firmas, se rehacen.
+    if value is None or (signatures and not value.get("color_signatures")):
         try:
             value = compute(c, signatures)
         except (KeyError, OSError, ValueError):
@@ -134,14 +157,8 @@ def similar_photos(c, image_id, detection_id, order="mixto"):
     _, query_sha, _ = by_detection[query_key]
     context = (run["sample_id"], run["signature"])
     index, index_ok = _current(c, "reid-index.json", METHOD, context)
-    colors, colors_ok = _current(c, COLOR_INDEX, COLOR_METHOD, context)
-    if not colors_ok:
-        # La firma de color no necesita modelo: se calcula sola la primera vez (segundos por cada 50 fotos).
-        try:
-            build_color_index(c)
-            colors, colors_ok = _current(c, COLOR_INDEX, COLOR_METHOD, context)
-        except (ImportError, KeyError, OSError, ValueError):  # sin numpy o sin cajas: se busca solo por forma
-            colors, colors_ok = None, False
+    # La firma de color no necesita modelo: se calcula sola la primera vez (segundos por cada 50 fotos).
+    colors, colors_ok = current_colors(c, context)
     # Un índice DINOv2 viejo no se usa a medias: si existe y no corresponde a la corrida, hay que rehacerlo.
     if (index and not index_ok) or not (index or colors_ok):
         raise ValueError("Actualiza el índice visual de las dragas antes de buscar.")
@@ -198,8 +215,10 @@ def similar_photos(c, image_id, detection_id, order="mixto"):
             score = cosine
         elif color and cosine is not None:
             score = COLOR_WEIGHT * color["score"] + (1 - COLOR_WEIGHT) * _shape_score(cosine)
+        elif color:
+            score = color["score"]
         else:
-            score = color["score"] if color else _shape_score(cosine)
+            score = None if cosine is None else _shape_score(cosine)
         if score is None:
             continue
         status, evidence, unit_id = known.get(key, ("similar", None, None))

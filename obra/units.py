@@ -10,7 +10,7 @@ Junta en una sola lista lo que ya existe por separado:
 No inventa identidades: una estancia solo lleva identificador si alguna de sus fotos está en
 una unidad confirmada.
 """
-from .reid import COLOR_INDEX, COLOR_METHOD, _current, _tracks, gallery
+from .reid import _tracks, current_colors, gallery
 from .storage import read_json
 
 
@@ -43,7 +43,7 @@ def units(c):
                               "days": dates, "confirmed_at": group.get("confirmed_at"), "members": members})
     confirmed.sort(key=lambda u: u["unit_id"])
 
-    colors, colors_ok = _current(c, COLOR_INDEX, COLOR_METHOD, context)
+    colors, colors_ok = current_colors(c, context)
     tracks = []
     for track in _tracks(c, run, colors["colors"] if colors_ok else {}):
         keys = [(m["image_id"], m["detection_id"]) for m in track["members"]

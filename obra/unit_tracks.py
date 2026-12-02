@@ -187,7 +187,10 @@ def compute(c, color_signatures=None):
                 p_moment, p_id, previous = timeline[index - back]
                 if (moment - p_moment).total_seconds() > limit:
                     break
-                previous = {k: v for k, v in previous.items() if k not in linked}
+                # Saltando fotos, una caja de antes cuya estancia ya siguió en una foto posterior no puede
+                # volver a continuar: si no, otra draga que llega a ese sitio se uniría a la estancia.
+                later = {find(k) for _, _, boxes in timeline[index - back + 1:index] for k in boxes}
+                previous = {k: v for k, v in previous.items() if find(k) not in later}
                 waiting = {k: v for k, v in current.items() if k not in {ck for _, ck in linked}}
                 if not previous or not waiting:
                     if previous and not waiting:
@@ -228,6 +231,7 @@ def compute(c, color_signatures=None):
         track["evidence"] = (f"Seguida en {track['photos']} fotos seguidas de la cámara {track['camera']} "
                              f"entre {(track['start'] or '')[11:16]} y {(track['end'] or '')[11:16]} del {(track['start'] or '')[:10]}.")
     value = {"method": METHOD, "sample_id": run["sample_id"], "signature": run["signature"], "generated_at": now(),
+             "color_signatures": bool(colors),
              "parameters": o, "auto_gap_minutes": {k: round(min(v, MAX_AUTO_GAP_MINUTES), 1) for k, v in sorted(gaps.items())},
              "summary": {"tracks": len(tracks), "tracked_detections": sum(len(t["members"]) for t in tracks),
                          "links": len(link_log), "ambiguous_steps": ambiguous_count,

@@ -180,7 +180,17 @@ def confirm(c, image_id, detection_id, members, unit_id, evidence):
     review = read_json(review_path, {})
     context = (run["sample_id"], run["signature"])
     if (review.get("sample_id"), review.get("signature")) != context:
+        if review.get("groups"):
+            # Revisiones de otra corrida: se guardan aparte antes de empezar el archivo nuevo, para no perderlas.
+            stamp = now().replace(":", "").replace("-", "")[:15]
+            write_json(c["out"] / f"reid-review.anterior-{stamp}.json", review)
         review = {"sample_id": run["sample_id"], "signature": run["signature"], "groups": []}
+    taken = {(m["image_id"], m["detection_id"]): g.get("unit_id") for g in review["groups"]
+             if g.get("status") == "confirmed" and g.get("unit_id") != unit_id for m in g.get("members", [])}
+    clash = [f"{i}/{d} ({taken[(i, d)]})" for i, d in keys if (i, d) in taken]
+    if clash:
+        raise ValueError("Estas dragas ya están confirmadas como otra unidad: " + ", ".join(clash)
+                         + ". Quítalas de esa unidad antes de confirmarlas como " + unit_id + ".")
     group = next((g for g in review["groups"] if g.get("status") == "confirmed" and g.get("unit_id") == unit_id), None)
     if group is None:
         group = {"status": "confirmed", "unit_id": unit_id, "evidence": evidence, "members": []}

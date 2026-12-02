@@ -228,10 +228,12 @@ def main():
             from .reid import build_index
             result = build_index(c, args.model)
         elif args.command == "unit-tracks":
-            from .reid import COLOR_INDEX
+            from .reid import current_colors, gallery
             from .unit_tracks import compute as compute_tracks
-            colors = read_json(c["out"] / COLOR_INDEX, {}).get("colors")
-            value = compute_tracks(c, colors)
+            run, _ = gallery(c)
+            # Solo la firma de color de esta corrida: una vieja casaría ids iguales de otra detección.
+            colors, colors_ok = current_colors(c, (run["sample_id"], run["signature"]))
+            value = compute_tracks(c, colors["colors"] if colors_ok else None)
             result = {**value["summary"], "report": str(c["out"] / "unit-tracks.json")}
         elif args.command == "unit-evaluate":
             from .unit_eval import evaluate as evaluate_units

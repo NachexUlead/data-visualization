@@ -267,7 +267,7 @@ export class App implements OnDestroy {
   }
   /** Cambia de sección sin recargar; el hash queda para compartir el enlace. */
   go(section: Section) {
-    if (this.active() !== section) history.pushState(null, '', this.here + '#' + section);
+    if (this.active() !== section || window.location.hash !== '#' + section) history.pushState(null, '', this.here + '#' + section);
     this.active.set(section); this.review.set(false); this.menuOpen.set(false);
     window.scrollTo({top: 0});
   }
