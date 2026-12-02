@@ -14,6 +14,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     OBRA_CONFIG=/app/config.docker.json \
     YOLO_CONFIG_DIR=/data/ultralytics
 WORKDIR /app
+# Fuentes DejaVu para las leyendas de los PNG (mapa de calor e informe semanal).
+RUN apt-get update \
+    && apt-get install --no-install-recommends -y fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/*
 COPY requirements.lock pyproject.toml ./
 RUN python -m pip install -r requirements.lock
 COPY obra ./obra

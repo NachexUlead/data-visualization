@@ -8,10 +8,15 @@ services:
     environment:
       OBRA_CONFIG: ${OBRA_CONFIG:-/app/config.docker.json}
       OBRA_DRIVE_FOLDER_URL: ${OBRA_DRIVE_FOLDER_URL:-}
+      # «Obras»: obras ya registradas y su análisis (ver docs/obras.md).
+      OBRA_OBRAS_DIR: /data/obras
+      OBRA_MODELS_DIR: /models
     ports:
-      - "127.0.0.1:8000:8000"
+      - "${OBRA_BIND:-127.0.0.1}:8000:8000"
     volumes:
       - results:/data
+      # Carpeta (o disco) con las fotos de las obras ya registradas, solo lectura. Por omisión ./fotos.
+      - ${OBRA_FOTOS_PATH:-./fotos}:/fotos:ro
     init: true
     restart: unless-stopped
 

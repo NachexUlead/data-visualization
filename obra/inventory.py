@@ -34,6 +34,22 @@ def capture_time(path, zone, fmt=None):
     return (next(iter(values)), "filename_assumed_timezone") if len(values) == 1 else (None, "ambiguous_or_unrecognized")
 
 
+def exif_time(path, zone):
+    """Fecha y hora de toma guardadas por la cámara (EXIF), para fotos cuyo nombre no la trae."""
+    from PIL import Image, UnidentifiedImageError
+    try:
+        with Image.open(path) as image:
+            exif = image.getexif()
+            raw = exif.get_ifd(0x8769).get(36867) or exif.get(306)
+    except (OSError, UnidentifiedImageError, ValueError, SyntaxError):
+        return None, "unrecognized"
+    try:
+        value = datetime.strptime(str(raw).strip().strip("\x00"), "%Y:%m:%d %H:%M:%S")
+    except (TypeError, ValueError):
+        return None, "unrecognized"
+    return value.replace(tzinfo=ZoneInfo(zone)).isoformat(), "exif_assumed_timezone"
+
+
 def capture_date(path, captured_at):
     if captured_at:
         return captured_at[:10]
@@ -79,7 +95,8 @@ def reconcile(path, root, entries, column=None):
             "scope_note": "Comparación contra toda la fuente; archivos no listados no implican un error si el control cubre solo una parte."}
 
 
-def scan(c, rehash=False):
+def scan(c, rehash=False, progress=None):
+    """Recorre la fuente. ``progress(fotos_leidas)`` se llama cada tanto, si se pasa."""
     root, out = c["root"], c["out"]
     ZoneInfo(c["capture_timezone"])
     if c["gap_minutes"] <= 0:
@@ -113,6 +130,11 @@ def scan(c, rehash=False):
                 unchanged = old.get("size_bytes") == st.st_size and old.get("mtime_ns") == st.st_mtime_ns
                 sha = old["sha256"] if unchanged and not rehash else digest(p)
                 captured, method = capture_time(p, c["capture_timezone"], c.get("filename_format"))
+                if not captured and c.get("exif_dates"):
+                    # Obras nuevas: si el nombre no trae la hora, se usa la de la cámara (EXIF).
+                    exif, exif_method = exif_time(p, c["capture_timezone"])
+                    if exif:
+                        captured, method = exif, exif_method
                 date = capture_date(p, captured)
                 entries.append({"id": hashlib.sha256(rel.encode()).hexdigest()[:24], "path": rel,
                                 "size_bytes": st.st_size, "mtime_ns": st.st_mtime_ns, "sha256": sha,
@@ -121,6 +143,8 @@ def scan(c, rehash=False):
                                 "folder_hint": p.parent.relative_to(root).as_posix(), "view_id": None})
             except (OSError, KeyError) as exc:
                 errors.append({"path": rel, "error": str(exc)})
+            if progress and len(entries) % 25 == 0:
+                progress(len(entries))
     entries.sort(key=lambda e: (e["captured_at"] or (e["captured_date"] + "T~" if e["captured_date"] else "~"), e["path"]))
     hashes, groups = defaultdict(list), defaultdict(list)
     for e in entries:

@@ -1,5 +1,7 @@
 # Obra en el Tiempo
 
+> Para revisar el PR 1 (maquinaria, línea de tiempo, informes y revisión) en 10 minutos, véase [docs/guia-pr1.md](docs/guia-pr1.md).
+
 Una sola pantalla para recorrer fotografías reales de una construcción y ver los carros detectados. Angular para el visor y Python/FastAPI para la API y el análisis, ejecutados en Docker. Proyecto independiente de dIAra.
 
 ## Probar la aplicación
@@ -30,6 +32,10 @@ La selección parcial integrada contiene 12 fotografías de `proeri_proyecto1`, 
 La demostración original usa **YOLO11n** con Ultralytics en CPU, clase `car`, umbral 0,35 y rotación de inferencia 180°. Guardó 108 observaciones en las 12 fotos. El visor consulta resultados guardados al cambiar de foto, fecha u orientación. Las cajas se almacenan en coordenadas del original y se transforman junto con la vista.
 
 El piloto de maquinaria utiliza dos clases propias, `vagoneta` y `draga`. En esta obra, draga significa excavadora de orugas. Para consultar los datos, las métricas por clase y cómo abrir el piloto en el visor, véase [Detección de maquinaria](docs/deteccion-maquinaria.md).
+
+## Obras ya registradas
+
+En **http://127.0.0.1:8000/#obras** aparecen las obras ya registradas (por ejemplo `/obras/proeri-dias-completos/`). Desde ahí se abre el visor de cada una o se vuelve a analizar con barra de progreso, en la misma computadora y sin servicios de pago. La página ya no crea obras nuevas ni baja carpetas de Drive. Detalles: [Obras](docs/obras.md).
 
 ## Configurar la fuente
 
@@ -78,6 +84,8 @@ docker build --target test -t obra-en-el-tiempo:test .
 
 67 pruebas Python aprobadas, incluidas las de configuración por entorno y rechazo de enlaces inválidos. El visor también se verifica en Chromium a 1440×1000 y 390×844 con fotografías reales. Un servidor sintético aislado comprueba cajas giradas, carga lenta, errores/reintento y diferencia entre cero detecciones y fotografía no procesada. Esas pruebas de interfaz no miden la precisión del modelo.
 
+El visor se organiza en secciones (Fotos, Análisis, Comparar, Video e informe y Revisión); ver [docs/visor-secciones.md](docs/visor-secciones.md).
+
 Los comandos de las pruebas de navegador están en [docs/visor-temporal.md](docs/visor-temporal.md). La evidencia anterior sobre la muestra está en [docs/hallazgos.md](docs/hallazgos.md); la implementación multicámara queda documentada como antecedente técnico en [docs/multicamara.md](docs/multicamara.md).
 
 ```bash
@@ -87,6 +95,23 @@ docker compose down
 ```
 
 El volumen se conserva después de detener o reconstruir el servicio. No uses `down --volumes` si quieres mantener inventario y resultados. El puerto se expone únicamente en localhost y no se publica la aplicación ni las fotografías.
+
+Para que los carros, camiones y buses de la calzada no cuenten como maquinaria ni como trabajo, véase [Vehículos de paso](docs/vehiculos-de-paso.md) (`obra passing-vehicles` con los pesos COCO `yolo11n.pt`).
+
+Para marcar como dudosas las dragas de SiteSense que en realidad son retroexcavadoras, véase [Veto de retroexcavadoras](docs/veto-retroexcavadoras.md) (`obra backhoe-layer` con el modelo reentrenado y `obra backhoe-veto-sweep` para elegir el umbral).
+
+Para guardar una copia del volumen (revisiones, índices, zonas; sin fotos ni pesos) y recuperarla, véase [Respaldar y restaurar los datos](docs/respaldo.md):
+
+```bash
+docker compose run --rm --no-deps -v "$PWD/../obra-respaldos:/respaldos" obra obra backup --output /respaldos --dry-run
+docker compose run --rm --no-deps -v "$PWD/../obra-respaldos:/respaldos:ro" obra obra restore /respaldos/obra-respaldo-AAAAMMDD-HHMMSS.tar.gz
+```
+
+Para compartir cómo fue la semana de una obra (línea de tiempo, resumen diario y alertas, trabajando/parada y mapa de calor en una sola página imprimible), véase [Informe semanal por obra](docs/informe-semanal.md): botón «Informe semanal» en la línea de tiempo, http://127.0.0.1:8000/maquinaria/api/weekly-report.html o
+
+```bash
+docker compose run --rm obra obra weekly-report --week 2025-W46
+```
 
 ## Comprobar secretos antes de un commit
 

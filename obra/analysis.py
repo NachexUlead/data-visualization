@@ -25,6 +25,13 @@ def prepare_sample(c, limit=12):
         raise ValueError("Primero genera un inventario con fotografías.")
     if not 1 <= limit <= 50:
         raise ValueError("La muestra debe tener entre 1 y 50 fotografías.")
+    if c.get("exclude_invalid_photos", True):
+        from .quality import invalid_ids
+        # Las fotos marcadas por `obra quality` (noche, borrosas, cámara movida) no entran a la muestra.
+        excluded = invalid_ids(c, entries)
+        entries = [e for e in entries if e["id"] not in excluded]
+        if not entries:
+            raise ValueError("Todas las fotografías quedaron marcadas como inválidas en quality.json.")
     # Reproducible coverage with adjacent pairs for the first association experiment.
     groups = defaultdict(list)
     for e in entries:
@@ -86,8 +93,43 @@ def model_class_names(review, names):
     return {name: value for name, value in mapping.items() if name != value}
 
 
-def detect(c, model_path, confidence=0.25, rotation=0, imgsz=640):
-    from PIL import Image, ImageOps
+def camera_rotations(c, entries, override=None):
+    """Rotación de inferencia por foto: la de la línea de comandos o la de cada cámara en la configuración.
+
+    ``camera_rotation`` acepta 0/180 para toda la fuente o un objeto {carpeta: 0|180}; la clave
+    ``"*"`` fija el valor por omisión. La carpeta es ``folder_hint`` del inventario.
+    """
+    if override is not None:
+        if override not in (0, 180):
+            raise ValueError("La rotación de inferencia debe ser 0 o 180 grados.")
+        return {e["id"]: override for e in entries}
+    setting = c.get("camera_rotation", 0)
+    if isinstance(setting, dict):
+        default = setting.get("*", 0)
+        values = {e["id"]: setting.get(e.get("folder_hint"), default) for e in entries}
+    else:
+        values = {e["id"]: setting for e in entries}
+    if any(isinstance(v, bool) or v not in (0, 180) for v in [*values.values(), *(setting.values() if isinstance(setting, dict) else [setting])]):
+        raise ValueError("camera_rotation debe ser 0, 180 o un objeto {carpeta: 0|180}.")
+    from .periods import period_value
+    # Un periodo de cámara con rotación (origen y fecha) prevalece sobre la regla por carpeta.
+    for e in entries:
+        rotation, _ = period_value(c, e, "rotation")
+        if rotation is not None:
+            values[e["id"]] = rotation
+    return values
+
+
+def image_rotation(run, image_id):
+    """Rotación usada al detectar una foto de una corrida guardada."""
+    result = run["images"].get(image_id, {})
+    if "rotation" in result:
+        return result["rotation"]
+    value = run["parameters"].get("rotation", 0)
+    return value if value in (0, 180) else 0
+
+
+def detect(c, model_path, confidence=0.25, rotation=None, imgsz=640):
     sample, review = sample_context(c)
     names = target_classes(review)
     if not names or not review.get("selection_reason", "").strip():
@@ -100,8 +142,8 @@ def detect(c, model_path, confidence=0.25, rotation=0, imgsz=640):
         raise ValueError("Indica un archivo local de pesos .pt existente; no se descargan pesos automáticamente.")
     if not 0 < confidence < 1:
         raise ValueError("La confianza debe estar entre 0 y 1.")
-    if rotation not in (0,180):
-        raise ValueError("La rotación de inferencia debe ser 0 o 180 grados.")
+    rotations = camera_rotations(c, sample["entries"], rotation)
+    distinct = set(rotations.values())
     if imgsz < 32 or imgsz % 32:
         raise ValueError("imgsz debe ser un múltiplo positivo de 32.")
     from ultralytics import YOLO
@@ -116,35 +158,50 @@ def detect(c, model_path, confidence=0.25, rotation=0, imgsz=640):
     import ultralytics
     selection = {"class": names[0]} if len(names) == 1 else {"classes": sorted(names)}
     params = {"weights_sha256": digest(model_path), "weights_name": model_path.name, **selection,
-              "confidence": confidence, "imgsz": imgsz, "device": "cpu", "ultralytics": ultralytics.__version__, "rotation":rotation,"pipeline": 3}
+              "confidence": confidence, "imgsz": imgsz, "device": "cpu", "ultralytics": ultralytics.__version__, "pipeline": 3}
+    mixed = len(distinct) > 1
+    if mixed:
+        # Cada cámara conserva su orientación; la firma cambia si cambia la asignación.
+        params["rotation"] = "por-camara"
+        params["rotation_by_camera"] = {e.get("folder_hint"): rotations[e["id"]] for e in sample["entries"]}
+    else:
+        params["rotation"] = distinct.pop() if distinct else 0
     if aliases:
         params["model_class_names"] = aliases
     signature = fingerprint(params)
     run = {"signature": signature, "sample_id": sample["id"], "parameters": params, "processed_at": now(), "images": {}}
     for e in sample["entries"]:
-        cache = c["out"] / "detections" / signature / f"{source_key(e)}.json"
+        rotation = rotations[e["id"]]
+        name = f"{source_key(e)}-r{rotation}.json" if mixed else f"{source_key(e)}.json"
+        cache = c["out"] / "detections" / signature / name
         with open_source(c, e) as (source, actual_sha):
             result = read_json(cache)
             if result and result.get("source_sha256") != actual_sha:
                 raise ValueError("La imagen cambió desde la detección almacenada. Revisa la fuente.")
             if result is None:
-                with Image.open(source) as raw:
-                    im = ImageOps.exif_transpose(raw).convert("RGB")
-                prediction = model.predict(im.rotate(180) if rotation else im, classes=list(class_ids), conf=confidence, imgsz=imgsz, device="cpu", verbose=False, save=False)[0]
-                boxes = []
-                for i, b in enumerate(prediction.boxes):
-                    box = b.xyxyn[0].tolist()
-                    if rotation:box=[1-box[2],1-box[3],1-box[0],1-box[1]]
-                    crop = im.crop((int(box[0]*im.width), int(box[1]*im.height), max(int(box[2]*im.width), int(box[0]*im.width)+1), max(int(box[3]*im.height), int(box[1]*im.height)+1))).resize((32,32))
-                    histogram = crop.histogram()
-                    feature = [sum(histogram[ch*256+k:ch*256+k+32])/1024 for ch in range(3) for k in range(0,256,32)]
-                    from .appearance import describe
-                    boxes.append({"id": str(i), "class": class_ids[int(b.cls.item())], "score": float(b.conf.item()), "box": box, "appearance": feature,"appearance_v2":describe(im,box)})
-                result = {"source_sha256": actual_sha, "source_key": source_key(e), "processed_at": now(), "width": im.width, "height": im.height, "boxes": boxes}
+                result = predict_photo(model, source, actual_sha, e, rotation, class_ids, confidence, imgsz)
                 write_json(cache, result)
         run["images"][e["id"]] = result
     write_json(c["out"] / "run.json", run)
     return run
+
+
+def predict_photo(model, source, actual_sha, e, rotation, class_ids, confidence, imgsz):
+    """Una foto por el detector: cajas en coordenadas de la foto original, aunque se gire la entrada."""
+    from PIL import Image, ImageOps
+    from .appearance import describe
+    with Image.open(source) as raw:
+        im = ImageOps.exif_transpose(raw).convert("RGB")
+    prediction = model.predict(im.rotate(180) if rotation else im, classes=list(class_ids), conf=confidence, imgsz=imgsz, device="cpu", verbose=False, save=False)[0]
+    boxes = []
+    for i, b in enumerate(prediction.boxes):
+        box = b.xyxyn[0].tolist()
+        if rotation:box=[1-box[2],1-box[3],1-box[0],1-box[1]]
+        crop = im.crop((int(box[0]*im.width), int(box[1]*im.height), max(int(box[2]*im.width), int(box[0]*im.width)+1), max(int(box[3]*im.height), int(box[1]*im.height)+1))).resize((32,32))
+        histogram = crop.histogram()
+        feature = [sum(histogram[ch*256+k:ch*256+k+32])/1024 for ch in range(3) for k in range(0,256,32)]
+        boxes.append({"id": str(i), "class": class_ids[int(b.cls.item())], "score": float(b.conf.item()), "box": box, "appearance": feature,"appearance_v2":describe(im,box)})
+    return {"source_sha256": actual_sha, "source_key": source_key(e), "processed_at": now(), "width": im.width, "height": im.height, "rotation": rotation, "boxes": boxes}
 
 
 def iou(a, b):
