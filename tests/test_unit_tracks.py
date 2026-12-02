@@ -92,3 +92,38 @@ def test_search_shows_tracked_photos_as_same_unit(tmp_path):
     assert status["20260311_080000.jpg"] == "similar"  # otro día: solo parecido, no seguido
     assert [m["status"] for m in result][:2] == ["tracked", "tracked"]
     assert all(m["unit_id"] is None for m in result)
+
+
+def test_machine_missed_for_several_photos_rejoins_its_stay(tmp_path):
+    from obra.unit_tracks import compute
+
+    c, e = tracks_workspace(tmp_path, {
+        "20260310_080000.jpg": [A], "20260310_080500.jpg": [A],
+        "20260310_081000.jpg": [], "20260310_081500.jpg": [], "20260310_082000.jpg": [],  # un camión la tapa
+        "20260310_082500.jpg": [[.11, .41, .41, .80]], "20260310_083000.jpg": [A]})
+    value = compute(c)
+    assert value["summary"]["tracks"] == 1 and value["summary"]["reappear_links"] == 1
+    assert value["tracks"][0]["photos"] == 4
+
+
+def test_no_rejoin_if_another_machine_took_the_spot(tmp_path):
+    from obra.unit_tracks import compute
+
+    c2, e2 = tracks_workspace(tmp_path, {
+        "20260310_080000.jpg": [A], "20260310_080500.jpg": [A],
+        "20260310_081000.jpg": [], "20260310_081500.jpg": [[.12, .40, .42, .80]], "20260310_082000.jpg": [],
+        "20260310_082500.jpg": [A], "20260310_083000.jpg": [A]})
+    value = compute(c2)
+    # Una detección suelta en medio ocupa el sitio: no se puede saber cuál siguió, no se une a ciegas.
+    assert value["summary"]["reappear_links"] == 0
+
+
+def test_duplicate_box_on_same_machine_does_not_cut_the_stay(tmp_path):
+    from obra.unit_tracks import compute
+
+    inner = [.15, .45, .35, .75]
+    c, e = tracks_workspace(tmp_path, {
+        "20260310_080000.jpg": [A], "20260310_080500.jpg": [A, inner], "20260310_081000.jpg": [A]})
+    value = compute(c)
+    assert value["summary"]["tracks"] == 1 and value["summary"]["duplicate_boxes"] == 1
+    assert len(value["tracks"][0]["members"]) == 4

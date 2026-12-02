@@ -28,9 +28,11 @@ WB_STRENGTH = 1.0   # balance de blancos parcial: el suelo café de la obra enga
 FG_FLOOR = .15
 DARK_L = 0.0      # en la sombra profunda el tono es ruido: cuenta como negro
 PALETTE_SIZE = 4
-# Umbrales del veredicto. Se fijaron con las capturas 10–12 del piloto y la muestra de proeri
-# (ver docs/firma-color-dragas.md); hay que revisarlos cuando haya unidades verificadas.
-SAME_MIN = .75
+# Umbrales del veredicto. «Coinciden» se recalibró (2-dic-2026) con 29 500 pares etiquetados a
+# mano de proeri: con 0,75 el 24–31 % de los pares de máquinas DISTINTAS salían «coinciden»; con
+# 0,85 bajan al ~2 %. «Distintos» (< 0,55) no cambió: es el veto del seguimiento foto a foto y
+# solo bloquea el 1 % de los pasos de la misma máquina. Ver docs/misma-unidad.md.
+SAME_MIN = .85
 CLOSE_MIN = .55
 
 _BINS = HUE_BINS * 2 + len(GRAY_BINS) + 1

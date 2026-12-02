@@ -9,12 +9,12 @@ La firma de color responde a una pregunta concreta: **¿esta draga tiene la mism
 3. **Espacio Lab.** El tono pesa más que la luz y la saturación, que cambian con sombras y nubes. En cámaras invertidas (`rotation: 180`) las zonas se miden con la máquina derecha.
 4. **Firma.** Histograma de 24 tonos (apagados y vivos) más negro, gris y blanco, para toda la máquina y por zonas: parte alta (cabina, pluma y contrapeso) y parte baja (orugas). Además, una paleta de hasta 4 colores dominantes con nombre («amarillo 31 %, negro 32 %…») que se muestra en el visor.
 
-La similitud (0 a 1) mezcla histograma completo (45 %), zonas (25 %) y paleta (30 %, distancia de transporte entre paletas, que respeta las proporciones). El veredicto que ve el usuario es:
+La similitud (0 a 1) mezcla histograma completo (45 %), zonas (25 %) y paleta (30 %, distancia de transporte entre paletas, que respeta las proporciones). El veredicto que ve el usuario es (umbral de «coinciden» subido de 0,75 a 0,85 el 2-dic-2026: con 0,75, un cuarto de los pares de máquinas distintas de proeri salían «coinciden»; ver `misma-unidad.md`):
 
 | Puntuación | Veredicto |
 |---|---|
-| ≥ 0,75 | Colores coinciden |
-| 0,55 a 0,75 | Colores parecidos |
+| ≥ 0,85 | Colores coinciden |
+| 0,55 a 0,85 | Colores parecidos |
 | < 0,55 | Colores distintos |
 
 ## En el visor
@@ -36,7 +36,7 @@ Métricas de identidad, separadas de las de detección. Se midieron con las drag
 | Solo color | **1.ª** | 3.ª |
 | Color y forma | 3.ª | **2.ª** |
 
-Ambas dan «Colores coinciden» (0,80 y 0,76). Ojo: una CAT (006) y una Liebherr (005), también amarillas con negro, dan «coinciden» (0,78 y 0,75). El color separa pinturas; no separa marcas ni unidades con la misma pintura.
+Ambas daban «Colores coinciden» con el umbral anterior de 0,75 (0,80 y 0,76; con el de 0,85 salen «parecidos»). Ojo: una CAT (006) y una Liebherr (005), también amarillas con negro, dan «coinciden» (0,78 y 0,75). El color separa pinturas; no separa marcas ni unidades con la misma pintura.
 
 **proeri, 43 dragas con unidad provisional** (`reid-reference-provisional.json`: CAT amarilla, Volvo negra, 2 mini excavadoras). Las unidades se agruparon a ojo por marca, color y fecha, sin placa ni número, así que esta medición favorece al color y es optimista:
 

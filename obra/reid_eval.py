@@ -32,6 +32,8 @@ def _reference(run, by_detection, reference):
         evidence = str(item.get("evidence") or "").strip()
         if not unit and not evidence:
             continue  # Sin etiquetar en la plantilla: queda fuera de la galería evaluada.
+        if unit == "no-es-maquina":
+            continue  # Detección falsa: cuenta en `unit-evaluate`, no es una unidad a buscar.
         if not unit or not evidence:
             raise ValueError(f"Cada observación necesita unit_id y evidence: {key[0]}/{key[1]}")
         if key in seen:

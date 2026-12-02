@@ -60,6 +60,8 @@ def main():
     index.add_argument("--model", type=Path, required=True)
     sub.add_parser("unit-tracks", help="Seguir cada draga en fotos seguidas de la misma cámara (estancias)")
     sub.add_parser("reid-colors", help="Calcular la firma de color de cada draga (no necesita modelo)")
+    unit_eval = sub.add_parser("unit-evaluate", help="Medir «misma máquina» (estancias y color) contra una referencia etiquetada a mano")
+    unit_eval.add_argument("--reference", type=Path, required=True, help="Referencia con unit_id (o no-es-maquina) por detección")
     reid_eval = sub.add_parser("reid-evaluate", help="Medir top-k, mAP y confusiones del buscador de dragas con una referencia de identidad")
     reid_mode = reid_eval.add_mutually_exclusive_group(required=True)
     reid_mode.add_argument("--reference", type=Path, help="Referencia de identidad con unit_id y evidence")
@@ -231,6 +233,10 @@ def main():
             colors = read_json(c["out"] / COLOR_INDEX, {}).get("colors")
             value = compute_tracks(c, colors)
             result = {**value["summary"], "report": str(c["out"] / "unit-tracks.json")}
+        elif args.command == "unit-evaluate":
+            from .unit_eval import evaluate as evaluate_units
+            value = evaluate_units(c, read_json(args.reference, {}))
+            result = {k: value[k] for k in ("reference", "tracked", "color_verdict")} | {"report": str(c["out"] / "unit-evaluation.json")}
         elif args.command == "reid-colors":
             from .reid import build_color_index
             result = build_color_index(c)
