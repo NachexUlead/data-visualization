@@ -8,6 +8,7 @@ import { TimelapseExport } from './timelapse.component';
 import { CompareViewPanel } from './compare-view.component';
 import { ReviewQueue } from './review-queue.component';
 import { ObrasPage } from './obras.component';
+import { UnitsView } from './units.component';
 
 interface DetectionResult { processed_at: string | null; boxes: Detection[]; view_id?: string | null; passing_vehicles?: PassingVehicle[]; }
 interface FilterView { id: string; description: string; zone: number[][] | null; }
@@ -28,7 +29,7 @@ interface TimelineState {
 }
 
 @Component({
-  selector: 'app-root', standalone: true, imports: [ImagePanel, DragaSearch, ActivityTimeline, HeatmapView, TimelapseExport, CompareViewPanel, ReviewQueue, ObrasPage],
+  selector: 'app-root', standalone: true, imports: [ImagePanel, DragaSearch, ActivityTimeline, HeatmapView, TimelapseExport, CompareViewPanel, ReviewQueue, ObrasPage, UnitsView],
   template: `
     <div class="shell" [class.nav-open]="menuOpen()">
       <aside class="side" aria-label="Navegación">
@@ -43,6 +44,7 @@ interface TimelineState {
               <a [href]="here + '#fotos'" (click)="nav($event, 'fotos')" [attr.aria-current]="!review() && active()==='fotos' ? 'page' : null"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/></svg>Fotos</a>
               <a [href]="here + '#analisis'" (click)="nav($event, 'analisis')" [attr.aria-current]="!review() && active()==='analisis' ? 'page' : null"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Análisis</a>
               <a [href]="here + '#comparar'" (click)="nav($event, 'comparar')" [attr.aria-current]="!review() && active()==='comparar' ? 'page' : null"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 3v18"/></svg>Comparar</a>
+              <a [href]="here + '#unidades'" (click)="nav($event, 'unidades')" [attr.aria-current]="!review() && active()==='unidades' ? 'page' : null"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h11l3-5h3v5h1M6 17v-4h6l2 4M7 20a2 2 0 1 0 0-.1M16 20a2 2 0 1 0 0-.1"/></svg>Unidades</a>
               <a [href]="here + '#exportar'" (click)="nav($event, 'exportar')" [attr.aria-current]="!review() && active()==='exportar' ? 'page' : null"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M4 20h16"/></svg>Video e informe</a>
               @if (isMachinery) {<a [href]="here + '#revision'" (click)="menuOpen.set(false)" [attr.aria-current]="review() ? 'page' : null"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>Revisión</a>}
             </nav>
@@ -92,6 +94,9 @@ interface TimelineState {
               </div>
               <div class="viewer-side">
                 <div class="viewer-heading"><span class="crumb">Captura {{index()+1}} de {{filtered().length}}</span><h2>{{formatDate(e.captured_date)}}</h2><span class="capture-time">{{e.captured_at?.slice(11,19) || 'Sin hora'}}<small>Fecha y hora inferidas del nombre</small></span></div>
+                @if (dragas().length) {
+                  <button type="button" class="primary same-button" (click)="askSame()">¿Es la misma máquina?</button>
+                }
                 <div class="detect-summary" [class.has]="boxes().length">
                   @if (!processed()) {<strong>Sin detección</strong><span>Esta captura aún no tiene detección procesada.</span>}
                   @else if (!boxes().length) {<strong>Nada detectado</strong><span>El modelo no detectó {{targetLabel()}} con el umbral configurado.</span>}
@@ -119,7 +124,7 @@ interface TimelineState {
             @if (dragas().length) {
               @for (capture of [e]; track capture.id) {
                 <section class="panel">
-                  <draga-search [apiBase]="apiBase" [imageId]="capture.id" [dragas]="dragas()"
+                  <draga-search #same [apiBase]="apiBase" [imageId]="capture.id" [dragas]="dragas()"
                     (searching)="pause()" (openPhoto)="openCapture($event)"/>
                 </section>
               }
@@ -128,6 +133,10 @@ interface TimelineState {
               <button [class.selected]="i===index()" [attr.aria-pressed]="i===index()" (click)="seek(i)" [attr.aria-label]="'Ver captura '+(i+1)+': '+item.path"><img loading="lazy" [class.rotated]="rotation()===180" [src]="apiBase+'/images/'+item.id+'/preview'" alt=""><span>{{formatDate(item.captured_date)}}</span><small>{{item.captured_at?.slice(11,19) || 'Sin hora'}}</small></button>
             }</section>
           }
+          }
+          @if (active()==='unidades') {
+            @if (s.detection) {<units-view [apiBase]="apiBase" (openPhoto)="showPhoto($event)"/>}
+            @else {<section class="empty"><h2>Estas fotos todavía no tienen detección.</h2><p>Analízalas para ver qué máquinas hay y cuándo estuvieron.</p><p><a class="button-link primary" href="/#obras" (click)="openObras($event)">Analizar una carpeta</a></p></section>}
           }
           @if (active()==='comparar') {
             @if (entries().length>1) {<compare-view #compare [apiBase]="apiBase" [entries]="entries()" [images]="s.detection?.images ?? null" [views]="s.detection?.filters?.views ?? []" [defaultRotation]="rotation()" (openPhoto)="showPhoto($event)"/>}
@@ -178,7 +187,7 @@ export class App implements OnDestroy {
   /** Ruta de la colección: con <base href="/">, un «#seccion» suelto llevaría a la raíz. */
   readonly here = window.location.pathname;
   collectionName = computed(() => this.isMachinery ? 'Maquinaria' : this.obraSlug ? (this.state()?.obra_name || 'Obra') : 'Obra principal');
-  sectionTitle = computed(() => ({fotos: 'Fotos', analisis: 'Análisis', comparar: 'Comparar fechas', exportar: 'Video e informe'})[this.active()]);
+  sectionTitle = computed(() => ({fotos: 'Fotos', analisis: 'Análisis', comparar: 'Comparar fechas', unidades: 'Unidades', exportar: 'Video e informe'})[this.active()]);
   private pendingCompare: string | null = null;
   imageLoaded = signal(false); imageFailed = signal(false);
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -225,6 +234,15 @@ export class App implements OnDestroy {
   }
   playbackStatus = computed(() => this.imageFailed() ? 'Reproducción detenida: no se pudo cargar esta fotografía.' : !this.imageLoaded() ? 'Cargando captura…' : this.playing() ? 'Reproduciendo. Cada captura se carga antes de avanzar.' : this.index()===this.filtered().length-1 && this.filtered().length>1 ? 'Fin de la secuencia. Puedes volver a reproducirla.' : 'Secuencia en pausa.');
   @ViewChild('compare') compare?: CompareViewPanel;
+  @ViewChild('same') same?: DragaSearch;
+  /** Botón del panel de la foto: busca la primera draga y lleva a la respuesta. */
+  askSame() {
+    const first = this.dragas()[0];
+    if (!first || !this.same) return;
+    this.pause();
+    void this.same.search(first.id);
+    document.getElementById('misma-maquina')?.scrollIntoView({behavior: 'smooth', block: 'start'});
+  }
   constructor() {
     if (!this.obrasPage()) void this.reload(); else this.loading.set(false);
     // El panel de comparar existe solo en su sección: se abre con la foto pedida cuando aparece.
@@ -333,11 +351,12 @@ export class App implements OnDestroy {
   ngOnDestroy() {this.pause();}
 }
 
-type Section = 'fotos' | 'analisis' | 'comparar' | 'exportar';
+type Section = 'fotos' | 'analisis' | 'comparar' | 'unidades' | 'exportar';
 function sectionFromHash(hash: string): Section {
   if (hash.startsWith('#analisis')) return 'analisis';
   if (hash.startsWith('#comparar')) return 'comparar';
   if (hash.startsWith('#exportar')) return 'exportar';
+  if (hash.startsWith('#unidades')) return 'unidades';
   return 'fotos';
 }
 

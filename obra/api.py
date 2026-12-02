@@ -231,6 +231,16 @@ def create_app(config_path=None, *, pilot_config=None, obras=None):
             raise HTTPException(404, "La draga seleccionada ya no está en esta colección.")
         return JSONResponse(result, headers=NO_STORE)
 
+    @app.get("/api/unidades")
+    def list_units():
+        """Unidades confirmadas y estancias seguidas foto a foto de esta colección."""
+        from .units import units
+
+        try:
+            return JSONResponse(units(config()), headers=NO_STORE)
+        except ValueError as error:
+            raise HTTPException(409, str(error)) from error
+
     @app.get("/api/images/{image_id}/dragas/{detection_id}/recorte")
     def draga_crop(image_id: str, detection_id: str):
         """Recorte de la draga orientado como la máquina, para marcar un detalle."""
