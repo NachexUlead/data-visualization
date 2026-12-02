@@ -116,7 +116,7 @@ interface TimelineState {
                 <label class="speed">Ritmo de reproducción<select aria-label="Ritmo" (change)="changeInterval(+value($event))"><option value="800" [selected]="interval()===800">Rápido · 0,8 s</option><option value="1500" [selected]="interval()===1500">Normal · 1,5 s</option><option value="3000" [selected]="interval()===3000">Pausado · 3 s</option></select></label>
               </div>
             </section>
-            @if (isMachinery && dragas().length) {
+            @if (dragas().length) {
               @for (capture of [e]; track capture.id) {
                 <section class="panel">
                   <draga-search [apiBase]="apiBase" [imageId]="capture.id" [dragas]="dragas()"
