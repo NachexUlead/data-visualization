@@ -21,7 +21,7 @@ En una cámara fija con fotos cada pocos minutos (proeri: cada 5 min), una draga
 - **Cajas duplicadas:** si el detector pone una caja dentro de otra (≥ 90 %) sobre la misma máquina, la chica se une a la estancia de la grande en vez de volver ambiguo el paso.
 - No une días distintos. Entre días, la misma unidad queda como «probable» o se confirma con un detalle.
 
-Se calcula solo al buscar, o con `obra --config CONFIG unit-tracks`. Solo sirve si la corrida de detección incluye las fotos seguidas (por ejemplo, una obra completa analizada desde «Nueva obra»), no una muestra de 5 fotos por día.
+Se calcula solo al buscar, o con `obra --config CONFIG unit-tracks`. Solo sirve si la corrida de detección incluye las fotos seguidas (por ejemplo, una obra completa analizada desde la página «Obras»), no una muestra de 5 fotos por día.
 
 ## Detalle marcado (`obra/unit_detail.py`)
 

@@ -53,10 +53,9 @@ interface TimelineState {
           <nav class="collections" aria-label="Colecciones">
             <a href="/" [attr.aria-current]="isMachinery || obraSlug || obrasPage() ? null : 'page'">Obra principal</a>
             @if (isMachinery || state()?.pilot_available) {<a href="/maquinaria/" [attr.aria-current]="isMachinery ? 'page' : null">Maquinaria</a>}
-            @if (obraSlug) {<a [href]="'/obras/' + obraSlug + '/'" aria-current="page">{{state()?.obra_name || 'Obra nueva'}}</a>}
+            @if (obraSlug) {<a [href]="'/obras/' + obraSlug + '/'" aria-current="page">{{state()?.obra_name || 'Obra'}}</a>}
             <a href="/#obras" (click)="openObras($event)" [attr.aria-current]="obrasPage() ? 'page' : null">Todas las obras</a>
           </nav>
-          <a class="side-cta" href="/#obras" (click)="openObras($event)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Analizar una carpeta</a>
           @if (state()?.detection; as d) {<p class="side-model">Modelo: {{d.parameters.weights_name || 'configurado'}}<br>Umbral {{d.parameters.confidence ?? '—'}}</p>}
         </div>
       </aside>
@@ -136,7 +135,7 @@ interface TimelineState {
           }
           @if (active()==='unidades') {
             @if (s.detection) {<units-view [apiBase]="apiBase" (openPhoto)="showPhoto($event)"/>}
-            @else {<section class="empty"><h2>Estas fotos todavía no tienen detección.</h2><p>Analízalas para ver qué máquinas hay y cuándo estuvieron.</p><p><a class="button-link primary" href="/#obras" (click)="openObras($event)">Analizar una carpeta</a></p></section>}
+            @else {<section class="empty"><h2>Estas fotos todavía no tienen detección.</h2><p>Analízalas para ver qué máquinas hay y cuándo estuvieron.</p>@if (obraSlug) {<p><a class="button-link primary" [href]="'/#obras/' + obraSlug">Analizar esta obra</a></p>}</section>}
           }
           @if (active()==='comparar') {
             @if (entries().length>1) {<compare-view #compare [apiBase]="apiBase" [entries]="entries()" [images]="s.detection?.images ?? null" [views]="s.detection?.filters?.views ?? []" [defaultRotation]="rotation()" (openPhoto)="showPhoto($event)"/>}
@@ -152,7 +151,7 @@ interface TimelineState {
                 <section class="panel export-report"><div><h2>Informe semanal</h2><p>Una página por semana con horas de draga, vagonetas, fotos recibidas y alertas de cámara. Se abre lista para imprimir o guardar en PDF.</p></div><a class="button-link primary" [href]="apiBase + '/weekly-report.html'" target="_blank" rel="noopener">Abrir informe semanal</a></section>
               }
             } @else {
-              <section class="empty"><h2>Estas fotos todavía no tienen detección.</h2><p>Analízalas para ver la línea de tiempo, el mapa de calor, el video y el informe.</p><p><a class="button-link primary" href="/#obras" (click)="openObras($event)">Analizar una carpeta</a></p></section>
+              <section class="empty"><h2>Estas fotos todavía no tienen detección.</h2><p>Analízalas para ver la línea de tiempo, el mapa de calor, el video y el informe.</p>@if (obraSlug) {<p><a class="button-link primary" [href]="'/#obras/' + obraSlug">Analizar esta obra</a></p>}</section>
             }
           }
           @if (s.detection?.filters?.error) {<p class="notice" role="alert">El filtro de detecciones no se aplicó: {{s.detection?.filters?.error}}</p>}
@@ -162,7 +161,7 @@ interface TimelineState {
             <span>La reproducción recorre las fotografías disponibles; el intervalo real entre capturas puede variar.</span>
             @if (s.inventory.source_url) {<a [href]="s.inventory.source_url" target="_blank" rel="noopener">Ver carpeta de origen ↗</a>}
           </footer>
-        } @else {<section class="empty"><h2>Aún no hay fotografías disponibles.</h2><p>La secuencia aparecerá cuando se configure e incorpore una colección real.</p>@if (s.obras_available && !obraSlug) {<p><a class="button-link primary" href="/#obras" (click)="openObras($event)">Analizar una carpeta de fotos</a></p>} @else if (obraSlug) {<p>Esta obra todavía no tiene fotos analizadas. <a [href]="'/#obras/' + obraSlug">Ver el avance</a></p>}<button (click)="reload()">Actualizar</button></section>}
+        } @else {<section class="empty"><h2>Aún no hay fotografías disponibles.</h2><p>La secuencia aparecerá cuando se configure e incorpore una colección real.</p>@if (obraSlug) {<p>Esta obra todavía no tiene fotos analizadas. <a [href]="'/#obras/' + obraSlug">Ver el avance</a></p>}<button (click)="reload()">Actualizar</button></section>}
       }
       }
       </main>
@@ -171,7 +170,7 @@ interface TimelineState {
 })
 export class App implements OnDestroy {
   readonly isMachinery = window.location.pathname.startsWith('/maquinaria/');
-  /** Obra creada desde la página: /obras/<obra>/ usa su propia API con las mismas pantallas. */
+  /** Obra registrada: /obras/<obra>/ usa su propia API con las mismas pantallas. */
   readonly obraSlug = window.location.pathname.match(/^\/obras\/([a-z0-9-]+)\//)?.[1] ?? null;
   readonly apiBase = this.isMachinery ? '/maquinaria/api' : this.obraSlug ? `/obras/${this.obraSlug}/api` : '/api';
   obrasPage = signal(!this.isMachinery && !this.obraSlug && window.location.hash.startsWith('#obras'));

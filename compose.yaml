@@ -8,16 +8,14 @@ services:
     environment:
       OBRA_CONFIG: ${OBRA_CONFIG:-/app/config.docker.json}
       OBRA_DRIVE_FOLDER_URL: ${OBRA_DRIVE_FOLDER_URL:-}
-      # «Obras»: obras nuevas creadas desde la página (ver docs/nueva-obra.md).
+      # «Obras»: obras ya registradas y su análisis (ver docs/obras.md).
       OBRA_OBRAS_DIR: /data/obras
-      OBRA_CARPETAS: /fotos
       OBRA_MODELS_DIR: /models
-      OBRA_GOOGLE_API_KEY: ${OBRA_GOOGLE_API_KEY:-}
     ports:
       - "${OBRA_BIND:-127.0.0.1}:8000:8000"
     volumes:
       - results:/data
-      # Carpeta (o disco) con las fotos de las obras, solo lectura. Por omisión ./fotos.
+      # Carpeta (o disco) con las fotos de las obras ya registradas, solo lectura. Por omisión ./fotos.
       - ${OBRA_FOTOS_PATH:-./fotos}:/fotos:ro
     init: true
     restart: unless-stopped

@@ -1,4 +1,7 @@
-"""Rutas de la página «Obras»: asistente de obra nueva, avance del análisis y visor por obra."""
+"""Rutas de la página «Obras»: lista de obras ya registradas, su análisis y el visor por obra.
+
+Crear obras nuevas desde la página (elegir carpeta o pegar un link de Drive) ya no existe.
+"""
 from fastapi import Body, HTTPException
 from fastapi.responses import JSONResponse, RedirectResponse
 
@@ -38,24 +41,7 @@ def register(app, obras, factory):
 
     @app.get("/api/obras")
     def list_obras():
-        return _json({"obras": obras.list(), "detector": obras.detector(),
-                      "carpetas": [str(r) for r in obras.roots()], "drive_con_clave": bool(obras.api_key)})
-
-    @app.get("/api/obras/carpetas")
-    def browse(ruta: str | None = None):
-        return _json(obras.browse(ruta))
-
-    @app.get("/api/obras/revisar-carpeta")
-    def inspect(ruta: str):
-        return _json(obras.inspect(ruta))
-
-    @app.post("/api/obras/revisar-drive")
-    def inspect_drive(data: dict = Body(...)):
-        return _json(obras.inspect_drive(str(data.get("url") or "")))
-
-    @app.post("/api/obras")
-    def create(data: dict = Body(...)):
-        return _json(obras.create(data), 201)
+        return _json({"obras": obras.list(), "detector": obras.detector()})
 
     @app.get("/api/obras/{slug}")
     def detail(slug: str):
@@ -80,10 +66,6 @@ def register(app, obras, factory):
     @app.post("/api/obras/{slug}/cancelar")
     def cancel(slug: str):
         return _json(guard(obras.cancel, slug))
-
-    @app.delete("/api/obras/{slug}")
-    def delete(slug: str):
-        return _json(guard(obras.delete, slug))
 
     @app.get("/obras/{slug}", include_in_schema=False)
     def obra_root(slug: str):

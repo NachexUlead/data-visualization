@@ -6,10 +6,6 @@ interface Camera { id: string; photos: number; dated: number; first: string | nu
 interface Detector { installed: boolean; model: string | null; coco_model: string | null; ready: boolean; message: string | null; }
 interface ObraSummary { slug: string; nombre: string; url: string; fotos: number | null; analizadas: number; creada: string; origen: { tipo: string; ruta?: string; url?: string }; cada_minutos: number; trabajo: Job | null; }
 interface ObraDetail extends ObraSummary { camaras: Camera[]; por_analizar: number; estimado_segundos: number; frecuencias: number[]; errores_lectura: number; detector: Detector; }
-interface Folder { name: string; path: string; photos_here: number; subfolders: number; }
-interface Browse { path: string | null; parent: string | null; folders: Folder[]; here: Folder | null; }
-interface FolderCheck { path: string; photos: number; bytes: number; cameras: Record<string, number>; truncated: boolean; free_bytes: number | null; estimate_seconds: number; }
-interface DriveCheck { photos: number; bytes: number; bytes_exact: boolean; cameras: Record<string, number>; free_bytes: number; needed_bytes: number; reserve_bytes: number; ok: boolean; warning: string | null; }
 
 const ACTIVE = ['en_cola', 'corriendo'];
 const STATE_LABELS: Record<string, string> = { en_cola: 'En cola', corriendo: 'Analizando', listo: 'Listo', error: 'Con error', cancelado: 'Cancelado', interrumpido: 'Interrumpido' };
@@ -20,8 +16,8 @@ const STATE_LABELS: Record<string, string> = { en_cola: 'En cola', corriendo: 'A
   template: `
     <div class="page-heading">
       <span class="eyebrow">OBRAS</span>
-      <h1>Analiza una carpeta de fotos.</h1>
-      <p>Elige la carpeta de una obra y el programa hace todo solo: ordena las fotos por fecha y cámara, deja fuera las malas, detecta dragas y vagonetas y arma la línea de tiempo y los resúmenes. Todo corre en esta computadora, sin internet ni servicios de pago.</p>
+      <h1>Tus obras.</h1>
+      <p>Abre una obra para ver su línea de tiempo y resúmenes, o vuelve a analizarla: el programa deja fuera las fotos malas, detecta dragas y vagonetas y calcula si cada draga trabaja. Todo corre en esta computadora, sin internet ni servicios de pago.</p>
     </div>
     @if (error()) {<p class="error" role="alert">{{error()}}</p>}
     @if (detector(); as d) { @if (!d.ready) {<p class="notice" role="status"><strong>Sin detector:</strong> {{d.message}}</p>} }
@@ -123,62 +119,10 @@ const STATE_LABELS: Record<string, string> = { en_cola: 'En cola', corriendo: 'A
           </div>
         }
 
-        <div class="danger-zone">
-          @if (!confirmDelete()) {<button type="button" class="subtle" (click)="confirmDelete.set(true)" [disabled]="running()">Quitar esta obra</button>}
-          @else {
-            <span>Se borran los resultados del análisis. Tus fotos originales no se tocan.</span>
-            <button type="button" class="subtle" (click)="remove(o.slug)">Sí, quitar</button>
-            <button type="button" class="subtle" (click)="confirmDelete.set(false)">No</button>
-          }
-        </div>
-      </section>
-    } @else if (creating()) {
-      <section class="obra-panel" aria-labelledby="new-title">
-        <button type="button" class="link back" (click)="openList()">← Todas las obras</button>
-        <h2 id="new-title">Nueva obra</h2>
-        <div class="source-tabs" role="radiogroup" aria-label="Origen de las fotos">
-          <label class="check"><input type="radio" name="origen" [checked]="kind() === 'carpeta'" (change)="kind.set('carpeta')"> Una carpeta de esta computadora o de la red</label>
-          <label class="check"><input type="radio" name="origen" [checked]="kind() === 'drive'" (change)="kind.set('drive')"> Un link de Google Drive</label>
-        </div>
-
-        @if (kind() === 'carpeta') {
-          @if (browse(); as b) {
-            @if (!b.folders.length && !b.path) {
-              <p class="notice">No hay carpetas compartidas con el programa. En el archivo <code>.env</code> pon <code>OBRA_FOTOS_PATH</code> con la carpeta donde guardas las fotos (por ejemplo <code>D:/Fotos</code>) y reinicia con <code>docker compose up -d</code>.</p>
-            } @else {
-              <div class="folder-browser">
-                <div class="folder-path">
-                  @if (b.path) {<button type="button" class="subtle" (click)="go(b.parent)">↑ Subir</button><code>{{b.path}}</code>} @else {<span>Carpetas compartidas</span>}
-                </div>
-                <ul>
-                  @for (f of b.folders; track f.path) {
-                    <li><button type="button" class="folder" (click)="go(f.path)"><span aria-hidden="true">📁</span> {{f.name}} <small>{{f.photos_here ? f.photos_here + ' fotos' : ''}}{{f.photos_here && f.subfolders ? ' · ' : ''}}{{f.subfolders ? f.subfolders + ' carpetas' : ''}}</small></button></li>
-                  } @empty {<li class="hint">Sin subcarpetas.</li>}
-                </ul>
-                @if (b.path) {<button type="button" (click)="checkFolder(b.path)" [disabled]="busy()">Usar esta carpeta</button>}
-              </div>
-            }
-          }
-          @if (folderCheck(); as f) {
-            <p class="check-result">@if (f.photos) {<strong>{{f.photos}} fotos</strong> ({{size(f.bytes)}}) en {{cameraCount(f.cameras)}}.@if (f.truncated) { Hay más; se leerán todas al crear la obra.} No se copian: el programa las lee de su lugar.} @else {Esta carpeta no tiene fotos.}</p>
-          }
-        } @else {
-          <label class="wide">Link de la carpeta de Drive<input type="url" placeholder="https://drive.google.com/drive/folders/…" [value]="driveUrl()" (input)="driveUrl.set(value($event)); driveCheck.set(null)"></label>
-          <button type="button" (click)="checkDrive()" [disabled]="busy() || !driveUrl()">Revisar link</button>
-          <p class="hint">La carpeta debe estar compartida como «Cualquier persona con el enlace». Las fotos se bajan una vez a la carpeta de resultados. Si ya tienes Google Drive para escritorio, es mejor elegir la carpeta como carpeta normal: no ocupa disco extra.</p>
-          @if (driveCheck(); as d) {
-            <p class="check-result" [class.warn]="!d.ok"><strong>{{d.photos}} fotos</strong> ({{d.bytes_exact ? '' : 'unos '}}{{size(d.bytes)}}) en {{cameraCount(d.cameras)}}. Espacio libre: {{size(d.free_bytes)}}.@if (!d.ok) { No alcanza: se necesita dejar al menos {{size(d.reserve_bytes)}} libres.}</p>
-            @if (d.warning) {<p class="hint">{{d.warning}}</p>}
-          }
-        }
-
-        <label class="wide">Nombre de la obra<input type="text" maxlength="80" [value]="name()" (input)="name.set(value($event))" placeholder="Por ejemplo: Puente sobre el río Frío"></label>
-        <button type="button" class="primary" (click)="create()" [disabled]="!canCreate() || busy()">Crear obra y leer las fotos</button>
       </section>
     } @else {
       <div class="obra-list-head">
         <h2>Tus obras</h2>
-        <button type="button" class="primary" (click)="startNew()">+ Nueva obra</button>
       </div>
       @if (obras().length) {
         <div class="activity-cards">
@@ -198,7 +142,7 @@ const STATE_LABELS: Record<string, string> = { en_cola: 'En cola', corriendo: 'A
           }
         </div>
       } @else if (loaded()) {
-        <p class="empty">Todavía no hay obras. Pulsa «Nueva obra» y elige la carpeta con las fotos.</p>
+        <p class="empty">Todavía no hay obras registradas.</p>
       }
     }
   `,
@@ -207,22 +151,13 @@ export class ObrasPage implements OnDestroy {
   obras = signal<ObraSummary[]>([]);
   detector = signal<Detector | null>(null);
   detail = signal<ObraDetail | null>(null);
-  creating = signal(false);
   loaded = signal(false);
   error = signal('');
   busy = signal(false);
-  kind = signal<'carpeta' | 'drive'>('carpeta');
-  browse = signal<Browse | null>(null);
-  folderCheck = signal<FolderCheck | null>(null);
-  driveUrl = signal('');
-  driveCheck = signal<DriveCheck | null>(null);
-  name = signal('');
   zoneCam = signal<Camera | null>(null);
   points = signal<number[][]>([]);
   zoneForAll = signal(false);
-  confirmDelete = signal(false);
   running = computed(() => { const job = this.detail()?.trabajo; return !!job && this.active(job); });
-  canCreate = computed(() => !!this.name().trim() && (this.kind() === 'carpeta' ? !!this.folderCheck()?.photos : !!this.driveCheck()?.ok && !!this.driveCheck()?.photos));
   svgPoints = computed(() => this.points().map(p => `${p[0] * 1000},${p[1] * 1000}`).join(' '));
   private timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -240,7 +175,6 @@ export class ObrasPage implements OnDestroy {
   planLabel(job: Job) { return job.plan === 'preparar' ? 'Lectura de la carpeta' : job.plan === 'zonas' ? 'Actualizar zonas' : 'Análisis'; }
   mark(state: string) { return state === 'listo' ? '✓' : state === 'corriendo' ? '✱' : state === 'omitido' ? '–' : state === 'detenido' ? '✕' : '○'; }
   cameraName(cam: Camera) { return cam.id === '.' ? 'Cámara principal' : cam.id; }
-  cameraCount(cameras: Record<string, number>) { const n = Object.keys(cameras).length; return n === 1 ? '1 cámara' : `${n} cámaras`; }
   origin(o: ObraSummary) { return o.origen.tipo === 'drive' ? 'Google Drive' : o.origen.ruta ?? ''; }
   rotation(cam: Camera) { return cam.rotation; }
   range(cam: Camera) {
@@ -251,10 +185,6 @@ export class ObrasPage implements OnDestroy {
     const state = o.trabajo?.plan === 'analizar' ? o.trabajo.estado : null;
     if (state === 'cancelado' || state === 'interrumpido' || state === 'error') return 'Seguir analizando';
     return o.analizadas ? 'Analizar de nuevo' : 'Analizar';
-  }
-  size(bytes: number) {
-    if (bytes >= 1024 ** 3) return (bytes / 1024 ** 3).toFixed(1).replace('.', ',') + ' GB';
-    return Math.max(1, Math.round(bytes / 1024 ** 2)) + ' MB';
   }
   duration(seconds: number) {
     if (seconds < 90) return 'menos de 2 minutos';
@@ -289,12 +219,11 @@ export class ObrasPage implements OnDestroy {
     finally { this.loaded.set(true); }
   }
   openList() {
-    this.detail.set(null); this.creating.set(false); this.zoneCam.set(null); this.confirmDelete.set(false);
+    this.detail.set(null); this.zoneCam.set(null);
     history.replaceState(null, '', '#obras');
     void this.loadList();
   }
   async openObra(slug: string) {
-    this.creating.set(false); this.confirmDelete.set(false);
     history.replaceState(null, '', '#obras/' + slug);
     await this.run(() => this.refreshDetail(slug));
   }
@@ -303,38 +232,6 @@ export class ObrasPage implements OnDestroy {
     const data = await this.call<ObraDetail>('/api/obras/' + slug);
     this.detail.set(data); this.detector.set(data.detector);
     this.schedule(!!data.trabajo && this.active(data.trabajo));
-  }
-  startNew() {
-    this.creating.set(true); this.folderCheck.set(null); this.driveCheck.set(null); this.name.set('');
-    void this.go(null);
-  }
-  async go(path: string | null) {
-    this.folderCheck.set(null);
-    await this.run(async () => {
-      this.browse.set(await this.call<Browse>('/api/obras/carpetas' + (path ? '?ruta=' + encodeURIComponent(path) : '')));
-    });
-  }
-  async checkFolder(path: string) {
-    await this.run(async () => {
-      const result = await this.call<FolderCheck>('/api/obras/revisar-carpeta?ruta=' + encodeURIComponent(path));
-      this.folderCheck.set(result);
-      if (!this.name()) this.name.set(path.split('/').filter(Boolean).pop() || '');
-    });
-  }
-  async checkDrive() {
-    await this.run(async () => {
-      this.driveCheck.set(await this.call<DriveCheck>('/api/obras/revisar-drive', { method: 'POST', body: JSON.stringify({ url: this.driveUrl() }) }));
-    });
-  }
-  async create() {
-    const origen = this.kind() === 'carpeta' ? { tipo: 'carpeta', ruta: this.folderCheck()?.path } : { tipo: 'drive', url: this.driveUrl() };
-    await this.run(async () => {
-      const obra = await this.call<ObraDetail>('/api/obras', { method: 'POST', body: JSON.stringify({ nombre: this.name().trim(), origen }) });
-      this.creating.set(false);
-      history.replaceState(null, '', '#obras/' + obra.slug);
-      this.detail.set(obra);
-      this.schedule(true);
-    });
   }
   private async put(slug: string, body: object) {
     await this.run(async () => {
@@ -351,12 +248,6 @@ export class ObrasPage implements OnDestroy {
   }
   async cancel(slug: string) {
     await this.run(async () => { await this.call('/api/obras/' + slug + '/cancelar', { method: 'POST' }); });
-  }
-  async remove(slug: string) {
-    await this.run(async () => {
-      await this.call('/api/obras/' + slug, { method: 'DELETE' });
-      this.openList();
-    });
   }
   editZone(cam: Camera) { this.zoneCam.set(cam); this.zoneForAll.set(false); this.points.set(cam.zone ? cam.zone.map(p => [...p]) : []); }
   addPoint(event: MouseEvent) {

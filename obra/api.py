@@ -350,7 +350,7 @@ def create_app(config_path=None, *, pilot_config=None, obras=None):
         app.mount("/maquinaria", create_app(pilot_config), name="machinery")
 
     if obras is not None:
-        # «Obras»: asistente de obra nueva y un visor por obra en /obras/<obra>/.
+        # «Obras»: obras ya registradas y un visor por obra en /obras/<obra>/.
         from .obras_api import register as register_obras
         register_obras(app, obras, create_app)
 

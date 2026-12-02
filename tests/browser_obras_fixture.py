@@ -1,7 +1,8 @@
-"""Servidor temporal para probar «Nueva obra» en el navegador.
+"""Servidor temporal para probar la página «Obras» en el navegador.
 
 Fotos sintéticas de dos cámaras y un detector de mentira (marca una draga en cada foto, un
-poco más lento para ver la barra de progreso). Nunca usa datos ni pesos del proyecto.
+poco más lento para ver la barra de progreso). La obra se registra en disco antes de arrancar,
+como las que ya existen: la página no crea obras. Nunca usa datos ni pesos del proyecto.
 """
 import shutil
 import sys
@@ -15,6 +16,7 @@ from PIL import Image, ImageDraw
 
 from obra.api import create_app
 from obra.obras import Obras
+from obras_helpers import register
 
 ROOT = Path('/tmp/obra-obras-fixture')
 
@@ -39,7 +41,6 @@ def photos():
                     if flip:
                         image = image.rotate(180)
                     image.save(folder / f'202603{day}_{hour:02d}{minute:02d}00.jpg', quality=80)
-    (ROOT / 'fotos' / 'Otra carpeta vacía').mkdir()
 
 
 def fake_detector():
@@ -60,5 +61,6 @@ if __name__ == '__main__':
     models.mkdir()
     (models / 'yolo26l_construction_v1.pt').write_bytes(b'pesos de prueba')
     fake_detector()
-    obras = Obras(ROOT / 'data' / 'obras', [ROOT / 'fotos'], models, reserve_bytes=0)
+    obras = Obras(ROOT / 'data' / 'obras', models)
+    register(obras, 'puente-rio-frio', 'Puente Río Frío', ROOT / 'fotos' / 'Puente Río Frío')
     uvicorn.run(create_app(ROOT / 'main.json', obras=obras), host='127.0.0.1', port=8000, log_level='warning')

@@ -75,7 +75,7 @@ Los pesos no están en Git. Están en la [carpeta compartida de pesos y datos](h
 
 | Archivo | Ruta en el repositorio | Qué es | Tamaño | SHA-256 |
 | --- | --- | --- | ---: | --- |
-| `yolo26l_construction_v1.pt` | `models/yolo26l_construction_v1.pt` | SiteSense YOLO26l, el detector del visor y de «Nueva obra» | 52 990 373 B | `ce1fb6dfb686709724eb354313a62d5661d371dc34712034e9cf0adc636af12f` |
+| `yolo26l_construction_v1.pt` | `models/yolo26l_construction_v1.pt` | SiteSense YOLO26l, el detector del visor y de la página Obras | 52 990 373 B | `ce1fb6dfb686709724eb354313a62d5661d371dc34712034e9cf0adc636af12f` |
 | `obra-real.pt` | `models/obra-real.pt` | YOLO11s reentrenado con fotos reales: veto de retroexcavadoras y segundo modelo de la cola de Revisión (experimental) | 19 169 242 B | `5f90a33c1481761b3e6eb668083670e9fdb466ffc9e393a40e96b86fefcbb3dd` |
 | `yolo11n.pt` | `models/yolo11n.pt` | YOLO11n COCO de Ultralytics, para separar los vehículos que solo pasan | 5 613 764 B | `0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1` |
 | `dinov2-small-uint8.onnx` | `models/dinov2-small-uint8.onnx` | DINOv2 Small ONNX uint8, para «Buscar fotos similares» y para agrupar vistas en la cola de Revisión | 22 393 453 B | `6d10d812e13012b8a0c9f29c04db0b06d6704270649cea734443ed0a9c764312` |
@@ -103,10 +103,9 @@ COMPOSE_PATH_SEPARATOR=:
 COMPOSE_FILE=compose.yaml:compose.detection.yaml
 ```
 
-- `OBRA_FOTOS_PATH` es la carpeta o el disco con las fotos de las obras. Tiene que existir, aunque esté vacía, y el programa solo la lee.
+- `OBRA_FOTOS_PATH` es la carpeta o el disco con las fotos de las obras ya registradas. Tiene que existir, aunque esté vacía, y el programa solo la lee.
 - `compose.detection.yaml` agrega el detector: Ultralytics y PyTorch para CPU.
 - Agrega `compose.maquinaria.yaml` a `COMPOSE_FILE` solo si tienes la carpeta del piloto `data/maquinaria-audit/`, que no se comparte porque son fotos reales.
-- `OBRA_GOOGLE_API_KEY` es opcional (ver [nueva-obra.md](nueva-obra.md)).
 
 ### 4. Levantar el proyecto
 
@@ -116,15 +115,14 @@ docker compose up -d --build
 
 La primera vez tarda unos minutos y ocupa unos 2,8 GB en Docker. Después abre http://127.0.0.1:8000. Sigue siendo un solo servicio, `obra`, en el puerto 8000.
 
-Para comprobar el código sin levantar nada, corre `docker build --target test -t obra-en-el-tiempo:test .`. Debe dar **225 passed**.
+Para comprobar el código sin levantar nada, corre `docker build --target test -t obra-en-el-tiempo:test .`. Debe dar **249 passed**.
 
 ### 5. Qué probar en cada pestaña
 
 | Pestaña | Qué hacer | Qué debería pasar |
 | --- | --- | --- |
-| **Obras** (http://127.0.0.1:8000/#obras) | Copia 3 o 4 fotos a una subcarpeta de `OBRA_FOTOS_PATH`. Pulsa **Nueva obra**, elige la carpeta y pulsa **Crear obra y leer las fotos**. Si la cámara está de cabeza, marca **Está al revés** y pulsa **Analizar** | La barra pasa por control de calidad, detección, vehículos de paso y trabajando/parada. Con 4 fotos tarda menos de un minuto en CPU. El encabezado dice qué detector se usó (`yolo26l_construction_v1.pt`) |
-| **Obras**, con un link de Drive | Elige **Un link de Google Drive**, pega una carpeta pública y pulsa **Revisar link** | Cuenta las fotos y el espacio que ocupan. Las carpetas con más de 20 000 fotos se rechazan: usa una subcarpeta o Google Drive para escritorio. Con una carpeta de un día de proeri (81 fotos) la bajada tarda unos 2 minutos |
-| **Abrir** la obra creada | Línea de tiempo, mapa de calor, comparar fechas, informe semanal y **Video timelapse** | El mapa de calor trae leyenda con letras normales. El video de 20 fotos pesa alrededor de 1 MB y se baja desde la lista |
+| **Obras** (http://127.0.0.1:8000/#obras) | Pulsa **Configurar y analizar** en una obra ya registrada (por ejemplo Proeri dias completos). Si la cámara está de cabeza, marca **Está al revés** y pulsa **Analizar** | La barra pasa por control de calidad, detección, vehículos de paso y trabajando/parada. No hay botón **Nueva obra**: la página ya no crea obras |
+| **Abrir** una obra | Línea de tiempo, mapa de calor, comparar fechas, informe semanal y **Video timelapse** | El mapa de calor trae leyenda con letras normales. El video de 20 fotos pesa alrededor de 1 MB y se baja desde la lista |
 | **Obra** (http://127.0.0.1:8000/) | Visor principal | Sin `OBRA_CONFIG` ni fotos configuradas, sale vacío. Es lo esperado |
 | **Maquinaria** y **Revisión** | Solo con `data/maquinaria-audit/`. Sin esa carpeta se prueban con las obras sintéticas de los pasos 2 y 3 de arriba | En Revisión, las cajas quedan sobre la foto y los botones de clase tienen su color |
 
@@ -154,7 +152,7 @@ Ordenado como se aplicó. Cada parte tiene su documento en `docs/` y sus pruebas
 | 16 | `fix: estilos de Revisión…` | Arreglos encontrados al escribir esta guía (ver abajo) | — |
 | 17 | `feat: veto de retroexcavadoras…` | `obra backhoe-layer` y `backhoe-veto-sweep`: el modelo reentrenado anula una draga dudosa que en realidad es retroexcavadora | [veto-retroexcavadoras.md](veto-retroexcavadoras.md) |
 | 18 | `feat: detectar cámara movida…` y `fix: calibrar cámara movida…` | Compara cada foto con la vista de referencia de su tramo. Umbrales calibrados con fotos reales: parecido 0,25 y corrimiento 15 % | [camara-movida.md](camara-movida.md) |
-| 19 | `feat: Nueva obra desde la página…` | Pestaña Obras: elegir una carpeta o un link de Drive y analizar todo con barra de avance | [nueva-obra.md](nueva-obra.md) |
+| 19 | `feat: Nueva obra desde la página…` | Pestaña Obras con barra de avance. Crear obras desde la página (carpeta o link de Drive) se quitó después; quedan ver y analizar las obras ya registradas | [obras.md](obras.md) |
 | 20 | `feat: video timelapse…` | MP4 por obra y vista, por partes y cuidando el disco | [timelapse.md](timelapse.md) |
 
 Archivos nuevos en el backend: `obra/` (`activity.py`, `detection_filters.py`, `daily_report.py`, `periods.py`, `quality.py`, `work_state.py`, `heatmap.py`, `backup.py`, `weekly_report.py`, `passing_vehicles.py`, `review_queue.py`, `reid_eval.py`). En el frontend: componentes nuevos para línea de tiempo, mapa de calor, comparar y revisión en `frontend/src/`.

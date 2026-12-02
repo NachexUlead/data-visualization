@@ -1,4 +1,4 @@
-"""«Nueva obra»: elegir una carpeta de fotos (o pegar un link de Drive) y que el sistema haga todo.
+"""«Obras»: ver y analizar las obras que ya están registradas.
 
 Cada obra vive en su propia carpeta dentro de ``OBRA_OBRAS_DIR`` (``/data/obras`` en Docker):
 
@@ -6,14 +6,13 @@ Cada obra vive en su propia carpeta dentro de ``OBRA_OBRAS_DIR`` (``/data/obras`
 - ``config.json``: configuración normal del proyecto (la misma que usan ``obra …`` y el visor).
 - ``trabajo.json``: el análisis en curso o el último, con su avance por paso.
 - ``resultados/``: inventario, calidad, detecciones, capas y demás, como cualquier colección.
-- ``fotos/``: solo si las fotos vinieron de Drive (se bajan una vez).
 
 El visor de cada obra queda en ``/obras/<obra>/`` con las mismas pantallas que la colección
 principal: línea de tiempo, resumen diario, mapa de calor, comparar fechas, informe semanal.
 
-Las carpetas locales solo se pueden elegir dentro de ``OBRA_CARPETAS`` (en Docker, ``/fotos``,
-montada en modo de solo lectura). El análisis corre en la misma computadora, en CPU, con los
-pesos que haya en ``OBRA_MODELS_DIR``; no usa internet ni servicios de pago.
+La página no crea obras nuevas ni baja fotos de Drive: solo muestra y analiza las que ya existen.
+El análisis corre en la misma computadora, en CPU, con los pesos que haya en ``OBRA_MODELS_DIR``;
+no usa internet ni servicios de pago.
 
 El análisis es incremental: las detecciones se guardan foto por foto, así que al cancelar o si
 se reinicia el servidor, «Analizar» sigue donde quedó.
@@ -21,22 +20,16 @@ se reinicia el servidor, «Analizar» sigue donde quedó.
 import importlib.util
 import os
 import re
-import shutil
 import sys
 import threading
 import time
-import unicodedata
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from .inventory import EXTENSIONS
 from .storage import now, read_json, settings, source_key, write_json
 
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,59}$")
-RESERVED = {"carpetas", "revisar-carpeta", "revisar-drive", "api", "maquinaria"}
-RESERVE_BYTES = 2 * 1024 ** 3
 # Estimación inicial para SiteSense YOLO26l a 640 px en CPU; se corrige con el tiempo real medido.
 SECONDS_PER_PHOTO = 1.5
 DETECTOR_PREFERENCE = ("yolo26l_construction_v1.pt",)
@@ -51,7 +44,6 @@ DEFAULT_FILTERS = {
     "duplicates": {"containment": 0.8, "cross_class_iou": 0.7},
 }
 STEP_LABELS = {
-    "descargar": "Bajar las fotos de Drive",
     "inventario": "Leer la carpeta y ordenar por fecha y cámara",
     "calidad": "Control de calidad: noche, borrosas, cámara movida",
     "deteccion": "Detectar dragas y vagonetas",
@@ -73,30 +65,6 @@ def _has_ultralytics():
         return importlib.util.find_spec("ultralytics") is not None
     except (ImportError, ValueError):
         return False
-
-
-def slugify(name):
-    text = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
-    return re.sub(r"[^a-z0-9]+", "-", text).strip("-")[:50] or "obra"
-
-
-def count_photos(folder, limit=200000):
-    """Cuenta fotos y bytes bajo ``folder`` sin abrirlas; por subcarpeta (cada una, una cámara)."""
-    photos, size, cameras = 0, 0, defaultdict(int)
-    for parent, dirs, files in os.walk(folder, followlinks=False):
-        dirs[:] = sorted(d for d in dirs if not d.startswith(".") and not (Path(parent) / d).is_symlink())
-        for name in files:
-            if Path(name).suffix.lower() in EXTENSIONS and not name.startswith("."):
-                p = Path(parent) / name
-                try:
-                    size += p.stat().st_size
-                except OSError:
-                    continue
-                photos += 1
-                cameras[Path(parent).relative_to(folder).as_posix()] += 1
-                if photos >= limit:
-                    return {"photos": photos, "bytes": size, "cameras": dict(cameras), "truncated": True}
-    return {"photos": photos, "bytes": size, "cameras": dict(cameras), "truncated": False}
 
 
 def thin(entries, minutes):
@@ -129,13 +97,9 @@ def class_mapping(names):
 
 
 class Obras:
-    def __init__(self, base, folder_roots=("/fotos",), models_dir="/models", reserve_bytes=RESERVE_BYTES,
-                 api_key=None):
+    def __init__(self, base, models_dir="/models"):
         self.base = Path(base)
-        self.folder_roots = [Path(r) for r in folder_roots if str(r).strip()]
         self.models_dir = Path(models_dir) if models_dir else None
-        self.reserve = reserve_bytes
-        self.api_key = api_key
         self._lock = threading.Lock()
         self._thread = None
         self._running = None
@@ -149,77 +113,7 @@ class Obras:
                 base = settings(main_config or os.environ.get("OBRA_CONFIG", "config.local.json"))["out"] / "obras"
             except ValueError:
                 base = Path("data") / "obras"
-        roots = [r for r in os.environ.get("OBRA_CARPETAS", "/fotos").split(os.pathsep) if r]
-        return cls(base, roots, os.environ.get("OBRA_MODELS_DIR", "/models"),
-                   api_key=os.environ.get("OBRA_GOOGLE_API_KEY") or None)
-
-    # ------------------------------------------------------------ carpetas
-
-    def roots(self):
-        return [r.resolve() for r in self.folder_roots if r.is_dir()]
-
-    def allowed(self, path):
-        if not path:
-            raise ValueError("Elige una carpeta.")
-        p = Path(path).resolve()
-        if not any(p == r or p.is_relative_to(r) for r in self.roots()):
-            raise ValueError("Esa carpeta no está entre las carpetas compartidas con el programa.")
-        if not p.is_dir():
-            raise ValueError("La carpeta no existe.")
-        return p
-
-    def browse(self, path=None):
-        """Subcarpetas de una carpeta compartida, con cuántas fotos tiene cada una directamente."""
-        def info(p):
-            direct = 0
-            subfolders = 0
-            try:
-                with os.scandir(p) as items:
-                    for n, item in enumerate(items):
-                        if n > 5000:
-                            break
-                        if item.name.startswith("."):
-                            continue
-                        if item.is_dir(follow_symlinks=False):
-                            subfolders += 1
-                        elif Path(item.name).suffix.lower() in EXTENSIONS:
-                            direct += 1
-            except OSError:
-                pass
-            return {"name": p.name or str(p), "path": str(p), "photos_here": direct, "subfolders": subfolders}
-        if not path:
-            return {"path": None, "parent": None, "folders": [info(r) for r in self.roots()], "here": None}
-        p = self.allowed(path)
-        children = []
-        try:
-            children = sorted((c for c in p.iterdir() if c.is_dir() and not c.is_symlink() and not c.name.startswith(".")),
-                              key=lambda c: c.name.lower())
-        except OSError as exc:
-            raise ValueError(f"No se pudo abrir la carpeta: {exc.strerror or exc}") from exc
-        parent = p.parent if any(p != r and p.is_relative_to(r) for r in self.roots()) else None
-        return {"path": str(p), "parent": str(parent) if parent else None,
-                "folders": [info(c) for c in children[:500]], "here": info(p)}
-
-    def inspect(self, path):
-        p = self.allowed(path)
-        counted = count_photos(p)
-        free = shutil.disk_usage(self.base if self.base.exists() else self.base.parent).free if self.base.parent.exists() else None
-        return {"path": str(p), **counted, "free_bytes": free,
-                "estimate_seconds": round(counted["photos"] * SECONDS_PER_PHOTO)}
-
-    def inspect_drive(self, url):
-        from .drive_descarga import list_folder, space_check
-        listing = list_folder(url, self.api_key)
-        self.base.mkdir(parents=True, exist_ok=True)
-        space = space_check(self.base, listing["bytes"], self.reserve)
-        cameras = defaultdict(int)
-        for photo in listing["photos"]:
-            cameras[str(Path(photo["path"]).parent.as_posix())] += 1
-        return {"folder_id": listing["folder_id"], "method": listing["method"], "photos": len(listing["photos"]),
-                "bytes": listing["bytes"], "bytes_exact": listing["bytes_exact"], "cameras": dict(cameras),
-                "other_files": listing["other_files"], **space,
-                "warning": None if listing["method"] == "api" else
-                "Sin clave de Google, Drive puede mostrar menos fotos de las que hay. Compara este número con el de la carpeta en Drive."}
+        return cls(base, os.environ.get("OBRA_MODELS_DIR", "/models"))
 
     # ------------------------------------------------------------ modelos
 
@@ -234,7 +128,7 @@ class Obras:
         message = None
         if not installed:
             message = ("Este servidor no tiene el detector instalado. Arráncalo con compose.detection.yaml "
-                       "(ver docs/nueva-obra.md); lo demás funciona igual.")
+                       "(ver docs/obras.md); lo demás funciona igual.")
         elif not chosen:
             message = (f"No encontré los pesos de SiteSense ({DETECTOR_PREFERENCE[0]}) en la carpeta de modelos. "
                        "Cópialos ahí o indica otro archivo con OBRA_DETECTOR.")
@@ -257,64 +151,6 @@ class Obras:
 
     def config(self, slug):
         return settings(self.config_path(slug))
-
-    def create(self, data):
-        name = str(data.get("nombre") or "").strip()
-        if not 1 <= len(name) <= 80:
-            raise ValueError("Ponle un nombre a la obra (hasta 80 letras).")
-        zone = data.get("zona_horaria") or "America/Costa_Rica"
-        try:
-            ZoneInfo(zone)
-        except (ZoneInfoNotFoundError, ValueError) as exc:
-            raise ValueError("Zona horaria no válida.") from exc
-        origin = data.get("origen") or {}
-        kind = origin.get("tipo")
-        if kind == "carpeta":
-            folder = self.allowed(origin.get("ruta"))
-            if not count_photos(folder, limit=1)["photos"]:
-                raise ValueError("Esa carpeta no tiene fotos (JPG, PNG, TIFF, WEBP o BMP).")
-            source = {"tipo": "carpeta", "ruta": str(folder)}
-        elif kind == "drive":
-            from .drive import folder_id_from_url
-            try:
-                folder_id = folder_id_from_url(str(origin.get("url") or "").strip())
-            except ValueError:
-                raise ValueError("Pega el link de una carpeta de Drive: https://drive.google.com/drive/folders/…") from None
-            source = {"tipo": "drive", "url": f"https://drive.google.com/drive/folders/{folder_id}", "folder_id": folder_id}
-        else:
-            raise ValueError("Elige una carpeta o pega un link de Drive.")
-        self.base.mkdir(parents=True, exist_ok=True)
-        with self._lock:
-            slug, n = slugify(name), 2
-            if slug in RESERVED:
-                slug = f"{slug}-obra"
-            while (self.base / slug).exists():
-                slug, n = f"{slugify(name)[:46]}-{n}", n + 1
-            path = self.base / slug
-            path.mkdir()
-            images_root = source["ruta"] if kind == "carpeta" else str((path / "fotos").resolve())
-            if kind == "drive":
-                (path / "fotos").mkdir()
-            write_json(path / "config.json", {
-                "obra_name": name, "images_root": images_root, "output_dir": "resultados",
-                "capture_timezone": zone, "filename_format": None, "gap_minutes": 120,
-                "control_path_column": None, "exif_dates": True, "camera_rotation": {"*": 0},
-                # De noche no hay nada que ver: esas fotos se saltan sin abrirlas.
-                "daylight": ["05:30", "18:00"],
-                "detection_filters": DEFAULT_FILTERS, "daily_report": {"obra_name": name}})
-            write_json(path / "obra.json", {"slug": slug, "nombre": name, "creada": now(), "origen": source,
-                                            "cada_minutos": 15, "zonas": {}})
-        self.start(slug, "preparar")
-        return self.detail(slug)
-
-    def delete(self, slug):
-        path = self.folder(slug)
-        if self._running == slug:
-            raise ValueError("Cancela el análisis antes de quitar la obra.")
-        if not path.resolve().is_relative_to(self.base.resolve()):
-            raise ValueError("Ruta de obra no válida.")
-        shutil.rmtree(path)
-        return {"quitada": slug}
 
     def job(self, slug):
         value = read_json(self.folder(slug) / "trabajo.json")
@@ -479,8 +315,6 @@ class Obras:
             if plan == "analizar" and not read_json(self.config(slug)["out"] / "inventory.json"):
                 raise ValueError("Primero hay que leer la carpeta.")
             steps = list(PLANS[plan])
-            if plan == "preparar" and read_json(self.folder(slug) / "obra.json")["origen"]["tipo"] == "drive":
-                steps.insert(0, "descargar")
             job = {"plan": plan, "estado": "en_cola", "inicio": now(), "fin": None, "mensaje": None,
                    "pasos": [{"id": s, "titulo": STEP_LABELS[s], "estado": "pendiente", "hechos": 0, "total": None,
                               "nota": None} for s in steps]}
@@ -558,20 +392,6 @@ class Obras:
             self._running = None
 
     # Cada paso devuelve una nota corta para la página (o None).
-
-    def _step_descargar(self, slug, progress):
-        from .drive_descarga import download, list_folder
-        obra = read_json(self.folder(slug) / "obra.json")
-        listing = list_folder(obra["origen"]["url"], self.api_key)
-        if not listing["photos"]:
-            raise ValueError("La carpeta de Drive no tiene fotos que se puedan leer.")
-        result = download(listing, self.folder(slug) / "fotos", self.reserve, progress, self._cancel.is_set)
-        if self._cancel.is_set():
-            raise Cancelled()
-        note = f"{result['downloaded']} fotos bajadas, {result['already_there']} ya estaban"
-        if result["failed"]:
-            note += f", {result['failed']} no se pudieron bajar"
-        return note + "."
 
     def _step_inventario(self, slug, progress):
         from .inventory import scan

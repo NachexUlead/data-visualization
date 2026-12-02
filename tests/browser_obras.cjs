@@ -1,5 +1,5 @@
-// «Nueva obra»: elegir carpeta, crear, girar una cámara, analizar con barra de progreso,
-// abrir el visor de la obra, dibujar la zona y ver la página en teléfono.
+// «Obras»: obra ya registrada, girar una cámara, analizar con barra de progreso, dibujar la zona,
+// abrir el visor de la obra y ver la página en teléfono. Comprueba que ya no se pueden crear obras.
 // Servidor: python tests/browser_obras_fixture.py (fotos sintéticas, detector de mentira).
 let chromium;
 try { ({chromium} = require('/qa/node_modules/playwright')); } catch { ({chromium} = require('playwright')); }
@@ -15,32 +15,26 @@ const shots = process.env.OBRA_SCREENSHOTS;
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(base, {waitUntil: 'domcontentloaded'});
 
-  // Página principal vacía: invita a analizar una carpeta.
-  await page.getByRole('link', {name: 'Analizar una carpeta de fotos'}).click();
-  await page.getByRole('heading', {name: 'Analiza una carpeta de fotos.'}).waitFor();
-  await page.getByText('Todavía no hay obras').waitFor();
-  await page.getByRole('button', {name: '+ Nueva obra'}).click();
+  // La página principal ya no invita a crear obras; «Todas las obras» lleva a la lista.
+  await page.getByRole('link', {name: 'Todas las obras'}).first().waitFor();
+  assert.equal(await page.getByRole('link', {name: /Analizar una carpeta/}).count(), 0);
+  await page.getByRole('link', {name: 'Todas las obras'}).first().click();
+  await page.getByRole('heading', {name: 'Tus obras', exact: true}).waitFor();
+  assert.equal(await page.getByRole('button', {name: /Nueva obra/}).count(), 0);
+  await page.getByText(/90 fotos · 0 analizadas/).waitFor();
+  await page.getByRole('button', {name: 'Configurar y analizar'}).click();
 
-  // Elegir la carpeta navegando.
-  await page.getByRole('button', {name: /fotos/}).first().click();
-  await page.getByRole('button', {name: /Puente Río Frío/}).click();
-  await page.getByRole('button', {name: 'Usar esta carpeta'}).click();
-  await page.getByText(/90 fotos/).waitFor();
-  await page.getByText(/en 2 cámaras/).waitFor();
-  assert.equal(await page.getByLabel('Nombre de la obra').inputValue(), 'Puente Río Frío');
-  if (shots) await page.screenshot({path: `${shots}/obras-1-elegir-carpeta.png`, fullPage: true});
-  await page.getByRole('button', {name: 'Crear obra y leer las fotos'}).click();
-
-  // Lectura de la carpeta y cámaras.
+  // Cámaras de la obra ya leída.
   await page.getByRole('heading', {name: 'Puente Río Frío'}).waitFor();
   await page.getByText('Lectura de la carpeta: Listo').waitFor({timeout: 20000});
   await page.getByText(/90 fotos en 2 cámaras/).waitFor();
+  assert.equal(await page.getByRole('button', {name: 'Quitar esta obra'}).count(), 0);
   const sur = page.locator('figure.camera-card', {hasText: 'camara-sur'});
   await sur.getByLabel('Está al revés (girar 180°)').check();
   await page.waitForFunction(() => document.querySelectorAll('figure.camera-card img.rotated').length === 1);
   await page.getByLabel('Fotos a analizar').selectOption('0');
   await page.getByText(/Se analizarán 90 fotos/).waitFor();
-  if (shots) await page.screenshot({path: `${shots}/obras-2-camaras.png`, fullPage: true});
+  if (shots) await page.screenshot({path: `${shots}/obras-1-camaras.png`, fullPage: true});
 
   // Analizar: barra de progreso con «X de Y fotos».
   await page.getByRole('button', {name: 'Analizar', exact: true}).click();
@@ -75,7 +69,7 @@ const shots = process.env.OBRA_SCREENSHOTS;
   await page.getByRole('heading', {name: 'Mapa de calor de maquinaria'}).waitFor({timeout: 20000});
   if (shots) await page.screenshot({path: `${shots}/obras-5-visor.png`});
   await page.getByRole('link', {name: 'Todas las obras'}).click();
-  await page.getByRole('heading', {name: 'Tus obras'}).waitFor();
+  await page.getByRole('heading', {name: 'Tus obras', exact: true}).waitFor();
   await page.getByText(/90 fotos · 90 analizadas/).waitFor();
 
   // Teléfono.
@@ -88,5 +82,5 @@ const shots = process.env.OBRA_SCREENSHOTS;
 
   assert.deepEqual(errors, []);
   await browser.close();
-  console.log('OK: nueva obra, análisis con avance, zona y visor de la obra');
+  console.log('OK: obra registrada, análisis con avance, zona y visor de la obra; sin crear obras');
 })().catch(error => { console.error(error); process.exit(1); });

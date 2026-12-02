@@ -65,9 +65,7 @@ a { color: var(--link); }
 .sections a[aria-current="page"] { background: #2f353a; border-left-color: var(--machine); color: #fff; font-weight: 600; }
 .side .collections a[aria-current="page"] { background: none; color: #fff; font-weight: 600; }
 .side .collections a[aria-current="page"]::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--machine); margin-left: 2px; }
-.sections svg, .side-cta svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.side-cta { margin-top: 18px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 12px; border-radius: 6px; background: var(--machine); color: var(--ink); font-weight: 650; font-size: 14px; text-decoration: none; }
-.side-cta:hover { background: #ffc61a; }
+.sections svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .side-model { margin: auto 8px 0; padding-top: 24px; font-size: 12px; line-height: 1.6; color: var(--side-mute); overflow-wrap: anywhere; }
 .side a:focus-visible, .side button:focus-visible { outline-color: var(--machine); }
 
