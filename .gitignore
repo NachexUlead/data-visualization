@@ -44,3 +44,4 @@ id_ed25519*
 docker-export/
 *.egg-info/
 .pytest_cache/
+/fotos/

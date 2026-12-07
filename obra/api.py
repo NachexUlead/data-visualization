@@ -1,6 +1,7 @@
 import os
 from io import BytesIO
 from pathlib import Path
+from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
@@ -32,11 +33,44 @@ def timeline_for(c):
                 "boxes": [{key: box[key] for key in ("id", "class", "score", "box")}
                           for box in result["boxes"]],
             }
+    filters = None
+    if run:
+        from .detection_filters import evaluate
+        from .passing_vehicles import load as load_passing
+        from .backhoe_veto import load as load_backhoes
+        try:
+            vehicles, vehicle_info = load_passing(c, inv["entries"])
+        except (ValueError, OSError):
+            vehicles, vehicle_info = {}, None
+        for image_id, boxes in vehicles.items():
+            if image_id in images:
+                # Capa auxiliar aparte: nunca se mezcla con las cajas de maquinaria.
+                images[image_id]["passing_vehicles"] = [{key: b[key] for key in ("id", "coco_class", "score", "box")}
+                                                        for b in boxes]
+        try:
+            backhoes, backhoe_info = load_backhoes(c, inv["entries"])
+        except (ValueError, OSError):
+            backhoes, backhoe_info = {}, None
+        try:
+            labels = evaluate(inv["entries"], images, c.get("detection_filters"), vehicles, backhoes)
+        except ValueError as exc:
+            labels = {"configured": False, "error": str(exc), "images": {}}
+        # Boxes only carry a label when a filter is configured, so older setups are untouched.
+        for image_id, value in labels["images"].items():
+            result = images[image_id]
+            result["view_id"] = value["view_id"]
+            for box in result["boxes"]:
+                box["filter"] = value["boxes"][box["id"]]
+        filters = {key: value for key, value in labels.items() if key != "images"}
+        filters["passing_vehicles_layer"] = vehicle_info
+        filters["backhoe_layer"] = backhoe_info
     return {
         "inventory": inv,
         "sample_error": sample_error,
         "detection": None if not run else {
             "parameters": run["parameters"], "processed_at": run.get("processed_at"), "images": images,
+            "signature": run.get("signature"), "sample_id": run.get("sample_id"),
+            "filters": filters,
         },
     }
 
@@ -92,13 +126,29 @@ class Annotation(BaseModel):
         return self
 
 
+class DetailSearch(BaseModel):
+    box: list[float] = Field(min_length=4, max_length=4)
+    note: str = Field(default="", max_length=300)
+
+
+class DetailMember(BaseModel):
+    image_id: str = Field(min_length=1, max_length=64)
+    detection_id: str = Field(min_length=1, max_length=16)
+
+
+class UnitConfirmation(BaseModel):
+    members: list[DetailMember] = Field(min_length=1, max_length=200)
+    unit_id: str = Field(min_length=1, max_length=60)
+    evidence: str = Field(min_length=3, max_length=1000)
+
+
 class LinkReview(BaseModel):
     verdict: str = Field(pattern="^(correct|incorrect|uncertain)$")
     reviewer: str = Field(min_length=1, max_length=100)
     notes: str = Field(min_length=1, max_length=4000)
 
 
-def create_app(config_path=None, *, pilot_config=None):
+def create_app(config_path=None, *, pilot_config=None, obras=None):
     app = FastAPI(title="Obra en el Tiempo", version="0.1.0")
     def config():
         return settings(config_path or os.environ.get("OBRA_CONFIG", "config.local.json"))
@@ -114,7 +164,7 @@ def create_app(config_path=None, *, pilot_config=None):
     @app.middleware("http")
     async def local_writes(request: Request, call_next):
         origin = request.headers.get("origin")
-        if request.method not in {"GET", "HEAD", "OPTIONS"} and origin and origin not in {"http://127.0.0.1:4200", "http://localhost:4200", "http://127.0.0.1:8000"}:
+        if request.method not in {"GET", "HEAD", "OPTIONS"} and origin and origin not in {"http://127.0.0.1:4200", "http://localhost:4200", "http://127.0.0.1:8000", "http://localhost:8000"}:
             return JSONResponse(status_code=403, content={"detail": "Origen no permitido para escritura local."})
         return await call_next(request)
 
@@ -124,10 +174,37 @@ def create_app(config_path=None, *, pilot_config=None):
 
     @app.get("/api/timeline")
     def timeline():
-        payload = timeline_for(config())
+        c = config()
+        payload = timeline_for(c)
+        payload["obra_name"] = c.get("obra_name")
+        if obras is not None or c.get("obra_name"):
+            payload["obras_available"] = True
         if pilot_config:
             payload["pilot_available"] = True
         return JSONResponse(payload, headers=NO_STORE)
+
+    @app.get("/api/activity")
+    def activity(min_score: float | None = None, gap_minutes: int | None = None, include_filtered: bool = False):
+        from .activity import activity_for
+        return JSONResponse(activity_for(config(), min_score, gap_minutes, include_filtered), headers=NO_STORE)
+
+    @app.get("/api/activity.csv")
+    def activity_export(min_score: float | None = None, gap_minutes: int | None = None, include_filtered: bool = False):
+        from .activity import activity_csv, activity_for
+        body = activity_csv(activity_for(config(), min_score, gap_minutes, include_filtered))
+        return Response(body, media_type="text/csv; charset=utf-8", headers={
+            **NO_STORE, "Content-Disposition": 'attachment; filename="actividad-maquinaria.csv"'})
+
+    from .daily_report import register as register_daily_report
+    register_daily_report(app, config)
+    from .heatmap import register as register_heatmap
+    register_heatmap(app, config)
+    from .weekly_report import register as register_weekly_report
+    register_weekly_report(app, config)
+    from .review_queue import register as register_review_queue
+    register_review_queue(app, config)
+    from .timelapse import register as register_timelapse
+    register_timelapse(app, config)
 
     def entry_for(c, image_id):
         entry = next((e for e in inventory(c)["entries"] if e["id"] == image_id), None)
@@ -146,13 +223,56 @@ def create_app(config_path=None, *, pilot_config=None):
         return FileResponse(source_file(c, e), headers=NO_STORE)
 
     @app.get("/api/images/{image_id}/dragas/{detection_id}/similar")
-    def search_draga(image_id: str, detection_id: str):
+    def search_draga(image_id: str, detection_id: str, orden: str = "mixto"):
         from .reid import similar_photos
 
-        result = similar_photos(config(), image_id, detection_id)
+        result = similar_photos(config(), image_id, detection_id, orden)
         if result is None:
             raise HTTPException(404, "La draga seleccionada ya no está en esta colección.")
         return JSONResponse(result, headers=NO_STORE)
+
+    @app.get("/api/unidades")
+    def list_units():
+        """Unidades confirmadas y estancias seguidas foto a foto de esta colección."""
+        from .units import units
+
+        try:
+            return JSONResponse(units(config()), headers=NO_STORE)
+        except ValueError as error:
+            raise HTTPException(409, str(error)) from error
+
+    @app.get("/api/images/{image_id}/dragas/{detection_id}/recorte")
+    def draga_crop(image_id: str, detection_id: str):
+        """Recorte de la draga orientado como la máquina, para marcar un detalle."""
+        from .reid import gallery
+        from .unit_detail import upright_crop
+
+        c = config()
+        run, observations = gallery(c)
+        found = next(((e, sha, b) for e, sha, b in observations if e["id"] == image_id and b["id"] == detection_id), None)
+        if not found:
+            raise HTTPException(404, "La draga seleccionada ya no está en esta colección.")
+        crop = upright_crop(c, run, *found)
+        crop.thumbnail((960, 960))
+        buffer = BytesIO()
+        crop.save(buffer, "JPEG", quality=88)
+        return Response(buffer.getvalue(), media_type="image/jpeg", headers=NO_STORE)
+
+    @app.post("/api/images/{image_id}/dragas/{detection_id}/detalle")
+    def draga_detail(image_id: str, detection_id: str, body: DetailSearch):
+        from .unit_detail import search
+
+        result = search(config(), image_id, detection_id, body.box, body.note)
+        if result is None:
+            raise HTTPException(404, "La draga seleccionada ya no está en esta colección.")
+        return JSONResponse(result, headers=NO_STORE)
+
+    @app.post("/api/images/{image_id}/dragas/{detection_id}/confirmar")
+    def draga_confirm(image_id: str, detection_id: str, body: UnitConfirmation):
+        from .unit_detail import confirm
+
+        members = [m.model_dump() for m in body.members]
+        return JSONResponse(confirm(config(), image_id, detection_id, members, body.unit_id, body.evidence), headers=NO_STORE)
 
     @app.get("/api/images/{image_id}/preview")
     def preview(image_id: str):
@@ -177,7 +297,13 @@ def create_app(config_path=None, *, pilot_config=None):
                     image = ImageOps.exif_transpose(raw).convert("RGB")
                     image.thumbnail((1600, 1600))
                     dest.parent.mkdir(parents=True, exist_ok=True)
-                    image.save(dest, quality=88, format="JPEG")
+                    # Escribe aparte y renombra: dos pedidos a la vez no sirven un archivo a medias.
+                    partial = dest.with_name(f"{dest.stem}.{uuid4().hex}.part")
+                    try:
+                        image.save(partial, quality=88, format="JPEG")
+                        partial.replace(dest)
+                    finally:
+                        partial.unlink(missing_ok=True)
             except (OSError, UnidentifiedImageError, Image.DecompressionBombError) as exc:
                 raise HTTPException(422, f"No se pudo leer la imagen: {exc}") from exc
         return FileResponse(dest, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
@@ -223,6 +349,11 @@ def create_app(config_path=None, *, pilot_config=None):
 
         app.mount("/maquinaria", create_app(pilot_config), name="machinery")
 
+    if obras is not None:
+        # «Obras»: obras ya registradas y un visor por obra en /obras/<obra>/.
+        from .obras_api import register as register_obras
+        register_obras(app, obras, create_app)
+
     # Optional single-origin local serving after `npm run build`.
     static = Path(__file__).resolve().parent.parent / "frontend" / "dist" / "obra" / "browser"
     if static.is_dir():
@@ -231,4 +362,9 @@ def create_app(config_path=None, *, pilot_config=None):
     return app
 
 
-app = create_app(pilot_config=os.environ.get("OBRA_PILOT_CONFIG"))
+def _obras_from_env():
+    from .obras import Obras
+    return Obras.from_env()
+
+
+app = create_app(pilot_config=os.environ.get("OBRA_PILOT_CONFIG"), obras=_obras_from_env())

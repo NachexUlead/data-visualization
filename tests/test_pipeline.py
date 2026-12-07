@@ -357,3 +357,21 @@ def test_timeline_without_source_contains_no_demo_images(tmp_path):
     assert response.status_code == 200
     assert response.json()["inventory"]["entries"] == []
     assert response.json()["detection"] is None
+
+
+def test_preview_concurrent_first_requests_get_whole_jpeg(workspace):
+    from concurrent.futures import ThreadPoolExecutor
+    from io import BytesIO
+    path,c=workspace
+    big=c["root"]/"view-a"/"20260101_120000.jpg"
+    Image.effect_noise((1400,1000),80).convert("RGB").save(big, quality=95)
+    inv=scan(c)
+    e=next(x for x in inv["entries"] if x["path"].endswith("view-a/20260101_120000.jpg"))
+    client=TestClient(create_app(path))
+    with ThreadPoolExecutor(8) as pool:
+        responses=list(pool.map(lambda _: client.get(f"/api/images/{e['id']}/preview"), range(8)))
+    for r in responses:
+        assert r.status_code==200
+        Image.open(BytesIO(r.content)).load()
+    previews=c["out"]/"previews"
+    assert [p.name for p in previews.iterdir()]==[f"{e['sha256']}.jpg"]

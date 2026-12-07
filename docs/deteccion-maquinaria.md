@@ -55,7 +55,7 @@ Si `.env` ya indica ambos archivos en `COMPOSE_FILE`, basta con ejecutar `docker
 
 ## Repetir el proceso
 
-`obra detection-dataset --manifest MANIFIESTO.json --output DATASET` usa el inventario de la fuente configurada. El manifiesto contiene una lista `images`. Cada entrada tiene `path` tal como aparece en el inventario, `source_sha256`, `group` (obra, cámara y secuencia, cuando se conocen), `split` (`train`, `val` o `test`), `complete: true` y `boxes_by_class`. Este último incluye `vagoneta` y `draga`, cada una con sus cajas normalizadas `[x1,y1,x2,y2]`. Una lista vacía indica ausencia de esa clase tras revisar la imagen completa. El exportador coteja las huellas, bloquea cruces de grupo entre particiones y genera imágenes RGB y etiquetas en formato YOLO.
+`obra detection-dataset --manifest MANIFIESTO.json --output DATASET` usa el inventario de la fuente configurada. El manifiesto contiene una lista `images`. Cada entrada tiene `path` tal como aparece en el inventario, `source_sha256`, `group` (obra, cámara y secuencia, cuando se conocen), `split` (`train`, `val` o `test`), `complete: true` y `boxes_by_class`. Este último incluye `vagoneta` y `draga`, cada una con sus cajas normalizadas `[x1,y1,x2,y2]`. Una lista vacía indica ausencia de esa clase tras revisar la imagen completa. El exportador coteja las huellas, bloquea cruces de grupo entre particiones y genera imágenes RGB y etiquetas en formato YOLO. Si el manifiesto trae `classes` (por ejemplo, las cinco clases de la [cola de revisión](cola-revision.md)), esas clases y su orden definen el dataset y la partición test puede venir aparte.
 
 ~~~bash
 yolo detect train model=/models/yolo11n.pt data=/audit/yolo-pilot/data.yaml epochs=10 imgsz=256 batch=8 device=cpu workers=0 seed=2026 patience=0 freeze=10 deterministic=False plots=False amp=False mosaic=.3 hsv_h=.015 hsv_s=.45 hsv_v=.30
@@ -66,14 +66,56 @@ El validador calcula AP por clase en `test`. La variante de grises usa las misma
 
 Para probar los pesos de SiteSense con el mismo flujo, añade `"model_class_names": {"vagoneta": "dump_truck", "draga": "excavator"}` al archivo de revisión y usa la ruta a esos pesos en `obra detect`. El mapeo conserva las etiquetas del visor y forma parte de la firma de la corrida.
 
-El manifiesto revisado, las fotos de trabajo, los pesos de SiteSense y los informes JSON están en `data/maquinaria-audit/`. El modelo ajustado está en `models/obra-maquinaria-piloto.pt`. Estas carpetas se excluyen de Git. El piloto usa un directorio de resultados independiente del volumen de la demostración de carros.
+El manifiesto revisado, las fotos de trabajo, los pesos de SiteSense y los informes JSON están en `data/maquinaria-audit/`. El modelo ajustado está en `models/obra-maquinaria-piloto.pt`. Estas carpetas se excluyen de Git. Los pesos se bajan de la [carpeta compartida de pesos y datos](https://drive.google.com/drive/folders/1TRbAnFXepuqaze9ghbbLtc7bhbuOthLI?usp=drive_link). El piloto usa un directorio de resultados independiente del volumen de la demostración de carros.
 
 ## Buscar otras fotos de una draga
 
-En **Maquinaria**, el botón **Buscar fotos similares** compara el recorte de la draga seleccionada contra los recortes de la misma colección. La búsqueda prioriza las coincidencias con evidencia revisada y usa la similitud coseno de embeddings de DINOv2 Small para ordenar dentro de cada categoría. Cada resultado abre la captura en el visor. Las fotos duplicadas por contenido y las detecciones de vagoneta quedan fuera de los resultados. La puntuación indica parecido visual.
+En **Maquinaria**, el botón **Buscar fotos similares** compara el recorte de la draga seleccionada contra los recortes de la misma colección. La búsqueda prioriza las coincidencias con evidencia revisada y usa la similitud coseno de embeddings de DINOv2 Small para ordenar dentro de cada categoría. Cada resultado abre la captura en el visor. Las fotos duplicadas por contenido y las detecciones de vagoneta quedan fuera de los resultados. La puntuación indica parecido visual. Desde el 1-dic-2026 cada resultado muestra también la **firma de color** de la draga y se puede ordenar por «Color y forma», «Solo color» o «Solo forma»; ver [firma-color-dragas.md](firma-color-dragas.md).
 
 El índice se genera con `obra --config CONFIG reid-index --model MODELO.onnx` tras instalar `python -m pip install -e '.[reid]'` en el entorno de procesamiento. El piloto utiliza la conversión ONNX uint8 de [Xenova, revisión c2bb04a](https://huggingface.co/Xenova/dinov2-small/tree/c2bb04a/onnx). Se preserva la proporción del recorte antes de extraer el token CLS. El servidor consulta el archivo `reid-index.json` y requiere regenerarlo cuando cambia la muestra o la configuración del detector. [Ficha técnica de DINOv2](https://github.com/facebookresearch/dinov2/blob/main/MODEL_CARD.md)
 
 El archivo local opcional `reid-review.json` enlaza cada grupo a `sample_id` y `signature`. Cada grupo contiene `status` (`probable` o `confirmed`), `evidence` y una lista `members` con `image_id`, `detection_id` y `source_sha256`. Un grupo confirmado también requiere un `unit_id` persistente de la obra. Las fotos `excavadora_037.PNG`, `excavadora_038.PNG` y `excavadora_039.PNG` quedaron registradas como unidad probable por sus calcomanías, detalles de carrocería y entorno compartido. La evaluación de identidad necesita una referencia independiente con varias observaciones de cada unidad y casos de unidades distintas del mismo tipo y color.
 
 El piloto indexó 14 detecciones en 12 fotos. Al usar `excavadora_038.PNG` como consulta, la similitud visual sola asignó 0,857 a `excavadora_014.PNG` y 0,844 a `excavadora_039.PNG`. El visor da prioridad a la evidencia revisada de las fotos 037 y 039 y mantiene la 014 como parecido visual. Este ejemplo ilustra cómo se ordena la búsqueda.
+
+## Evaluar el buscador de dragas
+
+La evaluación del buscador es independiente de las métricas de detección. Mide si, dada una draga, las otras fotos de **la misma unidad física** aparecen primero. Solo usa la similitud coseno del índice; no lee `reid-review.json` ni el orden del visor, porque ese orden ya favorece los grupos revisados y la medición sería circular.
+
+1. Generar la plantilla con las dragas de la corrida activa:
+   `obra --config CONFIG reid-evaluate --template data/reid-reference.json`
+2. Completar `unit_id` y `evidence` solo cuando la unidad sea verificable (placa, número económico, calcomanía, registro de la obra). Las filas vacías se ignoran. Si se llena una sola de las dos columnas, el comando se detiene. `camera` es opcional.
+3. Ejecutar `obra --config CONFIG reid-evaluate --reference data/reid-reference.json`. El resultado queda en `reid-evaluation.json` y contiene:
+   - `top1` y `top5`: proporción de consultas cuya primera coincidencia correcta queda en esa posición o antes.
+   - `mAP`: precisión promedio de todas las coincidencias correctas.
+   - `cross_day`: top-k usando solo candidatos de otro día, para no premiar fotos casi idénticas tomadas minutos después.
+   - `confusion`: unidad real contra la unidad del primer resultado.
+   - `queries`: el detalle de cada consulta.
+
+Las consultas sin otra observación de la misma unidad no entran al denominador. Cuando no hay ninguna consulta válida, las métricas valen `null`, no cero. La galería es cerrada: solo participan las detecciones etiquetadas. Para que la tabla de confusiones sea útil se necesitan al menos dos unidades distintas del mismo tipo. El archivo de referencia y el reporte quedan fuera de Git junto con el resto de `data/`.
+
+## Cámaras montadas al revés
+
+Algunas cámaras de obra están invertidas. Si se detecta sin girar la imagen, SiteSense marca autos y árboles como dragas. La orientación de inferencia se declara en la configuración con `camera_rotation`:
+
+- `0` o `180` aplica el mismo valor a toda la fuente.
+- Un objeto `{"carpeta": 180, "*": 0}` asigna un valor por cámara. La carpeta es la `folder_hint` del inventario y `"*"` fija el valor por omisión.
+
+`obra detect` usa ese valor cuando no se pasa `--rotation`. Si se pasa, prevalece sobre la configuración. La foto original no se modifica: se gira solo la entrada del modelo y las cajas vuelven a las coordenadas originales. Cada resultado guarda la `rotation` usada. Si las cámaras de una muestra tienen orientaciones distintas, la corrida registra `"rotation": "por-camara"` y la tabla `rotation_by_camera`. La firma de la corrida cambia cuando cambia la asignación. `reid-index` gira los recortes de cámaras invertidas antes de calcular el embedding, así que los índices anteriores (`dinov2-small-cls-rgb-v1`) deben regenerarse.
+
+## Filtro de fotos inválidas
+
+`obra --config CONFIG quality` mide cada foto del inventario (`--scope sample` mide solo la muestra) y guarda `quality.json` en la carpeta de resultados. Las medidas se toman con la orientación de `camera_rotation`. Una foto se marca cuando:
+
+| Marca | Regla por omisión |
+| --- | --- |
+| `oscura` | Brillo medio < 40 (0–255): de noche o lente tapada |
+| `sobreexpuesta` | Brillo medio > 230 |
+| `sin_contraste` | Desviación de luminancia < 20: imagen lavada, empañada o con la cámara apuntando a un plano (techo, pared) |
+| `borrosa` | Desviación de bordes < 9 a 256 px: lente empañada o desenfocada |
+| `encuadre` | Distancia mediana de dHash > 30 (de 64) a las 6 fotos anteriores y posteriores de la misma cámara |
+| `camara_movida` | No coincide con la vista de referencia de su tramo de cámara: parecido de bordes < 0,25, encuadre corrido > 15 % o una gran zona lisa nueva (techo, alero, cielo). Ver [camara-movida.md](camara-movida.md) |
+
+`encuadre` compara con fotos cercanas en el tiempo: un cambio de vista que se mantiene varios días se acepta como la nueva vista y solo se marcan las fotos aisladas. `camara_movida` compara con la referencia del tramo, así que también marca una cámara que quedó movida varios días; si el cambio es una vista nueva legítima, se declara como periodo nuevo en `camera_periods`. Los umbrales se ajustan con `quality_thresholds` en la configuración. Cuando existe `quality.json`, `obra sample` deja fuera las fotos marcadas. Para incluirlas, se usa `"exclude_invalid_photos": false`.
+
+Calibración (nov 2026): de 1031 fotos diurnas de proeri, Limoncito y Ticabán, el filtro marcó 20, todas de proeri. Al revisarlas a ojo, las 20 eran inválidas: 14 con la cámara apuntando al cielo raso, 2 con la lente empañada, 1 negra, 1 verde, 1 sobreexpuesta y 1 con colores invertidos. En las láminas revisadas no vi fotos útiles marcadas por error.
