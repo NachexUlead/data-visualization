@@ -42,10 +42,13 @@ interface TimelineState {
             <p class="side-label">{{collectionName()}}</p>
             <nav class="sections" aria-label="Secciones">
               <a [href]="here + '#fotos'" (click)="nav($event, 'fotos')" [attr.aria-current]="!review() && active()==='fotos' ? 'page' : null"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/></svg>Fotos</a>
-              <a [href]="here + '#analisis'" (click)="nav($event, 'analisis')" [attr.aria-current]="!review() && active()==='analisis' ? 'page' : null"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Análisis</a>
+             <!--
+<a [href]="here + '#analisis'" (click)="nav($event, 'analisis')" [attr.aria-current]="!review() && active()==='analisis' ? 'page' : null"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Análisis</a>
+-->
               <a [href]="here + '#comparar'" (click)="nav($event, 'comparar')" [attr.aria-current]="!review() && active()==='comparar' ? 'page' : null"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 3v18"/></svg>Comparar</a>
-              <a [href]="here + '#unidades'" (click)="nav($event, 'unidades')" [attr.aria-current]="!review() && active()==='unidades' ? 'page' : null"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h11l3-5h3v5h1M6 17v-4h6l2 4M7 20a2 2 0 1 0 0-.1M16 20a2 2 0 1 0 0-.1"/></svg>Unidades</a>
-              <a [href]="here + '#exportar'" (click)="nav($event, 'exportar')" [attr.aria-current]="!review() && active()==='exportar' ? 'page' : null"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M4 20h16"/></svg>Video e informe</a>
+              <a [href]="here + '#unidades'" (click)="nav($event, 'unidades')" [attr.aria-current]="!review() && active()==='unidades' ? 'page' : null"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h11l3-5h3v5h1M6 17v-4h6l2 4M7 20a2 2 0 1 0 0-.1M16 20a2 2 0 1 0 0-.1"/></svg>Unidades</a><!--
+<a [href]="here + '#exportar'" (click)="nav($event, 'exportar')" [attr.aria-current]="!review() && active()==='exportar' ? 'page' : null"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M4 20h16"/></svg>Video e informe</a>
+-->
               @if (isMachinery) {<a [href]="here + '#revision'" (click)="menuOpen.set(false)" [attr.aria-current]="review() ? 'page' : null"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>Revisión</a>}
             </nav>
           }
@@ -86,7 +89,9 @@ interface TimelineState {
                   <button class="primary play" (click)="togglePlayback()" [disabled]="filtered().length<2 || imageFailed()" [attr.aria-label]="playing() ? 'Pausar secuencia' : 'Reproducir secuencia'">{{playing() ? 'Ⅱ Pausar' : '▶ Reproducir'}}</button>
                   <button (click)="step(-1)" [disabled]="index()===0" aria-label="Captura anterior">←</button>
                   <button (click)="step(1)" [disabled]="index()>=filtered().length-1" aria-label="Captura siguiente">→</button>
-                  <label class="timeline-label"><span class="sr-only">Línea de tiempo</span><input type="range" aria-label="Recorrer capturas" min="0" [max]="filtered().length-1" [value]="index()" (input)="seek(+value($event))" [disabled]="filtered().length<2"></label>
+              <!--
+<label class="timeline-label"><span class="sr-only">Línea de tiempo</span><input type="range" aria-label="Recorrer capturas" min="0" [max]="filtered().length-1" [value]="index()" (input)="seek(+value($event))" [disabled]="filtered().length<2"></label>
+-->
                   <span class="counter">{{index()+1}} / {{filtered().length}}</span>
                 </div>
                 <p class="playback-status" aria-live="polite">{{playbackStatus()}}</p>
@@ -128,9 +133,11 @@ interface TimelineState {
                 </section>
               }
             }
-            <section class="filmstrip" aria-label="Capturas de la secuencia">@for (item of filtered(); track item.id; let i=$index) {
+            <!--
+<section class="filmstrip" aria-label="Capturas de la secuencia">@for (item of filtered(); track item.id; let i=$index) {
               <button [class.selected]="i===index()" [attr.aria-pressed]="i===index()" (click)="seek(i)" [attr.aria-label]="'Ver captura '+(i+1)+': '+item.path"><img loading="lazy" [class.rotated]="rotation()===180" [src]="apiBase+'/images/'+item.id+'/preview'" alt=""><span>{{formatDate(item.captured_date)}}</span><small>{{item.captured_at?.slice(11,19) || 'Sin hora'}}</small></button>
             }</section>
+-->
           }
           }
           @if (active()==='unidades') {
