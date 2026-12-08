@@ -38,10 +38,17 @@ secrets*.yml
 id_rsa*
 id_ed25519*
 *.log
+*.tmp
+*.part
 *.sqlite*
 *.db
 *.local.json
 docker-export/
 *.egg-info/
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage*
+playwright-report/
+test-results/
 /fotos/

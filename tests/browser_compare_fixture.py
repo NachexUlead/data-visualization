@@ -1,7 +1,7 @@
 """Ephemeral fixture for the compare-two-dates browser test; never mounts the real data volume.
 
 Registro (/): two camera folders, no detection, so views come from the folder.
-Maquinaria (/maquinaria/): two detection-filter views; «norte» is mounted upside down.
+Maquinaria (?coleccion=maquinaria#comparar): two detection-filter views; «norte» is mounted upside down.
 """
 import shutil
 from pathlib import Path
@@ -71,4 +71,4 @@ if __name__ == '__main__':
         'views': [{'id': 'norte', 'description': 'Cámara norte (montada al revés)', 'path_glob': 'norte/*'},
                   {'id': 'sur', 'description': 'Cámara sur', 'path_glob': 'sur/*'}]})
     detect(pilot)
-    uvicorn.run(create_app(registro, pilot_config=pilot), host='0.0.0.0', port=8000)
+    uvicorn.run(create_app(registro, machinery_config=pilot), host='0.0.0.0', port=8000)

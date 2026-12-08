@@ -1,66 +1,53 @@
 import { Component, EventEmitter, Input, OnInit, Output, computed, signal } from '@angular/core';
 
-interface Member { image_id: string; detection_id: string; path: string; captured_at: string | null; captured_date: string | null; }
-interface ConfirmedUnit { unit_id: string; evidence: string; photos: number; days: string[]; members: Member[]; }
+interface Member { image_id: string; detection_id: string; path: string; captured_at: string | null; captured_date: string | null; camera: string | null; confidence?: number; }
+interface ConfirmedUnit { unit_id: string | null; class: string; evidence: string; photos: number; days: string[]; members: Member[]; }
 interface Track { id: string; camera: string; start: string | null; end: string | null; photos: number; evidence: string; unit_ids: string[]; cover: Member; first: Member; }
-interface Units { dragas: number; confirmed: ConfirmedUnit[]; tracks: Track[]; summary: { units: number; tracks: number; tracked_photos: number }; }
+interface Units { dragas: number; confirmed: ConfirmedUnit[]; probable: ConfirmedUnit[]; tracks: Track[]; summary: { units: number; tracks: number; tracked_photos: number }; }
 
 /** Sección «Unidades»: qué máquinas hay y con qué evidencia se sabe que son la misma. */
 @Component({
   selector: 'units-view',
   standalone: true,
   template: `
-    <section class="panel units" aria-labelledby="units-title">
-      <h2 id="units-title">¿Es la misma máquina?</h2>
-      <p class="units-lead">El visor responde con tres niveles. Solo el último dice qué unidad es.</p>
-      <ol class="levels">
-        <li data-level="similar"><strong>Parecido visual</strong><span>Forma y colores se parecen. Puede ser otra máquina igual.</span></li>
-        <li data-level="tracked"><strong>Misma máquina · seguida foto a foto</strong><span>La cámara fija la ve sin interrupción en fotos seguidas. Es la misma en ese rato.</span></li>
-        <li data-level="confirmed"><strong>Misma unidad confirmada</strong><span>Una persona marcó un detalle (número, calcomanía, golpe) y le puso un identificador.</span></li>
-      </ol>
-    </section>
-
-    @if (loading()) {<p class="empty" role="status">Cargando unidades…</p>}
-    @if (error()) {<p class="notice" role="alert">{{error()}}</p>}
+    @if (loading()) {<p role="status">Cargando grupos de maquinaria…</p>}
+    @if (error()) {<p role="alert">{{error()}}</p>}
     @if (data(); as d) {
-      <div class="units-figures">
-        <div><b>{{d.dragas}}</b><span>dragas detectadas</span></div>
-        <div><b>{{d.summary.tracks}}</b><span>{{d.summary.tracks === 1 ? 'estancia seguida' : 'estancias seguidas'}} foto a foto</span></div>
-        <div><b>{{d.summary.units}}</b><span>{{d.summary.units === 1 ? 'unidad confirmada' : 'unidades confirmadas'}}</span></div>
-      </div>
-
       <section class="panel" aria-labelledby="confirmed-title">
-        <h2 id="confirmed-title">Unidades confirmadas</h2>
-        @if (!d.confirmed.length) {
-          <p class="units-empty">Todavía no hay ninguna. En Fotos, elige una draga, pulsa «¿Es la misma máquina?» y luego «Marcar un detalle» para confirmarla con evidencia.</p>
-        } @else {
-          <ul class="unit-cards">
-            @for (u of d.confirmed; track u.unit_id) {
-              <li>
-                <button type="button" (click)="openPhoto.emit(u.members[0].image_id)" [attr.aria-label]="'Ver la unidad ' + u.unit_id + ' en Fotos'">
-                  <img [src]="crop(u.members[0])" alt="" loading="lazy">
-                </button>
-                <div>
-                  <span class="badge confirmed">Misma unidad confirmada</span>
-                  <h3>{{u.unit_id}}</h3>
-                  <p>{{u.photos}} {{u.photos === 1 ? 'foto' : 'fotos'}} · {{u.days.length}} {{u.days.length === 1 ? 'día' : 'días'}}@if (u.days.length) {: {{formatDays(u.days)}}}</p>
-                  <p class="evidence">{{u.evidence}}</p>
-                </div>
-              </li>
-            }
-          </ul>
+        <h2 id="confirmed-title">Grupos de maquinaria</h2>
+        @if (!d.confirmed.length && !d.probable.length) {<p>Todavía no hay grupos revisados en esta colección.</p>}
+        @for (u of d.confirmed.concat(d.probable); track $index) {
+          <article class="machine-group">
+            <h3>{{u.unit_id || (u.class === 'draga' ? 'Draga' : 'Vagoneta')}} · {{u.photos}} fotos</h3>
+            <span class="badge" [class.confirmed]="u.unit_id">{{u.unit_id ? 'Misma unidad confirmada' : 'Misma unidad probable'}}</span>
+            <p>{{u.evidence}}</p>
+            <ul class="similar-photos">
+              @for (photo of u.members; track photo.image_id + ':' + photo.detection_id) {
+                <li><button (click)="openPhoto.emit(photo.image_id)">
+                  <img [src]="crop(photo)" alt="" loading="lazy">
+                  <strong>{{photo.path.split('/').pop()}}</strong>
+                  <span>{{formatDate(photo.captured_date)}}@if (photo.camera && photo.camera!=='.') { · {{photo.camera}}}</span>
+                  @if (photo.confidence != null) {<span>Detección {{(photo.confidence*100).toFixed(0)}} %</span>}
+                </button></li>
+              }
+            </ul>
+          </article>
         }
       </section>
-
       <section class="panel" aria-labelledby="tracks-title">
         <div class="tracks-head">
           <h2 id="tracks-title">Estancias seguidas foto a foto</h2>
           @if (days().length > 1) {
-            <label>Día<select aria-label="Día de las estancias" (change)="day.set(value($event))"><option value="" [selected]="day()===''">Todos</option>@for (x of days(); track x) {<option [value]="x" [selected]="day()===x">{{formatDate(x)}}</option>}</select></label>
+            <div class="view-buttons" role="group" aria-label="Día de las estancias">
+              <button type="button" (click)="day.set('')" [attr.aria-pressed]="!day()">Todos los días</button>
+              @for (date of days(); track date) {
+                <button type="button" (click)="day.set(date)" [attr.aria-pressed]="day()===date">{{formatDate(date)}}</button>
+              }
+            </div>
           }
         </div>
         @if (!d.tracks.length) {
-          <p class="units-empty">No hay estancias. Hacen falta fotos seguidas de una cámara fija (cada pocos minutos) con la detección hecha, como las de una obra creada con «Analizar una carpeta».</p>
+          <p class="units-empty">No hay estancias. El seguimiento requiere detecciones en capturas consecutivas de una cámara fija, separadas por pocos minutos.</p>
         } @else {
           <ul class="track-list">
             @for (t of shown(); track t.id) {
@@ -107,7 +94,5 @@ export class UnitsView implements OnInit {
   crop(m: Member) {
     return this.apiBase + '/images/' + encodeURIComponent(m.image_id) + '/dragas/' + encodeURIComponent(m.detection_id) + '/recorte';
   }
-  value(event: Event) { return (event.target as HTMLSelectElement).value; }
   formatDate(date: string | null) { if (!date) return 'Sin fecha'; const [y, m, d] = date.split('-'); return `${d}/${m}/${y}`; }
-  formatDays(days: string[]) { return days.length > 3 ? `${this.formatDate(days[0])} a ${this.formatDate(days[days.length - 1])}` : days.map(d => this.formatDate(d)).join(', '); }
 }

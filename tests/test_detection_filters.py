@@ -141,7 +141,7 @@ def obra(tmp_path):
     return path, c, ids
 
 
-def test_timeline_marks_each_box_and_activity_uses_only_kept_boxes(obra):
+def test_timeline_marks_each_box(obra):
     path, _, ids = obra
     client = TestClient(create_app(path))
     detection = client.get("/api/timeline").json()["detection"]
@@ -152,17 +152,6 @@ def test_timeline_marks_each_box_and_activity_uses_only_kept_boxes(obra):
     assert detection["filters"]["configured"] is True
     assert detection["filters"]["summary"]["draga"]["isolated"] == 1
 
-    clean = client.get("/api/activity").json()
-    day = clean["days"][0]["by_class"]
-    assert day["vagoneta"]["max_simultaneous"] == 1 and day["draga"]["photos"] == 0
-    assert clean["filters"]["removed"] == {"draga": {"isolated": 1}, "vagoneta": {"outside_zone": 1}}
-    assert clean["days"][1]["by_class"]["draga"]["photos"] == 1  # alone that day, nothing to compare
-    everything = client.get("/api/activity", params={"include_filtered": True}).json()
-    assert everything["parameters"]["include_filtered"] is True
-    assert everything["days"][0]["by_class"]["vagoneta"]["max_simultaneous"] == 2
-    assert everything["days"][0]["by_class"]["draga"]["photos"] == 1
-    csv = client.get("/api/activity.csv", params={"include_filtered": True}).text.lstrip("﻿").splitlines()
-    assert csv[1].startswith("2026-03-10;3;3;1;1;")
 
 
 def test_broken_filter_config_does_not_hide_the_photos(obra):
@@ -173,7 +162,6 @@ def test_broken_filter_config_does_not_hide_the_photos(obra):
     detection = TestClient(create_app(path)).get("/api/timeline").json()["detection"]
     assert detection["filters"]["configured"] is False and "polígono" in detection["filters"]["error"]
     assert all("filter" not in b for r in detection["images"].values() for b in r["boxes"])
-    assert TestClient(create_app(path)).get("/api/activity").json()["days"][0]["by_class"]["vagoneta"]["max_simultaneous"] == 2
 
 
 def test_report_compares_precision_before_and_after_on_annotated_photos(obra):

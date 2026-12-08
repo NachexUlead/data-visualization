@@ -8,6 +8,7 @@
 !obra/*.py
 !tests/
 !tests/*.py
+!tests/requirements.lock
 !frontend/
 !frontend/package.json
 !frontend/package-lock.json

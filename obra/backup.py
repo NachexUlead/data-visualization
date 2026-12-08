@@ -23,7 +23,7 @@ PREFIX = "data"
 STAGING_PREFIX = ".restaurando-"
 ASIDE_PREFIX = ".antes-de-restaurar-"
 SKIP_DIRS = {"previews": "vista previa de foto", "ultralytics": "configuración de Ultralytics",
-             "timelapses": "video timelapse (se vuelve a generar)"}
+             "timelapses": "videos generados por el visor anterior"}
 PHOTO_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tif", ".tiff", ".heic", ".heif",
                   ".mp4", ".mov", ".avi", ".mkv"}
 WEIGHT_SUFFIXES = {".pt", ".pth", ".onnx", ".safetensors", ".engine", ".tflite", ".ckpt"}

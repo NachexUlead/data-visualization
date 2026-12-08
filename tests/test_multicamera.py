@@ -2,14 +2,12 @@
 import copy
 
 import pytest
-from fastapi.testclient import TestClient
 from PIL import Image
 
 from obra.analysis import prepare_sample
-from obra.api import create_app
 from obra.appearance import describe,similarity
 from obra.inventory import scan
-from obra.multicamera import configuration,generate,review_proposal,save_configuration,save_truth,state
+from obra.multicamera import configuration,generate,manual_proposal,review_proposal,save_configuration,save_truth,state
 from obra.storage import read_json,settings,source_identity,source_key,write_json
 
 
@@ -107,16 +105,14 @@ def test_same_camera_never_yields_multicamera_link(setup):
     assert generate(c)['proposals']==[]
 
 
-def test_confirm_reject_uncertain_recompute_global_ids_and_history_through_api(setup):
-    path,c,inv,config,run=setup
+def test_confirm_reject_uncertain_recompute_global_ids_and_history(setup):
+    _,c,_,_,_=setup
     change_config(setup,lambda value:value['relations'].__setitem__(slice(None),value['relations'][:1]))
-    client=TestClient(create_app(path));s=client.post('/api/multicamera/generate').json()
+    s=generate(c)
     assert len(s['proposals'])==1
     p=s['proposals'][0]
     def decide(status):
-        response=client.put('/api/multicamera/proposals/'+p['id'],json={'status':status,'reviewer':'Unit fixture reviewer','notes':'Unit fixture evidence only','context':s['context']})
-        assert response.status_code==200
-        return response.json()
+        return vote(c,p,status)
     confirmed=decide('confirmed');nodes={n['id']:n for n in confirmed['nodes']}
     assert nodes[p['a']]['confirmed_global_id']==nodes[p['b']]['confirmed_global_id']
     history=next(o for o in confirmed['objects'] if len(o['observations'])==2)
@@ -128,7 +124,6 @@ def test_confirm_reject_uncertain_recompute_global_ids_and_history_through_api(s
     assert nodes[p['a']]['global_id']!=nodes[p['b']]['global_id']
     decisions=read_json(c['out']/'multicamera-decisions.json')
     assert len(decisions['history'])==3
-    assert client.get('/api/images/'+inv['entries'][0]['id']+'/original').status_code==200
 
 
 def test_rejected_pair_blocks_transitive_unions_and_conflicting_confirmation(setup):
@@ -193,17 +188,15 @@ def test_truth_not_derived_from_human_link_decisions(setup):
 
 
 def test_manual_candidate_can_recover_missing_appearance_but_cannot_auto_merge(setup):
-    path,c,_,_,run=setup
+    _,c,_,_,run=setup
     for value in run['images'].values():value['boxes'][0].pop('appearance_v2')
     write_json(c['out']/'run.json',run);s=generate(c)
     assert s['proposals']==[]
     nodes={n['camera_id']:n for n in s['nodes']}
-    client=TestClient(create_app(path))
-    response=client.post('/api/multicamera/manual',json={'a':nodes['A']['id'],'b':nodes['B']['id'],'reviewer':'Unit fixture','notes':'Synthetic independent visual check only','context':s['context']})
-    assert response.status_code==200
-    manual=response.json()['proposals'][0]
+    response=manual_proposal(c,{'a':nodes['A']['id'],'b':nodes['B']['id'],'reviewer':'Unit fixture','notes':'Synthetic independent visual check only','context':s['context']})
+    manual=response['proposals'][0]
     assert manual['origin']=='manual' and manual['status']=='uncertain'
-    assert len(response.json()['objects'])==3
+    assert len(response['objects'])==3
     confirmed=vote(c,manual,'confirmed')
     assert any(o['status']=='confirmed' and len(o['observations'])==2 for o in confirmed['objects'])
 

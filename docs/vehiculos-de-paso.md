@@ -1,8 +1,7 @@
 # Vehículos de paso (capa auxiliar YOLO11n COCO)
 
-En proeri la calzada pasa justo delante de la obra. Los carros, camiones y buses que cruzan confunden dos cosas:
+En proeri la calzada pasa justo delante de la obra. Los carros, camiones y buses que cruzan pueden confundirse con maquinaria.
 
-- **Trabajando o parada** (`obra work-state`): un carro que pasa por delante de una draga quieta parece movimiento.
 - **Filtro de detecciones**: un furgón o un carro sobre la calzada puede salir como «vagoneta».
 
 Esta capa marca esos vehículos con los pesos oficiales **YOLO11n de COCO** (`yolo11n.pt`, los mismos del registro original), solo con las clases `car`, `truck`, `bus` y `motorcycle`. Es una capa aparte:
@@ -16,14 +15,13 @@ Esta capa marca esos vehículos con los pesos oficiales **YOLO11n de COCO** (`yo
 ```bash
 obra --config CONFIG passing-vehicles --model /models/yolo11n.pt
 # en Docker, con la imagen de detección (los pesos en OBRA_MODELS_PATH):
-docker compose -f compose.yaml -f compose.maquinaria.yaml -f compose.detection.yaml run --rm --no-deps obra \
+docker compose -f compose.yaml -f compose.datos.yaml -f compose.detection.yaml run --rm --no-deps obra \
   obra --config /audit/holdout-config.json passing-vehicles --model /models/yolo11n.pt
-obra --config CONFIG work-state       # volver a calcular con la capa
 ```
 
 Opciones:
 
-- `--scope vecinas` (por omisión): la muestra **y las fotos vecinas** que `work-state` compara con cada una (misma cámara, mismo día, dentro del hueco máximo). Así también se tapan los carros de las vecinas, que antes no tenían cajas. `muestra`: solo la muestra. `todo`: todo el inventario (hasta 5000 fotos).
+- `--scope vecinas` (por omisión) incluye la muestra y las fotos cercanas de la misma cámara y día, dentro del hueco máximo. `muestra` procesa solo la muestra. `todo` procesa hasta 5000 fotos del inventario.
 - `--rotation`: por omisión, el mismo giro de la detección de maquinaria (proeri: 180). Las cajas se guardan en las coordenadas de la foto original.
 - `--confidence` (0,25), `--imgsz` (640), `--class` (se repite) para cambiar las clases COCO.
 
@@ -33,12 +31,6 @@ Costo: en la nube (CPU, 4 núcleos) las 12 fotos de la validación tardaron 4,5 
 
 ## Qué hace con la capa
 
-### Trabajando o parada
-
-`work-state` lee la capa sola si existe (`"use_passing_vehicles": false` en `work_state` para no usarla). Cada vehículo que toca la caja ampliada de la draga se tapa en ese par de fotos, igual que las cajas de `traffic_runs`. Excepción: una caja de la capa que se monta sobre la draga y sigue en el mismo sitio en la mayoría de las otras fotos **no** se tapa: es la propia máquina (YOLO11n a veces ve una excavadora como «truck») o algo estacionado, no un vehículo de paso.
-
-`traffic_runs` sigue funcionando y se puede usar junto con la capa.
-
 ### Filtro de detecciones
 
 Si la configuración tiene `detection_filters` y existe la capa, una caja de vagoneta pasa a **`passing_vehicle`** («vehículo de paso») cuando coincide (IoU ≥ 0,5) con una caja de la capa y:
@@ -46,7 +38,7 @@ Si la configuración tiene `detection_filters` y existe la capa, una caja de vag
 - YOLO11n la ve como `car`, `bus` o `motorcycle` (en cualquier parte de la foto), o
 - es un `truck` con el centro **fuera de la zona de obra** (sobre la calzada). Un camión dentro de la zona puede ser una vagoneta de verdad y se conserva.
 
-Las dragas nunca se tocan. La línea de tiempo, el resumen diario y el mapa de calor dejan fuera lo marcado, como con los otros motivos («Incluir lo filtrado» lo vuelve a contar). `detection-filter-report` mide el efecto en las fotos anotadas.
+El filtro se aplica a las vagonetas. El visor oculta las cajas marcadas hasta que se activa «Ver también lo filtrado». `detection-filter-report` mide el efecto en las fotos anotadas.
 
 ```json
 "detection_filters": {
@@ -57,13 +49,9 @@ Las dragas nunca se tocan. La línea de tiempo, el resumen diario y el mapa de c
 
 `"passing_vehicles": false` apaga la regla. Sin la capa, el filtro hace exactamente lo mismo que antes.
 
-### Visor
+## Resultados históricos con 12 fotos reales de proeri (28 nov 2026)
 
-Si hay capa, aparece la casilla **«Vehículos de paso»**: dibuja esas cajas finas y punteadas con la etiqueta «De paso · carro/camión/bus/moto», aparte de las detecciones de maquinaria.
-
-## Validación con 12 fotos reales de proeri (28 nov 2026)
-
-Las mismas 12 fotos seguidas de la validación de `docs/trabajo-parada.md` (Drive, carpeta proeri): 18-nov-2025 10:44–11:22 (retroexcavadora estacionada, 7 fotos) y 10-mar-2026 10:04–10:25 (excavadora con el brazo trabajando, 5 fotos). La caja de la draga se dibujó a mano, ajustada a la máquina (en 10-mar solo el brazo). **Los vehículos ahora los marca YOLO11n solo**, sin cajas a mano: 72 vehículos en las 12 fotos (55 carros, 13 camiones, 4 buses).
+La selección histórica de 12 fotos consecutivas (Drive, carpeta proeri): 18-nov-2025 10:44–11:22 (retroexcavadora estacionada, 7 fotos) y 10-mar-2026 10:04–10:25 (excavadora con el brazo trabajando, 5 fotos). La caja de la draga se dibujó a mano, ajustada a la máquina (en 10-mar solo el brazo). **Los vehículos ahora los marca YOLO11n solo**, sin cajas a mano: 72 vehículos en las 12 fotos (55 carros, 13 camiones, 4 buses).
 
 | Caja de la draga | Sin capa | Solo zona | Capa YOLO11n | Zona + capa |
 | --- | --- | --- | --- | --- |
@@ -78,8 +66,8 @@ Con la caja ajustada:
 
 Con una caja amplia que incluye la calzada, el 18-nov queda 7 de 7, pero el 10-mar pierde 2: a las 10:04 un camión rojo cruza justo delante del brazo y, tapado el camión, lo que queda del brazo casi no cambia (sale «parada»); a las 10:09 los vehículos tapan la mitad de los pares (sale «sin dato» por tráfico). Lección: la capa funciona mejor cuando la caja de la draga está ajustada a la máquina, que es lo que da el detector.
 
-Son 12 fotos de una cámara: sirve para ver que la idea funciona, no para dar una tasa de acierto. Falta etiquetar un día completo con draga. Captura: `maquinaria/vehiculos-paso/validacion-proeri.png` (carpeta del proyecto, fuera de Git).
+Son 12 fotos de una cámara: sirve para ver que la idea funciona, no para dar una tasa de acierto. Falta etiquetar un día completo con draga.
 
 ## Pruebas
 
-`tests/test_passing_vehicles.py` (fotos sintéticas y un YOLO falso): carros como vagoneta, camión dentro y fuera de la zona, sin capa no cambia nada, la regla no toca dragas; carros de la capa tapados en `work-state` (también con `traffic_classes`), caja quieta sobre la máquina sin tapar; alcance «vecinas», giro de 180°, caché, rechazo de pesos de maquinaria, la corrida de maquinaria intacta y la capa aparte en `/api/timeline`.
+`tests/test_passing_vehicles.py` (fotos sintéticas y un YOLO falso): carros como vagoneta, camión dentro y fuera de la zona, sin capa no cambia nada, la regla no toca dragas; alcance «vecinas», giro de 180°, caché, rechazo de pesos de maquinaria, la corrida de maquinaria intacta y la capa aparte en `/api/timeline`.

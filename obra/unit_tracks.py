@@ -33,7 +33,8 @@ from collections import defaultdict
 
 from .analysis import active_run, inventory, sample_context
 from .storage import now, read_json, write_json
-from .work_state import _iou, auto_gap_minutes, camera_sequences
+from .analysis import iou as _iou
+from .sequences import auto_gap_minutes, camera_sequences
 
 METHOD = "unit-tracks-v2"
 DEFAULTS = {"min_iou": .3, "max_shift": .5, "size_ratio": 1.8, "max_gap_minutes": None, "skip": 1,

@@ -15,9 +15,10 @@ COLOR_INDEX = "reid-colors.json"
 # Orden «mixto»: el color pesa 0,6 y la forma (DINOv2) 0,4. Ver docs/firma-color-dragas.md.
 COLOR_WEIGHT = .6
 ORDERS = ("mixto", "color", "forma")
+MACHINES = ("draga", "vagoneta")
 
 
-def gallery(c):
+def gallery(c, classes=("draga",)):
     sample, _ = sample_context(c)
     run = active_run(c, sample)
     if not run:
@@ -26,7 +27,7 @@ def gallery(c):
     for entry in sample["entries"]:
         result = run["images"].get(entry["id"], {})
         for box in result.get("boxes", []):
-            if box["class"] == "draga":
+            if box["class"] in classes:
                 observations.append((entry, result["source_sha256"], box))
     return run, observations
 
@@ -38,7 +39,7 @@ def build_index(c, model_path):
 
     if not model_path.is_file() or model_path.suffix != ".onnx":
         raise ValueError("Indica un archivo ONNX local de DINOv2 Small.")
-    run, observations = gallery(c)
+    run, observations = gallery(c, MACHINES)
     if not observations:
         raise ValueError("La corrida activa no contiene dragas.")
     options = ort.SessionOptions()
@@ -82,12 +83,13 @@ def _load(c, entry, expected_sha):
 
 def _write_colors(c, run, colors):
     write_json(c["out"] / COLOR_INDEX, {"method": COLOR_METHOD, "sample_id": run["sample_id"],
-                                        "signature": run["signature"], "generated_at": now(), "colors": colors})
+                                        "signature": run["signature"], "generated_at": now(),
+                                        "classes": list(MACHINES), "colors": colors})
 
 
 def build_color_index(c):
     """Firma de color de cada draga, sin modelo: basta con la corrida de detección."""
-    run, observations = gallery(c)
+    run, observations = gallery(c, MACHINES)
     if not observations:
         raise ValueError("La corrida activa no contiene dragas.")
     colors, skipped, loaded = {}, set(), (None, None)
@@ -107,10 +109,10 @@ def build_color_index(c):
     return {"images": len(colors), "detections": len(observations), "method": COLOR_METHOD, "skipped_images": len(skipped)}
 
 
-def current_colors(c, context):
+def current_colors(c, context, required_class="draga"):
     """Firma de color de la corrida activa (se calcula sola si falta); ``(index, True)`` o ``(None, False)``."""
     colors, ok = _current(c, COLOR_INDEX, COLOR_METHOD, context)
-    if ok:
+    if ok and required_class in colors.get("classes", ["draga"]):
         return colors, True
     try:
         build_color_index(c)
@@ -149,16 +151,19 @@ def _current(c, name, method, context):
 def similar_photos(c, image_id, detection_id, order="mixto"):
     if order not in ORDERS:
         raise ValueError("Orden desconocido: usa mixto, color o forma.")
-    run, observations = gallery(c)
+    run, observations = gallery(c, MACHINES)
     by_detection = {(entry["id"], box["id"]): (entry, sha, box) for entry, sha, box in observations}
     query_key = (image_id, detection_id)
     if query_key not in by_detection:
         return None
-    _, query_sha, _ = by_detection[query_key]
+    _, query_sha, query_box = by_detection[query_key]
+    by_detection = {key: values for key, values in by_detection.items() if values[2]["class"] == query_box["class"]}
     context = (run["sample_id"], run["signature"])
     index, index_ok = _current(c, "reid-index.json", METHOD, context)
+    if index and index.get("method") == "dinov2-small-cls-rgb-v1" and (index.get("sample_id"), index.get("signature")) == context:
+        index_ok = all(image_rotation(run, image_id) == 0 for image_id in index["vectors"])
     # La firma de color no necesita modelo: se calcula sola la primera vez (segundos por cada 50 fotos).
-    colors, colors_ok = current_colors(c, context)
+    colors, colors_ok = current_colors(c, context, query_box["class"])
     # Un índice DINOv2 viejo no se usa a medias: si existe y no corresponde a la corrida, hay que rehacerlo.
     if (index and not index_ok) or not (index or colors_ok):
         raise ValueError("Actualiza el índice visual de las dragas antes de buscar.")
@@ -175,12 +180,17 @@ def similar_photos(c, image_id, detection_id, order="mixto"):
 
     review = read_json(c["out"] / "reid-review.json", {})
     known = {}
+    confirmed_units = {}
     if (review.get("sample_id"), review.get("signature")) == context:
         for group in review.get("groups", []):
             status, evidence, unit = group["status"], group["evidence"], group.get("unit_id")
             if status not in {"probable", "confirmed"} or not evidence.strip() or (status == "confirmed" and not unit):
                 continue
             members = {(m["image_id"], m["detection_id"]): m["source_sha256"] for m in group["members"]}
+            if status == "confirmed":
+                for key, sha in members.items():
+                    if key in by_detection and by_detection[key][1] == sha:
+                        confirmed_units.setdefault(key, set()).add(unit)
             if members.get(query_key) != query_sha:
                 continue
             for key, sha in members.items():
@@ -222,16 +232,21 @@ def similar_photos(c, image_id, detection_id, order="mixto"):
         if score is None:
             continue
         status, evidence, unit_id = known.get(key, ("similar", None, None))
+        subject, candidate = confirmed_units.get(query_key, set()), confirmed_units.get(key, set())
+        if len(subject) == len(candidate) == 1 and subject != candidate:
+            status, evidence, unit_id = "different", "Las dos detecciones tienen identificadores de unidad distintos.", next(iter(candidate))
         warning = None
         if status != "similar" and color and color["verdict"] == "different":
             warning = "Los colores no coinciden con esta draga: revisa la evidencia del grupo."
         matches.append({"image_id": entry["id"], "detection_id": box["id"], "path": entry["path"], "captured_date": entry.get("captured_date"),
+                        "camera": entry.get("camera_id") or entry.get("view_id") or (entry.get("folder_hint") if entry.get("captured_at") else None),
+                        "confidence": box.get("score"),
                         "similarity": None if cosine is None else round(cosine, 4), "score": round(score, 4),
                         "color": None if color is None else {"score": color["score"], "verdict": color["verdict"],
                                                              "palette": color_summary(signature)},
                         "status": status, "evidence": evidence, "unit_id": unit_id, "warning": warning,
                         "source_sha256": sha})
-    ranks = {"confirmed": 0, "tracked": 1, "probable": 2, "similar": 3}
+    ranks = {"confirmed": 0, "tracked": 1, "probable": 2, "similar": 3, "different": 4}
     matches.sort(key=lambda m: (ranks[m["status"]], -m["score"], m["path"]))
     photos = []
     seen = set()
@@ -240,6 +255,6 @@ def similar_photos(c, image_id, detection_id, order="mixto"):
         if sha not in seen:
             photos.append(match)
             seen.add(sha)
-    return {"method": METHOD if index else None, "color_method": COLOR_METHOD if colors_ok else None, "order": order,
+    return {"method": index["method"] if index else None, "color_method": COLOR_METHOD if colors_ok else None, "order": order,
             "indexed_photos": len(vectors or signatures), "query_palette": color_summary(query_color),
             "matches": photos[:8]}

@@ -40,25 +40,9 @@ Antes de correr, el comando muestra cuánto ocupará el lote: las vistas previas
 
 Todo queda en `RESULTADOS/review-queue/`: `batches/`, `predictions/`, `views.json`, `labels/` (una revisión por foto) y `manifest.json`. `obra backup` lo respalda junto con el resto.
 
-## 2. Revisar en el visor
+## 2. Revisar las propuestas
 
-Abre `http://127.0.0.1:8000/maquinaria/#revision`, o el enlace **Revisión** del encabezado. Escribe tu nombre una vez.
-
-Cada foto muestra por qué se eligió y las cajas unidas de ambos modelos, con lo que vio cada uno. Atajos:
-
-| Tecla | Acción |
-| --- | --- |
-| clic o toque en una caja | seleccionarla |
-| 1–5 | clase de la caja seleccionada (o de la próxima caja dibujada) |
-| arrastrar sobre la foto | dibujar una caja nueva |
-| Supr | borrar la caja seleccionada |
-| Enter | guardar y pasar a la siguiente pendiente |
-| V | sin maquinaria (vacía) |
-| M | foto mala: no entra al entrenamiento |
-| R | volver a la pre-etiqueta |
-| ← → | moverse sin guardar |
-
-La revisión registra qué se aceptó, se reclasificó, se movió, se borró o se agregó. Así se puede medir cuánto acierta la pre-etiqueta.
+Revisa los recortes y corrige las cajas del lote antes de exportarlo. El exportador lee las revisiones existentes y el manifiesto de entrada.
 
 ## 3. Manifiesto y entrenamiento
 

@@ -6,14 +6,12 @@ import sys
 
 import pytest
 
-from obra.activity import activity_for
 from obra.api import timeline_for
 from obra.backhoe_veto import FILE, LAYER, detect, format_sweep, ground_truth, load, sweep
 from obra.detection_filters import evaluate, parse_config
 from obra.storage import read_json, settings, write_json
 
-from test_passing_vehicles import _collection, _fake_ultralytics
-from test_work_state_traffic import BOX
+from test_passing_vehicles import BOX, _collection, _fake_ultralytics
 
 SITE = [.10, .10, .30, .30]
 OTHER = [.60, .10, .85, .35]
@@ -162,11 +160,6 @@ def test_viewer_and_timeline_leave_out_doubtful_dragas(tmp_path):
     filters = state["detection"]["filters"]
     assert filters["backhoe_layer"]["photos"] == 3 and filters["rules"]["backhoe_veto"]["min_confidence"] == .7
     assert filters["summary"]["draga"]["backhoe_doubt"] == 1
-    clean = activity_for(c)
-    assert clean["filters"]["removed"]["draga"] == {"backhoe_doubt": 1}
-    assert sum(d["by_class"]["draga"]["photos"] for d in clean["days"]) == 2
-    everything = activity_for(c, include_filtered=True)
-    assert sum(d["by_class"]["draga"]["photos"] for d in everything["days"]) == 3
 
 
 # --- medir el umbral ----------------------------------------------------------------------

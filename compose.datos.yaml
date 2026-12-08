@@ -1,7 +1,7 @@
 services:
   obra:
     environment:
-      OBRA_PILOT_CONFIG: /audit/holdout-config.json
+      OBRA_MACHINERY_CONFIG: /audit/holdout-config.json
     volumes:
       - type: bind
         source: ./data/maquinaria-audit

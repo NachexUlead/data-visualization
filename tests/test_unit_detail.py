@@ -96,6 +96,8 @@ def test_confirmation_becomes_confirmed_unit_in_search(tmp_path):
     crop = client.get(f"/api/images/{query['id']}/dragas/0/recorte")
     assert crop.status_code == 200 and crop.headers["content-type"] == "image/jpeg"
     assert client.post(f"/api/images/{query['id']}/dragas/0/detalle", json={"box": [.5, .5, .5, .6]}).status_code == 409
+    assert client.post(f"/api/deteccion/images/{query['id']}/dragas/0/detalle", json={"box": detail_box()},
+                       headers={"Origin": "https://example.invalid"}).status_code == 403
     found = client.post(f"/api/images/{query['id']}/dragas/0/detalle", json={"box": detail_box()}).json()
     assert found["matches"][0]["image_id"] == same["id"]
     response = client.post(f"/api/images/{query['id']}/dragas/0/confirmar", json={

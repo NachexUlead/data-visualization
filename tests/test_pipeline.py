@@ -72,7 +72,7 @@ def test_two_machine_classes_share_one_prediction_and_keep_separate_metrics(work
     client = TestClient(create_app(path))
     annotation = {"source_sha256": entry["sha256"], "complete": True, "reviewer": "Fixture",
                   "boxes_by_class": {"vagoneta": [rectangles[0]], "draga": []}}
-    assert client.put(f"/api/annotations/{entry['id']}", json=annotation).status_code == 200
+    write_json(c["out"] / "annotations" / f"{entry['id']}.json", annotation)
     response = client.get("/api/timeline").json()["detection"]
     assert response["parameters"]["classes"] == ["draga", "vagoneta"]
     assert [box["class"] for box in response["images"][entry["id"]]["boxes"]] == ["vagoneta", "draga"]
@@ -290,7 +290,7 @@ def test_association_gates_views_window_duplicates_and_stale_review(workspace):
     assert state_for(c)["links"]==[]
 
 
-def test_api_original_preview_annotation_validation_and_stale_files(workspace):
+def test_api_original_preview_and_stale_files(workspace):
     path,c=workspace
     scan(c); sample=reviewed(c); mock_run(c,sample)
     client=TestClient(create_app(path))
@@ -298,11 +298,6 @@ def test_api_original_preview_annotation_validation_and_stale_files(workspace):
     assert client.get("/api/state").status_code==200
     assert client.get(f"/api/images/{e['id']}/original").content == (c["root"]/e["path"]).read_bytes()
     assert client.get(f"/api/images/{e['id']}/preview").headers["content-type"]=="image/jpeg"
-    payload={"source_sha256":e["sha256"],"class_name":"test-class","boxes":[[.1,.1,.8,.8]],"complete":True,"reviewer":"unit test"}
-    assert client.put(f"/api/annotations/{e['id']}",json=payload).status_code==200
-    payload["boxes"]=[[.8,.1,.1,.8]]
-    assert client.put(f"/api/annotations/{e['id']}",json=payload).status_code==422
-    assert client.put(f"/api/annotations/{e['id']}",json=payload,headers={"Origin":"https://untrusted.example"}).status_code==403
     assert client.get("/api/images/unknown/original").status_code==404
     (c["root"]/e["path"]).write_bytes(b"changed fixture")
     assert client.get(f"/api/images/{e['id']}/original").status_code==409

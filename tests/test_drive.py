@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from obra.analysis import associate, detect, prepare_sample, sample_context
-from obra.api import create_app, state_for
+from obra.api import create_app
 from obra.drive import DriveError, folder_id_from_url, index_references, read_image
 from obra.storage import read_json, settings, source_key, write_json
 
@@ -140,7 +140,7 @@ def test_remote_errors_are_bounded_and_do_not_create_photos(remote,monkeypatch,k
     assert not (c["out"]/"remote-observations").exists()
 
 
-def test_api_previews_originals_and_annotations_use_ram_without_image_cache(remote,monkeypatch):
+def test_api_previews_and_originals_use_ram_without_image_cache(remote,monkeypatch):
     config,c,manifest,payload=remote
     inv=index_references(c,manifest); e=inv["entries"][0]
     sample=prepare_sample(c,2)
@@ -155,11 +155,6 @@ def test_api_previews_originals_and_annotations_use_ram_without_image_cache(remo
     preview=client.get(f"/api/images/{e['id']}/preview")
     assert preview.status_code==200 and preview.headers["cache-control"]=="no-store"
     assert Image.open(io.BytesIO(preview.content)).size==(32,24)
-    annotation={"source_key":source_key(e),"class_name":"unit-class","boxes":[],"complete":True,"reviewer":"unit fixture"}
-    saved=client.put(f"/api/annotations/{e['id']}",json=annotation)
-    assert saved.status_code==200 and saved.json()["source_key"]==source_key(e)
-    assert len(saved.json()["source_sha256"])==64
-    assert e["id"] in state_for(c)["annotations"]
     assert client.get("/api/images/arbitrary-google-id/original").status_code==404
     assert not (c["out"] / "previews").exists()
     assert all(p.suffix==".json" for p in c["out"].rglob("*") if p.is_file())

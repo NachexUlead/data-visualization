@@ -1,6 +1,6 @@
 # Hallazgos y límites — 31 de octubre de 2026
 
-**Actualización, 1 de noviembre de 2026:** el producto se concentra en un [visor temporal único](visor-temporal.md) y detecciones de carros. Se retiraron las interfaces de asociación, multicámara, anotación e informes. El código de análisis previo se conserva como antecedente técnico; no está integrado en el flujo actual. Los hallazgos sobre las fotografías que siguen se mantienen como registro de la inspección anterior.
+Inspección histórica de la fuente de obra. El [README](../README.md) describe el visor disponible y sus dos secciones.
 
 ## Estado de la evidencia
 
@@ -43,4 +43,4 @@ El motor y la interfaz de asociación están implementados y probados con fixtur
 
 ## Verificación del software
 
-Las pruebas automatizadas verifican inventario incremental, controles, conservación de bytes originales, acceso a imágenes, anotación, métricas e invalidación de vínculos usando archivos temporales de prueba. No se usan como evidencia de desempeño del modelo. El resultado final de pruebas y compilación se registra en `docs/verificacion.md`.
+Las pruebas automatizadas verifican inventario incremental, controles, conservación de bytes originales, acceso a imágenes, anotación, métricas e invalidación de vínculos usando archivos temporales de prueba. No se usan como evidencia de desempeño del modelo. La validación actual se registra en la [auditoría](reestructuracion.md).

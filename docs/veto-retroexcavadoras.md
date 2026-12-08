@@ -14,7 +14,7 @@ El veto junta los dos sin reentrenar: si una caja **draga** de SiteSense se sola
 ```bash
 obra --config CONFIG backhoe-layer --model /models/obra-real.pt
 # en Docker, con la imagen de detección (los pesos en OBRA_MODELS_PATH):
-docker compose -f compose.yaml -f compose.maquinaria.yaml -f compose.detection.yaml run --rm --no-deps obra \
+docker compose -f compose.yaml -f compose.datos.yaml -f compose.detection.yaml run --rm --no-deps obra \
   obra --config /audit/holdout-config.json backhoe-layer --model /models/obra-real.pt
 ```
 

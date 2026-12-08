@@ -5,6 +5,7 @@ import sys
 import types
 
 import pytest
+from PIL import Image, ImageDraw
 
 from obra.analysis import prepare_sample
 from obra.api import timeline_for
@@ -12,9 +13,7 @@ from obra.detection_filters import evaluate
 from obra.inventory import scan
 from obra.passing_vehicles import LAYER, detect, load, photos_for
 from obra.storage import read_json, settings, write_json
-from obra.work_state import box_state, compute, options
 
-from test_work_state_traffic import BOX, CARS, Frames, car_box, frame
 
 ZONE = [[0, 0], [1, 0], [1, .5], [0, .5]]           # la obra arriba; la calzada abajo
 ROAD = [.10, .70, .30, .85]                           # caja en la calzada
@@ -74,43 +73,19 @@ def test_dragas_are_never_touched_by_the_vehicle_rule():
 
 # --- trabajando / parada (0009) ---------------------------------------------------------
 
-def _passing(i, x):
-    return [{"id": f"paso:v{i}", "class": LAYER, "coco_class": "car", "score": .7, "box": car_box(x)}]
+BOX = [.40, .40, .70, .80]
+CARS = [72, 96, 120, 84, 108]
 
 
-def test_passing_layer_masks_cars_in_front_of_a_quiet_machine():
-    o = options({})
-    images = {str(i): frame(car_x=x) for i, x in enumerate(CARS)}
-    entries = [{"id": str(i)} for i in range(5)]
-    blind = box_state(Frames(images), entries[2], entries[:2], entries[3:], BOX, o, {})
-    assert blind["state"] == "trabajando"
-    boxes = {str(i): _passing(i, x) for i, x in enumerate(CARS)}
-    seen = box_state(Frames(images), entries[2], entries[:2], entries[3:], BOX, o, {"boxes": boxes})
-    assert seen["state"] == "parada", seen
+def car_box(x):
+    return [x / 200, 102 / 150, (x + 30) / 200, 118 / 150]
 
 
-def test_passing_layer_counts_even_with_traffic_classes_set():
-    o = options({"work_state": {"traffic_classes": ["vagoneta"]}})
-    images = {str(i): frame(car_x=x) for i, x in enumerate(CARS)}
-    entries = [{"id": str(i)} for i in range(5)]
-    boxes = {str(i): _passing(i, x) for i, x in enumerate(CARS)}
-    assert box_state(Frames(images), entries[2], entries[:2], entries[3:], BOX, o, {"boxes": boxes})["state"] == "parada"
+def frame(car_x):
+    image = Image.new("RGB", (200, 150), (160, 160, 160))
+    ImageDraw.Draw(image).rectangle((car_x, 102, car_x + 30, 118), fill=(30, 60, 210))
+    return image
 
-
-def test_a_vehicle_box_that_never_moves_over_the_machine_is_not_masked():
-    """YOLO11n puede ver la excavadora como «truck» en todas las fotos: esa caja no es un
-    vehículo de paso y no debe tapar la máquina que trabaja."""
-    o = options({})
-    images = {str(i): frame(arm=(0, 70, 140, 30, 110)[i]) for i in range(5)}
-    entries = [{"id": str(i)} for i in range(5)]
-    on_machine = [{"id": "v0", "class": LAYER, "coco_class": "truck", "score": .5, "box": BOX}]
-    boxes = {str(i): list(on_machine) for i in range(5)}
-    value = box_state(Frames(images), entries[2], entries[:2], entries[3:], BOX, o, {"boxes": boxes})
-    assert value["state"] == "trabajando", value
-    assert value["traffic_photos"] == []
-
-
-# --- comando y capa completa -------------------------------------------------------------
 
 def _fake_ultralytics(monkeypatch, names, per_image):
     """Un YOLO falso: devuelve las cajas que `per_image` da para la imagen que recibe."""
@@ -178,7 +153,7 @@ def _collection(tmp_path, count=9, sample=3, filters=None):
     return c, value
 
 
-def test_scope_vecinas_adds_the_photos_work_state_compares(tmp_path):
+def test_scope_vecinas_adds_nearby_photos(tmp_path):
     c, sample = _collection(tmp_path, count=9, sample=3)
     in_sample = {e["id"] for e in sample["entries"]}
     assert {e["id"] for e in photos_for(c, "muestra")} == in_sample
@@ -190,7 +165,7 @@ def test_scope_vecinas_adds_the_photos_work_state_compares(tmp_path):
         photos_for(c, "otra")
 
 
-def test_command_writes_a_separate_layer_and_feeds_work_state(tmp_path, monkeypatch):
+def test_command_writes_a_separate_layer_for_detection(tmp_path, monkeypatch):
     c, sample = _collection(tmp_path, count=5, sample=5)
     entries = sorted(read_json(c["out"] / "inventory.json")["entries"], key=lambda e: e["path"])
 
@@ -208,9 +183,6 @@ def test_command_writes_a_separate_layer_and_feeds_work_state(tmp_path, monkeypa
     weights = tmp_path / "yolo11n.pt"
     weights.write_bytes(b"pesos de prueba")
     calls = _fake_ultralytics(monkeypatch, COCO, per_image)
-    before = compute(c)
-    middle = before["images"][entries[2]["id"]]["boxes"]["d1"]
-    assert middle["state"] == "trabajando"          # sin la capa, los carros parecen trabajo
     result = detect(c, weights)
     assert result["photos"] == 5 and result["new"] == 5 and result["vehicles"] == {"car": 5}
     assert calls[0]["classes"] == [2, 3, 5, 7] and calls[0]["conf"] == .25
@@ -223,9 +195,6 @@ def test_command_writes_a_separate_layer_and_feeds_work_state(tmp_path, monkeypa
     assert read_json(c["out"] / "run.json")["signature"] == "f"
     # Segunda vez: todo sale de la caché.
     assert detect(c, weights)["new"] == 0 and len(calls) == 5
-    after = compute(c)
-    assert after["images"][entries[2]["id"]]["boxes"]["d1"]["state"] == "parada"
-    assert after["traffic_sources"][-1]["layer"] == LAYER
     # El visor recibe la capa aparte de las cajas de maquinaria.
     state = timeline_for(c)
     image = state["detection"]["images"][entries[0]["id"]]

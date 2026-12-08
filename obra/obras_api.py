@@ -1,8 +1,4 @@
-"""Rutas de la página «Obras»: lista de obras ya registradas, su análisis y el visor por obra.
-
-Crear obras nuevas desde la página (elegir carpeta o pegar un link de Drive) ya no existe.
-"""
-from fastapi import Body, HTTPException
+"""Read-only catalog and ASGI views for registered works."""
 from fastapi.responses import JSONResponse, RedirectResponse
 
 NO_STORE = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
@@ -33,39 +29,9 @@ class ObraApps:
 
 
 def register(app, obras, factory):
-    def guard(call, *args):
-        try:
-            return call(*args)
-        except KeyError:
-            raise HTTPException(404, "No existe esa obra.") from None
-
     @app.get("/api/obras")
     def list_obras():
-        return _json({"obras": obras.list(), "detector": obras.detector()})
-
-    @app.get("/api/obras/{slug}")
-    def detail(slug: str):
-        return _json(guard(obras.detail, slug))
-
-    @app.put("/api/obras/{slug}")
-    def update(slug: str, data: dict = Body(...)):
-        return _json(guard(obras.update, slug, data))
-
-    @app.put("/api/obras/{slug}/zonas")
-    def zones(slug: str, data: dict = Body(...)):
-        return _json(guard(obras.save_zones, slug, data.get("zonas") or {}))
-
-    @app.post("/api/obras/{slug}/analizar")
-    def analyze(slug: str):
-        return _json(guard(obras.start, slug, "analizar"), 202)
-
-    @app.post("/api/obras/{slug}/leer")
-    def reread(slug: str):
-        return _json(guard(obras.start, slug, "preparar"), 202)
-
-    @app.post("/api/obras/{slug}/cancelar")
-    def cancel(slug: str):
-        return _json(guard(obras.cancel, slug))
+        return _json({"obras": obras.list()})
 
     @app.get("/obras/{slug}", include_in_schema=False)
     def obra_root(slug: str):

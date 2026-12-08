@@ -245,7 +245,7 @@ def test_app_shows_same_state_after_wiping_and_restoring(tmp_path):
         client = TestClient(create_app(path))
         first = sample["entries"][0]["id"]
         assert client.get(f"/api/images/{first}/preview").status_code == 200  # crea previews/*.jpg
-        return [client.get(url).json() for url in ("/api/state", "/api/activity")]
+        return [client.get(url).json() for url in ("/api/state", "/api/timeline")]
 
     before = views()
     assert any(p.suffix == ".jpg" for p in (c["out"] / "previews").iterdir())

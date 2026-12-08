@@ -52,7 +52,7 @@ Por día, con lo aplicado: el 16-mar la draga pasa de 98 % a 100 % y la vagoneta
 
 ## Lo que se cambió
 
-1. **Zona de obra** dibujada una vez y copiada a las 4 cámaras (en coordenadas de la foto como se ve, girada 180°): `[[0,0.1],[0.7,0.1],[0.7,0.2],[0.58,0.22],[0.58,0.345],[0,0.345]]`. Deja dentro la franja detrás de las barreras y la máquina lejana del fondo. Deja fuera los carriles de la autopista y la retroexcavadora del lado derecho. Se puede cambiar desde **Obras → Cambiar zona de obra**.
+1. **Zona de obra** dibujada una vez y copiada a las 4 cámaras (en coordenadas de la foto como se ve, girada 180°): `[[0,0.1],[0.7,0.1],[0.7,0.2],[0.58,0.22],[0.58,0.345],[0,0.345]]`. Deja dentro la franja detrás de las barreras y la máquina lejana del fondo. Deja fuera los carriles de la autopista y la retroexcavadora del lado derecho. Se puede cambiar en `detection_filters.views` de la configuración de la obra.
 2. **Regla nueva `duplicate`** («caja repetida»): una sola caja por máquina. Ver [Filtro de detecciones](filtro-detecciones.md).
 3. **Regla nueva `low_confidence`**: mínimo de confianza por clase. Existe, pero queda apagada por lo que se ve en la tabla.
 4. **Usar la zona en todas las cámaras**: casilla nueva al dibujar la zona, para obras con una carpeta por día.

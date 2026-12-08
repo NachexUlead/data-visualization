@@ -45,10 +45,10 @@ El modelo ajustado en color, a confianza 0,25 e IoU 0,50, obtuvo 6 aciertos y 2 
 
 Resultados de la ruta de inferencia del visor con entrada de 256 píxeles, confianza 0,25 e IoU ≥ 0,50. Obtuvo al menos una caja correcta de cada clase en las dos fotos mixtas. La segunda foto también tuvo dos cajas de draga sin correspondencia en la anotación. En las ocho fotos negativas no produjo detecciones. Se verificó la visualización de ambas clases sobre la misma foto en Chromium. Pasaron las 69 pruebas Python y compiló Angular.
 
-El servicio `obra` muestra el [registro de obra](http://127.0.0.1:8000/) y la colección [Maquinaria](http://127.0.0.1:8000/maquinaria/) en el puerto 8000. El selector del encabezado permite pasar de una colección a la otra. Con las fotos y resultados del piloto disponibles en `data/maquinaria-audit/`, ambos se levantan con el mismo proyecto Compose:
+El servicio muestra las detecciones directamente en la sección **Detección de maquinaria**. Para montar las fotos y resultados conservados en la interfaz amarilla, inicia el proyecto con estos dos archivos.
 
 ~~~powershell
-docker compose -f compose.yaml -f compose.maquinaria.yaml up -d --build
+docker compose -f compose.yaml -f compose.datos.yaml up -d --build
 ~~~
 
 Si `.env` ya indica ambos archivos en `COMPOSE_FILE`, basta con ejecutar `docker compose up -d --build`.
@@ -59,24 +59,30 @@ Si `.env` ya indica ambos archivos en `COMPOSE_FILE`, basta con ejecutar `docker
 
 ~~~bash
 yolo detect train model=/models/yolo11n.pt data=/audit/yolo-pilot/data.yaml epochs=10 imgsz=256 batch=8 device=cpu workers=0 seed=2026 patience=0 freeze=10 deterministic=False plots=False amp=False mosaic=.3 hsv_h=.015 hsv_s=.45 hsv_v=.30
-obra detection-validate --model /models/obra-maquinaria-piloto.pt --dataset /audit/yolo-pilot --imgsz 256 --compare-grayscale --report /audit/pilot-results.json
+obra detection-validate --model /audit/historico-obra-maquinaria-piloto.pt --dataset /audit/yolo-pilot --imgsz 256 --compare-grayscale --report /audit/pilot-results.json
 ~~~
 
-El validador calcula AP por clase en `test`. La variante de grises usa las mismas imágenes, las mismas cajas y los mismos pesos. En el visor, el archivo de revisión de la muestra usa `"target_classes": ["vagoneta", "draga"]` y mantiene el registro de inspección. Para generar las cajas del visor se usa `obra detect --model /models/obra-maquinaria-piloto.pt --confidence 0.25 --imgsz 256`. La API acepta las anotaciones multiclase con `boxes_by_class` y `obra report` obtiene precisión y exhaustividad por clase a IoU 0,50 para las fotos completamente anotadas.
+El validador calcula AP por clase en `test`. La variante de grises usa las mismas imágenes, las mismas cajas y los mismos pesos. En el visor, el archivo de revisión de la muestra usa `"target_classes": ["vagoneta", "draga"]` y mantiene el registro de inspección. Para reproducir las cajas del ajuste experimental se usa `obra detect --model /audit/historico-obra-maquinaria-piloto.pt --confidence 0.25 --imgsz 256`. El evaluador lee las anotaciones multiclase con `boxes_by_class` y `obra report` obtiene precisión y exhaustividad por clase a IoU 0,50 para las fotos completamente anotadas.
 
-Para probar los pesos de SiteSense con el mismo flujo, añade `"model_class_names": {"vagoneta": "dump_truck", "draga": "excavator"}` al archivo de revisión y usa la ruta a esos pesos en `obra detect`. El mapeo conserva las etiquetas del visor y forma parte de la firma de la corrida.
+Para recrear las detecciones de la colección con SiteSense, verifica `"model_class_names": {"vagoneta": "dump_truck", "draga": "excavator"}` al archivo de revisión y ejecuta el detector con su configuración de muestra y sus pesos.
 
-El manifiesto revisado, las fotos de trabajo, los pesos de SiteSense y los informes JSON están en `data/maquinaria-audit/`. El modelo ajustado está en `models/obra-maquinaria-piloto.pt`. Estas carpetas se excluyen de Git. Los pesos se bajan de la [carpeta compartida de pesos y datos](https://drive.google.com/drive/folders/1TRbAnFXepuqaze9ghbbLtc7bhbuOthLI?usp=drive_link). El piloto usa un directorio de resultados independiente del volumen de la demostración de carros.
+~~~sh
+docker compose -f compose.yaml -f compose.datos.yaml -f compose.detection.yaml run --rm --no-deps obra obra --config /audit/holdout-config.json detect --model /audit/sitesense-yolo26l.pt --confidence 0.25 --imgsz 256
+~~~
+
+El mapeo conserva las etiquetas del visor y forma parte de la firma de la corrida.
+
+El manifiesto revisado, las fotos de trabajo, los pesos de SiteSense y los informes JSON están en `data/maquinaria-audit/`. El modelo ajustado se conserva en `data/historico/obra-maquinaria-piloto.pt`. Para reproducir su evaluación en Docker, móntalo en `/audit/historico-obra-maquinaria-piloto.pt`. Estas carpetas se excluyen de Git. Los pesos se bajan de la [carpeta compartida de pesos y datos](https://drive.google.com/drive/folders/1TRbAnFXepuqaze9ghbbLtc7bhbuOthLI?usp=drive_link). El piloto usa un directorio de resultados independiente del volumen de la demostración de carros.
 
 ## Buscar otras fotos de una draga
 
-En **Maquinaria**, el botón **Buscar fotos similares** compara el recorte de la draga seleccionada contra los recortes de la misma colección. La búsqueda prioriza las coincidencias con evidencia revisada y usa la similitud coseno de embeddings de DINOv2 Small para ordenar dentro de cada categoría. Cada resultado abre la captura en el visor. Las fotos duplicadas por contenido y las detecciones de vagoneta quedan fuera de los resultados. La puntuación indica parecido visual. Desde el 1-dic-2026 cada resultado muestra también la **firma de color** de la draga y se puede ordenar por «Color y forma», «Solo color» o «Solo forma»; ver [firma-color-dragas.md](firma-color-dragas.md).
+En **Detección de maquinaria**, el botón **¿Es la misma máquina?** compara el recorte de la draga seleccionada contra los recortes de la misma colección. La búsqueda prioriza las coincidencias con evidencia revisada y usa la similitud coseno de embeddings de DINOv2 Small para ordenar dentro de cada categoría. Cada resultado abre la captura en el visor. La búsqueda descarta fotos duplicadas por contenido y compara detecciones de la clase seleccionada. La puntuación indica parecido visual. Desde el 1-dic-2026 cada resultado muestra también la **firma de color** de la draga y se puede ordenar por «Color y forma», «Solo color» o «Solo forma»; ver [firma-color-dragas.md](firma-color-dragas.md).
 
 El índice se genera con `obra --config CONFIG reid-index --model MODELO.onnx` tras instalar `python -m pip install -e '.[reid]'` en el entorno de procesamiento. El piloto utiliza la conversión ONNX uint8 de [Xenova, revisión c2bb04a](https://huggingface.co/Xenova/dinov2-small/tree/c2bb04a/onnx). Se preserva la proporción del recorte antes de extraer el token CLS. El servidor consulta el archivo `reid-index.json` y requiere regenerarlo cuando cambia la muestra o la configuración del detector. [Ficha técnica de DINOv2](https://github.com/facebookresearch/dinov2/blob/main/MODEL_CARD.md)
 
 El archivo local opcional `reid-review.json` enlaza cada grupo a `sample_id` y `signature`. Cada grupo contiene `status` (`probable` o `confirmed`), `evidence` y una lista `members` con `image_id`, `detection_id` y `source_sha256`. Un grupo confirmado también requiere un `unit_id` persistente de la obra. Las fotos `excavadora_037.PNG`, `excavadora_038.PNG` y `excavadora_039.PNG` quedaron registradas como unidad probable por sus calcomanías, detalles de carrocería y entorno compartido. La evaluación de identidad necesita una referencia independiente con varias observaciones de cada unidad y casos de unidades distintas del mismo tipo y color.
 
-El piloto indexó 14 detecciones en 12 fotos. Al usar `excavadora_038.PNG` como consulta, la similitud visual sola asignó 0,857 a `excavadora_014.PNG` y 0,844 a `excavadora_039.PNG`. El visor da prioridad a la evidencia revisada de las fotos 037 y 039 y mantiene la 014 como parecido visual. Este ejemplo ilustra cómo se ordena la búsqueda.
+En una primera ejecución histórica, el piloto indexó 14 detecciones en 12 fotos. Al usar `excavadora_038.PNG` como consulta, la similitud visual sola asignó 0,857 a `excavadora_014.PNG` y 0,844 a `excavadora_039.PNG`. El visor da prioridad a la evidencia revisada de las fotos 037 y 039 y mantiene la 014 como parecido visual. Este ejemplo ilustra cómo se ordena la búsqueda.
 
 ## Evaluar el buscador de dragas
 

@@ -3,11 +3,9 @@ import json
 import random
 
 import pytest
-from fastapi.testclient import TestClient
 from PIL import Image
 
 import obra.review_queue as rq
-from obra.api import create_app
 from obra.inventory import scan
 from obra.storage import read_json, settings, write_json
 
@@ -160,34 +158,6 @@ def test_guardar_revision_escribe_manifiesto(workspace, tmp_path):
     assert "test:" not in yaml and "3: grúa" in yaml
     lines = {p.read_text() for p in (tmp_path / "dataset" / "labels").rglob("*.txt")}
     assert any(line.startswith("1 ") for text in lines for line in text.splitlines())  # retroexcavadora
-
-
-def test_api_revision_rapida(workspace):
-    c, config, models, _, _ = workspace
-    batch_id = rq.create_batch(c, models, size=20, pool=48, log=lambda _: None)["batch"]
-    client = TestClient(create_app(config))
-    queue = client.get("/api/review-queue").json()
-    assert queue["batches"][0]["id"] == batch_id and queue["batches"][0]["reviewed"] == 0
-    assert queue["classes"] == list(rq.CLASSES)
-    batch = client.get(f"/api/review-queue/{batch_id}").json()
-    item = batch["items"][0]
-    body = {"status": "accepted", "reviewer": "Visor",
-            "boxes": [{"class": p["class"], "box": p["box"], "origin": p["id"]} for p in item["prelabels"]]}
-    if not body["boxes"]:
-        body["status"] = "empty"
-    response = client.put(f"/api/review-queue/{batch_id}/items/{item['image_id']}", json=body)
-    assert response.status_code == 200, response.text
-    assert client.get(f"/api/review-queue/{batch_id}").json()["items"][0]["label"]["reviewer"] == "Visor"
-    assert client.get("/api/review-queue").json()["totals"]["reviewed"] == 1
-    manifest = client.get("/api/review-queue/manifest.json")
-    assert manifest.status_code == 200 and json.loads(manifest.text)["summary"]["images"] == 1
-    assert client.get("/api/review-queue/no-existe").status_code == 404
-    bad = client.put(f"/api/review-queue/{batch_id}/items/{item['image_id']}",
-                     json={**body, "status": "accepted", "boxes": [{"class": "draga", "box": [.5, .5, .4, .9]}]})
-    assert bad.status_code == 409
-    foreign = client.put(f"/api/review-queue/{batch_id}/items/{item['image_id']}", json=body,
-                         headers={"origin": "http://evil.example"})
-    assert foreign.status_code == 403
 
 
 def test_grupos_de_vista_por_dhash():

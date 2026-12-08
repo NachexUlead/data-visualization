@@ -1,6 +1,6 @@
 # Comparar dos fechas de la misma vista
 
-Bloque «Comparar dos fechas» del visor, debajo de la tira de capturas. Está en el registro (`/`) y en Maquinaria (`/maquinaria/`). Solo usa `/api/timeline` y las vistas previas que ya existen: no agrega rutas ni toca el detector.
+Abre **Visualización temporal** en el visor del puerto 8000. Junto al nombre de la obra, **Cambiar de obra** permite elegir la obra principal, una obra registrada o la colección de maquinaria.
 
 ## Cómo se usa
 

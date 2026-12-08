@@ -10,10 +10,13 @@ interface SimilarPhoto {
   image_id: string;
   detection_id?: string;
   path: string;
+  captured_date?: string | null;
+  camera?: string | null;
+  confidence?: number;
   similarity: number | null;
   score: number;
   color: ColorMatch | null;
-  status: 'similar' | 'probable' | 'tracked' | 'confirmed';
+  status: 'similar' | 'probable' | 'tracked' | 'confirmed' | 'different';
   evidence: string | null;
   unit_id: string | null;
   warning: string | null;
@@ -31,10 +34,10 @@ type Order = 'mixto' | 'color' | 'forma';
       <div class="search-actions">
         @for (draga of dragas; track draga.id; let i = $index) {
           <button type="button" class="primary" (click)="search(draga.id)" [disabled]="loading()">
-            Buscar fotos de esta draga @if (dragas.length > 1) { · Draga {{i+1}} }
+            Buscar fotos · {{draga.class === 'vagoneta' ? 'Vagoneta' : 'Draga'}} @if (dragas.length > 1) { {{i+1}} }
           </button>
           <button type="button" [attr.aria-pressed]="marking() === draga.id" (click)="toggleMarking(draga.id)">
-            Marcar un detalle @if (dragas.length > 1) { · Draga {{i+1}} }
+            Marcar un detalle @if (dragas.length > 1) { · {{i+1}} }
           </button>
         }
       </div>
@@ -42,7 +45,7 @@ type Order = 'mixto' | 'color' | 'forma';
         <draga-detail [apiBase]="apiBase" [imageId]="imageId" [detectionId]="detectionId"
           (openPhoto)="openPhoto.emit($event)" (confirmed)="search(detectionId)"/>
       }
-      @if (loading()) {<p role="status">Buscando dragas similares…</p>}
+      @if (loading()) {<p role="status">Buscando máquinas similares…</p>}
       @if (error()) {<p role="alert">{{error()}}</p>}
       @if (verdict(); as v) {
         <div class="verdict" [attr.data-level]="v.level" role="status">
@@ -66,17 +69,17 @@ type Order = 'mixto' | 'color' | 'forma';
                     [disabled]="loading()">{{option.label}}</button>
           }
         </div>
-        <h3>Fotos de dragas parecidas</h3>
+        <h3>Fotos de máquinas parecidas</h3>
         @if (queryPalette(); as palette) {
           <div class="color-profile">
-            <span>Colores de esta draga</span>
+            <span>Colores de esta máquina</span>
             <span class="palette-strip" aria-hidden="true">
               @for (c of palette; track c.name) {<i [style.background]="c.hex" [style.flex-grow]="c.share"></i>}
             </span>
             <small>{{describe(palette)}}</small>
           </div>
         }
-        @if (!photos.length) {<p>No hay otras fotos de dragas en el índice.</p>}
+        @if (!photos.length) {<p>No hay otras fotos de esta clase en el índice.</p>}
         @else {
           <p>El color y la forma proponen fotos candidatas. Colores que coinciden hacen probable que sea la misma draga, pero dos máquinas iguales pintadas igual también coinciden: la identidad confirmada requiere evidencia de la unidad.</p>
           <ul class="similar-photos">
@@ -85,6 +88,8 @@ type Order = 'mixto' | 'color' | 'forma';
                 <button type="button" [attr.data-status]="photo.status" (click)="openPhoto.emit(photo.image_id)">
                   <img [src]="thumb(photo)" alt="" loading="lazy">
                   <strong>{{photo.path.split('/').pop()}}</strong>
+                  @if (photo.captured_date || photo.camera) {<span>{{photo.captured_date}} @if (photo.camera && photo.camera!=='.') { · {{photo.camera}} }</span>}
+                  @if (photo.confidence != null) {<small>Detección {{(photo.confidence*100).toFixed(0)}} %</small>}
                   <span class="status-badge" [attr.data-status]="photo.status">{{labels[photo.status]}}</span>
                   @if (photo.unit_id) {<span>Unidad {{photo.unit_id}}</span>}
                   @if (photo.evidence) {<span>{{photo.evidence}}</span>}
@@ -118,7 +123,7 @@ export class DragaSearch implements OnDestroy {
   readonly results = signal<SimilarPhoto[] | null>(null);
   readonly queryPalette = signal<PaletteColor[] | null>(null);
   readonly order = signal<Order>('mixto');
-  readonly labels = {similar: 'Parecido visual', probable: 'Misma unidad probable', tracked: 'Misma unidad · seguida foto a foto', confirmed: 'Misma unidad confirmada'};
+  readonly labels = {similar: 'Parecido visual', probable: 'Misma unidad probable', tracked: 'Seguimiento compatible', confirmed: 'Misma unidad confirmada', different: 'Identificador de otra unidad'};
   readonly verdicts = {same: 'Colores coinciden', close: 'Colores parecidos', different: 'Colores distintos'};
   readonly orders: {id: Order, label: string}[] = [
     {id: 'mixto', label: 'Color y forma'}, {id: 'color', label: 'Solo color'}, {id: 'forma', label: 'Solo forma'}];
@@ -136,21 +141,22 @@ export class DragaSearch implements OnDestroy {
       {level: 'tracked', label: 'seguidas foto a foto', n: n('tracked')},
       {level: 'probable', label: 'misma unidad probable', n: n('probable')},
       {level: 'similar', label: 'solo parecido visual', n: n('similar')},
+      {level: 'different', label: 'con otro identificador', n: n('different')},
     ].filter(c => c.n);
-    if (otherColor) counts.push({level: 'different', label: 'con colores distintos (otra máquina)', n: otherColor});
+    if (otherColor) counts.push({level: 'different', label: 'con colores distintos', n: otherColor});
     const first = (status: SimilarPhoto['status']) => photos.find(p => p.status === status);
     const confirmed = first('confirmed');
     if (confirmed) return {level: 'confirmed', title: `Sí. Es la unidad ${confirmed.unit_id}.`,
       detail: `Aparece en ${n('confirmed')} ${n('confirmed') === 1 ? 'foto más' : 'fotos más'} con la misma unidad confirmada.`, evidence: confirmed.evidence, counts};
     const tracked = first('tracked');
-    if (tracked) return {level: 'tracked', title: 'Sí, es la misma máquina en este rato.',
+    if (tracked) return {level: 'tracked', title: 'El seguimiento es compatible con la misma máquina.',
       detail: 'La cámara la siguió sin interrupción en fotos seguidas. Para unirla con otros días o saber qué unidad es, confírmala con un detalle.', evidence: tracked.evidence, counts};
     const probable = first('probable');
     if (probable) return {level: 'probable', title: 'Probablemente es la misma.',
       detail: 'Hay un grupo revisado con evidencia, pero sin identificador de unidad.', evidence: probable.evidence, counts};
     if (photos.length) return {level: 'similar', title: 'No se puede afirmar.',
-      detail: `Hay ${photos.length} ${photos.length === 1 ? 'draga parecida' : 'dragas parecidas'}, pero nada prueba que sea la misma: dos máquinas iguales pintadas igual también se parecen.`, evidence: null, counts};
-    return {level: 'none', title: 'No hay otras fotos de esta draga.', detail: 'El índice no tiene otras dragas con qué compararla.', evidence: null, counts};
+      detail: `Hay ${photos.length} ${photos.length === 1 ? 'máquina parecida' : 'máquinas parecidas'}, pero nada prueba que sea la misma: dos máquinas iguales pintadas igual también se parecen.`, evidence: null, counts};
+    return {level: 'none', title: 'No hay otras fotos de esta máquina.', detail: 'El índice no tiene otras máquinas con qué compararla.', evidence: null, counts};
   });
 
   readonly marking = signal<string | null>(null);

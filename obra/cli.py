@@ -68,49 +68,6 @@ def main():
     reid_mode.add_argument("--template", type=Path, help="Crear una plantilla con las dragas de la corrida activa")
     reid_eval.add_argument("--ranking", choices=["forma", "color", "mixto"], default="forma",
                            help="Qué ordena los candidatos: forma (DINOv2, por defecto), color o mixto")
-    daily = sub.add_parser("daily-report", help="Resumen diario por obra: horas con draga, vagonetas, fotos y cámara caída")
-    daily.add_argument("--obra-config", type=Path, action="append", help="Configuración de cada obra; se repite. Por defecto, --config")
-    daily.add_argument("--date", help="Un solo día, AAAA-MM-DD")
-    daily.add_argument("--from", dest="date_from", help="Primer día, AAAA-MM-DD")
-    daily.add_argument("--to", dest="date_to", help="Último día, AAAA-MM-DD")
-    daily.add_argument("--camera-down-hours", type=float, help="Horas de luz sin fotos para avisar de cámara caída")
-    daily.add_argument("--output", type=Path, help="Carpeta donde escribir resumen-diario.md y .csv")
-    daily.add_argument("--include-filtered", action="store_true", help="Contar también las cajas que descarta detection_filters")
-    weekly = sub.add_parser("weekly-report", help="Informe semanal por obra en HTML imprimible: línea de tiempo, resumen diario, trabajando/parada y mapa de calor")
-    weekly.add_argument("--obra-config", type=Path, action="append", help="Configuración de cada obra; se repite. Por defecto, --config")
-    weekly_when = weekly.add_mutually_exclusive_group()
-    weekly_when.add_argument("--week", help="Semana AAAA-Www (2026-W03) o cualquier fecha AAAA-MM-DD de esa semana. Por defecto, la de la foto más reciente")
-    weekly_when.add_argument("--all-weeks", action="store_true", help="Un informe por cada semana con fotos")
-    weekly.add_argument("--output", type=Path, help="Carpeta de salida (por omisión, resultados/informes-semanales)")
-    weekly.add_argument("--include-filtered", action="store_true", help="Contar también las cajas que descarta detection_filters")
-    sub.add_parser("work-state", help="Estimar si cada draga detectada trabaja o está parada comparando fotos seguidas de la misma cámara")
-    heat = sub.add_parser("heatmap", help="Mapa de calor de uso del terreno: dónde se pararon dragas y vagonetas")
-    heat.add_argument("--from", dest="date_from", help="Primer día, AAAA-MM-DD")
-    heat.add_argument("--to", dest="date_to", help="Último día, AAAA-MM-DD")
-    heat.add_argument("--class", dest="classes", action="append", choices=("draga", "vagoneta"), help="Solo esta clase; se repite. Por defecto, ambas")
-    heat.add_argument("--view", help="Vista de cámara de detection_filters. Por defecto, la que tiene más fotos")
-    heat.add_argument("--rotation", type=int, choices=(0, 180), help="Girar la imagen final; por defecto, el giro de la detección")
-    heat.add_argument("--include-filtered", action="store_true", help="Contar también las cajas que descarta detection_filters")
-    heat.add_argument("--output", type=Path, help="Carpeta del PNG y el JSON (por omisión, resultados/mapas-calor)")
-    lapse = sub.add_parser("timelapse", help="Video timelapse MP4 de una vista con las fotos útiles, por partes para cuidar el disco")
-    lapse.add_argument("--from", dest="date_from", help="Primer día, AAAA-MM-DD")
-    lapse.add_argument("--to", dest="date_to", help="Último día, AAAA-MM-DD")
-    lapse.add_argument("--view", help="Vista de detection_filters o carpeta de cámara. Por defecto, la que tiene más fotos útiles")
-    lapse.add_argument("--fps", type=int, help="Fotos por segundo de video (por omisión 8)")
-    lapse.add_argument("--every-minutes", type=float, help="Dejar al menos estos minutos entre fotos para acortar el video")
-    lapse.add_argument("--max-frames", type=int, help="Máximo de cuadros; reparte las fotos parejo en el rango")
-    lapse.add_argument("--width", type=int, help="Ancho del video en píxeles (por omisión 1280; nunca agranda)")
-    lapse.add_argument("--part-frames", type=int, help="Cuadros por parte (por omisión 480 = 1 min a 8 fps)")
-    lapse.add_argument("--min-free-mb", type=int, help="Espacio libre que debe quedar en disco (por omisión 500 MB)")
-    lapse.add_argument("--boxes", action="store_true", help="Dibujar las cajas de draga y vagoneta")
-    lapse.add_argument("--work-state", action="store_true", help="Mostrar si la draga trabaja o está parada (incluye --boxes)")
-    lapse.add_argument("--class", dest="classes", action="append", choices=("draga", "vagoneta"), help="Solo estas cajas; se repite")
-    lapse.add_argument("--include-filtered", action="store_true", help="Dibujar también las cajas que descarta detection_filters")
-    lapse.add_argument("--include-night", action="store_true", help="Incluir fotos de noche")
-    lapse.add_argument("--only-machines", action="store_true", help="Solo fotos con maquinaria detectada")
-    lapse.add_argument("--rotation", type=int, choices=(0, 180), help="Forzar el giro; por defecto, el de cada cámara")
-    lapse.add_argument("--join", action="store_true", help="Unir las partes en un solo MP4 al final (sin recodificar) y borrar las partes")
-    lapse.add_argument("--dry-run", action="store_true", help="Solo mostrar cuántas fotos entran, la duración y el tamaño estimado")
     assoc = sub.add_parser("associate")
     assoc.add_argument("--max-minutes", type=float, default=30)
     sub.add_parser("report")
@@ -136,7 +93,7 @@ def main():
     passing.add_argument("--rotation", type=int, choices=(0, 180), help="Por omisión, el mismo giro de la detección de maquinaria")
     passing.add_argument("--class", dest="classes", action="append", help="Clase COCO; se repite. Por omisión: car, truck, bus, motorcycle")
     passing.add_argument("--scope", choices=("vecinas", "muestra", "todo"), default="vecinas",
-                         help="vecinas: la muestra y las fotos que compara work-state (por omisión); muestra; todo el inventario")
+                         help="vecinas: la muestra y sus capturas vecinas (por omisión); muestra; todo el inventario")
     backhoe = sub.add_parser("backhoe-layer", help="Capa «retroexcavadora» del modelo reentrenado sobre las fotos de la corrida activa (veto de dragas dudosas)")
     backhoe.add_argument("--model", type=Path, required=True, help="Pesos locales del modelo reentrenado, por ejemplo /models/obra-real.pt")
     backhoe.add_argument("--confidence", type=float, default=.10,
@@ -154,22 +111,6 @@ def main():
         if args.command == "detection-validate":
             from .detection_dataset import validate_dataset
             result = validate_dataset(args.model, args.dataset, args.report, args.imgsz, args.compare_grayscale)
-            print(json.dumps(result, ensure_ascii=False, indent=2))
-            return
-        if args.command == "daily-report":
-            from .daily_report import run_cli
-            first, last = (args.date, args.date) if args.date else (args.date_from, args.date_to)
-            result = run_cli(args.obra_config or [args.config], first, last, args.camera_down_hours, args.output,
-                             args.include_filtered)
-            if result["markdown"] is not None:
-                print(result["markdown"])
-                return
-            print(json.dumps(result, ensure_ascii=False, indent=2))
-            return
-        if args.command == "weekly-report":
-            from .weekly_report import run_cli as weekly_cli
-            result = weekly_cli(args.obra_config or [args.config], args.week, args.output, args.include_filtered,
-                                args.all_weeks)
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return
         if args.command in ("backup", "restore"):
@@ -266,24 +207,6 @@ def main():
             write_json(report, value)
             print(format_sweep(value), file=sys.stderr)
             result = {"photos": value["photos"], "suggested": value["suggested"], "report": str(report)}
-        elif args.command == "work-state":
-            from .work_state import compute
-            value = compute(c)
-            result = {"boxes": value["boxes"], "images": len(value["images"]),
-                      "auto_gap_minutes": value["auto_gap_minutes"], "parameters": value["parameters"],
-                      "file": str(c["out"] / "work-state.json")}
-        elif args.command == "heatmap":
-            from .heatmap import run_cli
-            result = run_cli(c, args.date_from, args.date_to, args.classes, args.view, args.include_filtered,
-                             args.output, args.rotation)
-        elif args.command == "timelapse":
-            from .timelapse import run_cli as run_timelapse
-            raw = {"date_from": args.date_from, "date_to": args.date_to, "view": args.view, "fps": args.fps,
-                   "every_minutes": args.every_minutes, "max_frames": args.max_frames, "width": args.width,
-                   "part_frames": args.part_frames, "min_free_mb": args.min_free_mb, "boxes": args.boxes,
-                   "work_state": args.work_state, "classes": args.classes, "include_filtered": args.include_filtered,
-                   "include_night": args.include_night, "only_machines": args.only_machines, "rotation": args.rotation}
-            result = run_timelapse(c, raw, args.join, args.dry_run, log=lambda line: print(line, file=sys.stderr))
         elif args.command == "associate":
             value = associate(c, args.max_minutes)
             result = {"hypotheses": len(value["links"])}

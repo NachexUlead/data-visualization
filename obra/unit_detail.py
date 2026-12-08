@@ -134,7 +134,7 @@ def search(c, image_id, detection_id, detail_box, note=""):
     x1, y1, x2, y2 = detail_box
     if not (0 <= x1 < x2 <= 1 and 0 <= y1 < y2 <= 1) or (x2 - x1) * (y2 - y1) < .0004:
         raise ValueError("Marca un detalle dentro del recorte de la draga.")
-    run, observations = gallery(c)
+    run, observations = gallery(c, ("draga", "vagoneta"))
     by_detection = {(entry["id"], box["id"]): (entry, sha, box) for entry, sha, box in observations}
     if (image_id, detection_id) not in by_detection:
         return None
@@ -144,7 +144,7 @@ def search(c, image_id, detection_id, detail_box, note=""):
     template = query[round(y1 * h):max(round(y2 * h), round(y1 * h) + 4), round(x1 * w):max(round(x2 * w), round(x1 * w) + 4)]
     matches = []
     for key, (other, other_sha, other_box) in by_detection.items():
-        if other["id"] == image_id or other_sha == sha:
+        if other["id"] == image_id or other_sha == sha or other_box["class"] != box["class"]:
             continue
         crop = _array(upright_crop(c, run, other, other_sha, other_box))
         match = find_detail(template, crop, (x2 - x1, y2 - y1))
@@ -170,12 +170,15 @@ def confirm(c, image_id, detection_id, members, unit_id, evidence):
     unit_id, evidence = unit_id.strip(), evidence.strip()
     if not unit_id or not evidence:
         raise ValueError("Para confirmar hace falta un identificador de unidad y la evidencia.")
-    run, observations = gallery(c)
+    run, observations = gallery(c, ("draga", "vagoneta"))
     by_detection = {(entry["id"], box["id"]): sha for entry, sha, box in observations}
+    classes = {(entry["id"], box["id"]): box["class"] for entry, _, box in observations}
     keys = [(image_id, detection_id)] + [(m["image_id"], m["detection_id"]) for m in members]
     missing = [f"{i}/{d}" for i, d in keys if (i, d) not in by_detection]
     if missing:
         raise ValueError("Estas dragas ya no están en la colección: " + ", ".join(missing))
+    if len({classes[key] for key in keys}) != 1:
+        raise ValueError("Solo se puede agrupar maquinaria de la misma clase.")
     review_path = c["out"] / "reid-review.json"
     review = read_json(review_path, {})
     context = (run["sample_id"], run["signature"])
@@ -192,6 +195,9 @@ def confirm(c, image_id, detection_id, members, unit_id, evidence):
         raise ValueError("Estas dragas ya están confirmadas como otra unidad: " + ", ".join(clash)
                          + ". Quítalas de esa unidad antes de confirmarlas como " + unit_id + ".")
     group = next((g for g in review["groups"] if g.get("status") == "confirmed" and g.get("unit_id") == unit_id), None)
+    if group and any(classes.get((member["image_id"], member["detection_id"]), classes[keys[0]]) != classes[keys[0]]
+                     for member in group["members"]):
+        raise ValueError("Ese identificador ya pertenece a otra clase de maquinaria.")
     if group is None:
         group = {"status": "confirmed", "unit_id": unit_id, "evidence": evidence, "members": []}
         review["groups"].append(group)

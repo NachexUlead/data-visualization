@@ -3,14 +3,14 @@ from io import BytesIO
 from pathlib import Path
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
-from pydantic import BaseModel, Field, model_validator
+from fastapi import APIRouter, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, Response
+from pydantic import BaseModel, Field
 
 from .analysis import active_links, active_run, inventory, measurements, sample_context, target_classes
 from .drive import DriveError
 from .sources import open_source
-from .storage import annotation_matches, now, read_json, settings, source_file, source_key, write_json
+from .storage import annotation_matches, read_json, settings, source_file, source_key
 
 NO_STORE = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
 
@@ -98,34 +98,6 @@ def state_for(c):
             "links": links, "annotations": annotations, "metrics": measurements(c, sample, run, links)}
 
 
-class Annotation(BaseModel):
-    source_sha256: str | None = None
-    source_key: str | None = None
-    class_name: str | None = None
-    boxes: list[list[float]] | None = Field(default=None, max_length=200)
-    boxes_by_class: dict[str, list[list[float]]] | None = None
-    complete: bool = False
-    reviewer: str = Field(min_length=1, max_length=100)
-    notes: str = Field(default="", max_length=4000)
-
-    @model_validator(mode="after")
-    def valid_boxes(self):
-        groups = self.boxes_by_class
-        if groups is None:
-            if not self.class_name or self.boxes is None:
-                raise ValueError("Indica class_name y boxes, o boxes_by_class.")
-            groups = {self.class_name: self.boxes}
-        elif not groups or self.class_name is not None or self.boxes is not None:
-            raise ValueError("Envía solo boxes_by_class para anotar varias clases.")
-        for boxes in groups.values():
-            if len(boxes) > 200:
-                raise ValueError("Máximo de 200 cajas por clase.")
-            for b in boxes:
-                if len(b) != 4 or not all(0 <= v <= 1 for v in b) or not (b[0] < b[2] and b[1] < b[3]):
-                    raise ValueError("Cada caja debe ser [x1,y1,x2,y2], normalizada, finita y con área positiva.")
-        return self
-
-
 class DetailSearch(BaseModel):
     box: list[float] = Field(min_length=4, max_length=4)
     note: str = Field(default="", max_length=300)
@@ -142,14 +114,9 @@ class UnitConfirmation(BaseModel):
     evidence: str = Field(min_length=3, max_length=1000)
 
 
-class LinkReview(BaseModel):
-    verdict: str = Field(pattern="^(correct|incorrect|uncertain)$")
-    reviewer: str = Field(min_length=1, max_length=100)
-    notes: str = Field(min_length=1, max_length=4000)
-
-
-def create_app(config_path=None, *, pilot_config=None, obras=None):
-    app = FastAPI(title="Obra en el Tiempo", version="0.1.0")
+def create_app(config_path=None, *, machinery_config=None, obras=None, api_prefix="/api", serve_frontend=True):
+    app = FastAPI(title="Obra en el Tiempo", version="0.1.0", openapi_url="/openapi.json" if serve_frontend else None)
+    api = APIRouter(prefix=api_prefix)
     def config():
         return settings(config_path or os.environ.get("OBRA_CONFIG", "config.local.json"))
 
@@ -168,43 +135,47 @@ def create_app(config_path=None, *, pilot_config=None, obras=None):
             return JSONResponse(status_code=403, content={"detail": "Origen no permitido para escritura local."})
         return await call_next(request)
 
-    @app.get("/api/state")
+    @api.get("/state")
     def state():
         return state_for(config())
 
-    @app.get("/api/timeline")
+    @api.get("/timeline")
     def timeline():
         c = config()
         payload = timeline_for(c)
+        from .temporal import view_key
+        images = (payload["detection"] or {}).get("images", {})
+        payload["capture_views"] = {
+            entry["id"]: ":".join(view_key(entry, images.get(entry["id"], {})))
+            for entry in payload["inventory"]["entries"]
+        }
         payload["obra_name"] = c.get("obra_name")
         if obras is not None or c.get("obra_name"):
             payload["obras_available"] = True
-        if pilot_config:
-            payload["pilot_available"] = True
+        if machinery_config:
+            payload["machinery_available"] = True
         return JSONResponse(payload, headers=NO_STORE)
 
-    @app.get("/api/activity")
-    def activity(min_score: float | None = None, gap_minutes: int | None = None, include_filtered: bool = False):
-        from .activity import activity_for
-        return JSONResponse(activity_for(config(), min_score, gap_minutes, include_filtered), headers=NO_STORE)
+    @api.get("/temporal")
+    def temporal(before: str, after: str, rotation: int = 0):
+        from .temporal import compare, view_key
 
-    @app.get("/api/activity.csv")
-    def activity_export(min_score: float | None = None, gap_minutes: int | None = None, include_filtered: bool = False):
-        from .activity import activity_csv, activity_for
-        body = activity_csv(activity_for(config(), min_score, gap_minutes, include_filtered))
-        return Response(body, media_type="text/csv; charset=utf-8", headers={
-            **NO_STORE, "Content-Disposition": 'attachment; filename="actividad-maquinaria.csv"'})
-
-    from .daily_report import register as register_daily_report
-    register_daily_report(app, config)
-    from .heatmap import register as register_heatmap
-    register_heatmap(app, config)
-    from .weekly_report import register as register_weekly_report
-    register_weekly_report(app, config)
-    from .review_queue import register as register_review_queue
-    register_review_queue(app, config)
-    from .timelapse import register as register_timelapse
-    register_timelapse(app, config)
+        c = config()
+        payload = timeline_for(c)
+        entries = {entry["id"]: entry for entry in payload["inventory"]["entries"]}
+        images = (payload["detection"] or {}).get("images", {})
+        a, b = entries.get(before), entries.get(after)
+        if a is None or b is None:
+            raise HTTPException(404, "Una de las fotografías no pertenece a esta obra.")
+        if rotation not in (0, 180) or not a.get("captured_date") or not b.get("captured_date") or a["captured_date"] >= b["captured_date"]:
+            raise ValueError("Selecciona dos fechas distintas en orden cronológico y un giro de 0 o 180 grados.")
+        if view_key(a, images.get(before, {})) != view_key(b, images.get(after, {})):
+            raise ValueError("Selecciona las dos fotos de la misma cámara o vista.")
+        try:
+            result = compare(c, a, b, rotation)
+        except OSError as exc:
+            raise HTTPException(422, "No se pudo leer una de las fotografías originales.") from exc
+        return JSONResponse(result, headers=NO_STORE)
 
     def entry_for(c, image_id):
         entry = next((e for e in inventory(c)["entries"] if e["id"] == image_id), None)
@@ -212,7 +183,7 @@ def create_app(config_path=None, *, pilot_config=None, obras=None):
             raise HTTPException(404, "Fotografía no inventariada.")
         return entry
 
-    @app.get("/api/images/{image_id}/original")
+    @api.get("/images/{image_id}/original")
     def original(image_id: str):
         c = config()
         e = entry_for(c, image_id)
@@ -222,7 +193,7 @@ def create_app(config_path=None, *, pilot_config=None, obras=None):
             return Response(content, media_type=mime, headers=NO_STORE)
         return FileResponse(source_file(c, e), headers=NO_STORE)
 
-    @app.get("/api/images/{image_id}/dragas/{detection_id}/similar")
+    @api.get("/images/{image_id}/dragas/{detection_id}/similar")
     def search_draga(image_id: str, detection_id: str, orden: str = "mixto"):
         from .reid import similar_photos
 
@@ -231,7 +202,7 @@ def create_app(config_path=None, *, pilot_config=None, obras=None):
             raise HTTPException(404, "La draga seleccionada ya no está en esta colección.")
         return JSONResponse(result, headers=NO_STORE)
 
-    @app.get("/api/unidades")
+    @api.get("/unidades")
     def list_units():
         """Unidades confirmadas y estancias seguidas foto a foto de esta colección."""
         from .units import units
@@ -241,14 +212,14 @@ def create_app(config_path=None, *, pilot_config=None, obras=None):
         except ValueError as error:
             raise HTTPException(409, str(error)) from error
 
-    @app.get("/api/images/{image_id}/dragas/{detection_id}/recorte")
+    @api.get("/images/{image_id}/dragas/{detection_id}/recorte")
     def draga_crop(image_id: str, detection_id: str):
         """Recorte de la draga orientado como la máquina, para marcar un detalle."""
         from .reid import gallery
         from .unit_detail import upright_crop
 
         c = config()
-        run, observations = gallery(c)
+        run, observations = gallery(c, ("draga", "vagoneta"))
         found = next(((e, sha, b) for e, sha, b in observations if e["id"] == image_id and b["id"] == detection_id), None)
         if not found:
             raise HTTPException(404, "La draga seleccionada ya no está en esta colección.")
@@ -258,7 +229,7 @@ def create_app(config_path=None, *, pilot_config=None, obras=None):
         crop.save(buffer, "JPEG", quality=88)
         return Response(buffer.getvalue(), media_type="image/jpeg", headers=NO_STORE)
 
-    @app.post("/api/images/{image_id}/dragas/{detection_id}/detalle")
+    @api.post("/images/{image_id}/dragas/{detection_id}/detalle")
     def draga_detail(image_id: str, detection_id: str, body: DetailSearch):
         from .unit_detail import search
 
@@ -267,14 +238,14 @@ def create_app(config_path=None, *, pilot_config=None, obras=None):
             raise HTTPException(404, "La draga seleccionada ya no está en esta colección.")
         return JSONResponse(result, headers=NO_STORE)
 
-    @app.post("/api/images/{image_id}/dragas/{detection_id}/confirmar")
+    @api.post("/images/{image_id}/dragas/{detection_id}/confirmar")
     def draga_confirm(image_id: str, detection_id: str, body: UnitConfirmation):
         from .unit_detail import confirm
 
         members = [m.model_dump() for m in body.members]
         return JSONResponse(confirm(config(), image_id, detection_id, members, body.unit_id, body.evidence), headers=NO_STORE)
 
-    @app.get("/api/images/{image_id}/preview")
+    @api.get("/images/{image_id}/preview")
     def preview(image_id: str):
         from PIL import Image, ImageOps, UnidentifiedImageError
         c = config()
@@ -308,46 +279,10 @@ def create_app(config_path=None, *, pilot_config=None, obras=None):
                 raise HTTPException(422, f"No se pudo leer la imagen: {exc}") from exc
         return FileResponse(dest, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
-    @app.put("/api/annotations/{image_id}")
-    def annotate(image_id: str, annotation: Annotation):
-        c = config()
-        sample, review = sample_context(c)
-        e = next((e for e in sample["entries"] if e["id"] == image_id), None)
-        if not e:
-            raise HTTPException(404, "La imagen no pertenece a la muestra actual.")
-        annotated_classes = set(annotation.boxes_by_class or [annotation.class_name])
-        if ((annotation.source_key or annotation.source_sha256) != source_key(e)
-                or annotated_classes != set(target_classes(review))):
-            raise HTTPException(409, "La imagen o la clase cambió; recarga antes de guardar.")
-        with open_source(c, e) as (source, actual_sha):
-            value = {**annotation.model_dump(exclude={"class_name"}, exclude_none=True),
-                     "source_key": source_key(e), "source_sha256": actual_sha,
-                     "image_id": image_id, "reviewed_at": now()}
-            if annotation.class_name:
-                value["class"] = annotation.class_name
-        write_json(c["out"] / "annotations" / f"{image_id}.json", value)
-        return value
-
-    @app.put("/api/links/{link_id}")
-    def review_link(link_id: str, vote: LinkReview):
-        c = config()
-        state = state_for(c)
-        link = next((v for v in state["links"] if v["id"] == link_id), None)
-        if not link:
-            raise HTTPException(404, "Hipótesis ausente o invalidada por un cambio de muestra o modelo.")
-        value = {**vote.model_dump(), "link_id": link_id, "reviewed_at": now()}
-        write_json(c["out"] / "link-reviews" / f"{link_id}.json", value)
-        return value
-
-    from .mc_api import router
-    app.include_router(router(config))
-
-    if pilot_config:
-        @app.get("/maquinaria", include_in_schema=False)
-        def machinery_root():
-            return RedirectResponse("/maquinaria/")
-
-        app.mount("/maquinaria", create_app(pilot_config), name="machinery")
+    app.include_router(api)
+    if serve_frontend:
+        detection_app = create_app(machinery_config or config_path, api_prefix="", serve_frontend=False)
+        app.mount("/api/deteccion", detection_app, name="detection")
 
     if obras is not None:
         # «Obras»: obras ya registradas y un visor por obra en /obras/<obra>/.
@@ -356,7 +291,7 @@ def create_app(config_path=None, *, pilot_config=None, obras=None):
 
     # Optional single-origin local serving after `npm run build`.
     static = Path(__file__).resolve().parent.parent / "frontend" / "dist" / "obra" / "browser"
-    if static.is_dir():
+    if serve_frontend and static.is_dir():
         from fastapi.staticfiles import StaticFiles
         app.mount("/", StaticFiles(directory=static, html=True), name="frontend")
     return app
@@ -367,4 +302,4 @@ def _obras_from_env():
     return Obras.from_env()
 
 
-app = create_app(pilot_config=os.environ.get("OBRA_PILOT_CONFIG"), obras=_obras_from_env())
+app = create_app(machinery_config=os.environ.get("OBRA_MACHINERY_CONFIG"), obras=_obras_from_env())

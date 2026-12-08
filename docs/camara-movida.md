@@ -2,7 +2,7 @@
 
 `obra quality` compara cada foto de día con la **vista de referencia de su tramo de cámara** y la marca `camara_movida` cuando no coincide. Así se detectan la cámara que quedó apuntando al alero (Ticabán, 17 sep 2025), al cielorraso (proeri, 24 feb 2026) o corrida tras una visita del técnico, aunque se quede así varios días. La marca `encuadre`, que compara con las fotos vecinas, no ve ese caso porque acepta un cambio que dura.
 
-Las fotos marcadas quedan fuera de `obra sample`, de la cola de revisión y de todo lo que usa el filtro de fotos, y el [resumen diario](resumen-diario.md) da la alerta «Cámara movida».
+Las fotos marcadas quedan fuera de `obra sample`, de la cola de revisión y de todo lo que usa el filtro de fotos.
 
 ## Tramos y referencia
 

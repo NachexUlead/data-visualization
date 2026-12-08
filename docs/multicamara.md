@@ -1,6 +1,6 @@
 # Asociación multicámara — incremento sobre la aplicación existente
 
-**Antecedente técnico:** el 1 de noviembre de 2026 se retiró la interfaz multicámara por decisión de alcance. El motor Python y sus pruebas se conservan, pero las instrucciones de navegación de este documento describen la interfaz anterior. La versión actual se documenta en [visor-temporal.md](visor-temporal.md).
+Registro de la inspección multicámara. El procesamiento histórico sigue disponible mediante `obra multicamera` y el módulo Python `obra.multicamera`.
 
 Fecha de trabajo: 31 de octubre de 2026, America/Costa_Rica. Los registros de ejecución conservan UTC, por lo que algunos tienen fecha 1 de noviembre.
 
@@ -35,32 +35,9 @@ Ejemplos concretos que respaldan el encuadre común:
 
 Los identificadores remotos de estas fotografías se conservan únicamente en los resultados del volumen, excluidos de Git.
 
-La pantalla **Multicámara** muestra ambas fotos originales de respaldo, las observaciones de la inspección y los metadatos de las 12 imágenes. El hallazgo se limita a la selección integrada: no demuestra que toda la carpeta de Drive tenga una sola cámara.
+El hallazgo se limita a la selección integrada: no demuestra que toda la carpeta de Drive tenga una sola cámara.
 
 La inspección y configuración quedan en `/data/multicamera-view-audit.json` y `/data/multicamera-config.json`. La entidad `vista-observada-01` es un identificador interno de vista, con la cámara física **sin verificar**. La obra usa un nombre de colección igualmente sin verificar. No se cambió ninguna bandera para forzar un resultado multicámara.
-
-## Cómo abrir la función
-
-```bash
-docker compose up --build -d
-```
-
-Abre http://127.0.0.1:8000 y recarga con Ctrl + F5. En **Explorar capturas**, cada detección muestra clase, caja, puntuación y **Abrir detección**. Esa acción abre **Multicámara → Correspondencias**, enfocada en la observación seleccionada. **Historial del objeto** muestra su ID global provisional, ID local, cámara/vista, fotografía y hora, con acceso al original.
-
-Con los datos actuales el historial es individual, sin saltos entre cámaras. **Generar propuestas** conserva cero correspondencias y explica la falta de cámaras verificadas. No hay un ejemplo multicámara simulado en la aplicación real.
-
-## Configurar cámaras identificadas cuando estén disponibles
-
-En **Multicámara → Cámaras y vistas**:
-
-1. Registra la obra y su evidencia; márcala verificada solo cuando su identidad sea conocida.
-2. Añade cada cámara física con ID, nombre y descripción de su vista. Documenta cómo la identificaste y la comparación de sus relojes. Configura corrección e incertidumbre temporal en segundos.
-3. Selecciona fotografías y asígnalas a la cámara correspondiente con evidencia. La asignación conserva la revisión de la imagen (`source_key`) y se invalida si cambia la fuente.
-4. Define zonas rectangulares normalizadas en las coordenadas de la imagen original. El centro de cada caja debe pertenecer a una sola zona; zonas superpuestas en ese punto producen una asignación ambigua.
-5. Registra relaciones dirigidas entre cámara/zona de origen y de destino, con tipo **tránsito** o **vistas superpuestas**, ventana de tiempo y evidencia. Para vistas superpuestas se compara separación temporal absoluta; para tránsito se respeta la dirección temporal.
-6. Guarda la configuración y genera propuestas. Guardar una configuración modificada invalida las propuestas dependientes de su revisión anterior.
-
-El modelo también admite `capture_override` por fotografía, como fecha/hora ISO con zona explícita, mediante la API de configuración. La interfaz permite corregir y verificar el reloj de cada cámara. No convierte `processing_date` ni la modificación de Drive en hora de captura.
 
 ## Candidatos, IDs y revisión humana
 
@@ -91,7 +68,7 @@ Una propuesta manual puede recuperar una correspondencia omitida por apariencia,
 
 ## Evaluación
 
-En **Evaluación** se pueden anotar etiquetas de identidad física con evidencia independiente. No se reutiliza automáticamente un ID propuesto o una decisión de enlace como verdad de referencia. Solo cuentan detecciones vigentes con asignaciones verificadas. Las etiquetas pueden corregirse o retirarse.
+Las referencias del motor aceptan etiquetas de identidad física con evidencia independiente. No se reutiliza automáticamente un ID propuesto o una decisión de enlace como verdad de referencia. Solo cuentan detecciones vigentes con asignaciones verificadas. Las etiquetas pueden corregirse o retirarse.
 
 Se reportan propuestas automáticas anotadas correctas/falsas, precisión sobre esas propuestas, vínculos positivos conocidos omitidos, identidades fragmentadas, fragmentos adicionales y grupos que mezclan etiquetas físicas distintas. Se distinguen agrupaciones provisionales de componentes sustentados por confirmaciones. Fragmentación requiere al menos una identidad de referencia observada en dos cámaras. Los denominadores ausentes producen `null`, no porcentajes inventados.
 
@@ -112,46 +89,8 @@ docker compose exec obra obra multicamera
 
 El trabajador no necesita sustituir al servidor web. La inferencia es incremental por imagen/modelo/parámetros; vuelve a verificar bytes de la muestra en memoria, pero reutiliza detecciones compatibles. Generar propuestas multicámara solo lee metadatos y descriptores existentes.
 
-## Pruebas y aceptación
+## Pruebas
 
-La suite de Python comprueba no unir por clase/tiempo, rechazar recortes uniformes, distinguir patrones aunque coincida el histograma, aplicar ventanas y zonas, bloquear cámaras/obras/relojes sin verificar, invalidar fuentes/modelos/configuración desactualizados, evitar unión de dos detecciones de una foto, respetar rechazos transitivos, corregir IDs al revisar, manejar propuestas manuales y medir fragmentación solo con etiquetas independientes. Los fixtures son sintéticos y se mantienen fuera del volumen real.
-
-Resultado final: **50 pruebas aprobadas** dentro de Docker. Chromium comprobó el flujo real de una vista y el flujo de confirmación/rechazo/incierto en el servidor aislado de fixtures, en escritorio y a 390 px de ancho. No hubo errores JavaScript ni desbordamiento horizontal en ese ancho. Las copias exactas de una captura también quedan protegidas frente a uniones transitivas.
-
-```bash
-docker build --target test -t obra-en-el-tiempo:test .
-```
-
-Para comprobar la interfaz con Chromium aislado:
-
-```bash
-docker build -f tests/browser.Dockerfile -t obra-browser-qa:temporary tests
-docker run --rm --init --shm-size=256m --network container:obra-en-el-tiempo-obra-1 --mount "type=bind,source=$PWD/tests,target=/qa-tests,readonly" obra-browser-qa:temporary node /qa-tests/browser_multicamera.cjs
-```
-
-Para probar confirmar/rechazar/incierto con fixtures, en un servidor **sin fotografías ni volumen de resultados real**:
-
-```bash
-docker run --rm -d --name obra-mc-fixture --network none --mount "type=bind,source=$PWD/tests,target=/qa-tests,readonly" obra-en-el-tiempo:local python /qa-tests/browser_fixture.py
-docker run --rm --init --shm-size=256m --network container:obra-mc-fixture -e OBRA_BROWSER_MODE=fixture --mount "type=bind,source=$PWD/tests,target=/qa-tests,readonly" obra-browser-qa:temporary node /qa-tests/browser_multicamera.cjs
-docker stop obra-mc-fixture
-```
-
-Esta última prueba verifica mecánica del software; **no es un resultado físico multicámara**. El estado de la aplicación real conserva cero correspondencias entre cámaras. El caso real de apertura, cajas y originales funciona con las 108 observaciones; el salto físico A→B y su evaluación quedan condicionados a incorporar cámaras identificadas.
-
-## Archivos cambiados en este incremento
-
-- `obra/multicamera.py`: candidatos, restricciones, contexto, componentes, revisión, historial y evaluación.
-- `obra/mc_models.py`: obra, cámara, reloj, zona, relación, asignación, decisión y referencia verificable.
-- `obra/mc_api.py`: endpoints de configuración, propuestas, revisión, propuestas manuales y etiquetas independientes.
-- `obra/appearance.py`: descriptor explicable de apariencia espacial y color.
-- `obra/analysis.py`: descriptores de detección y rotación con cajas en coordenadas originales.
-- `obra/api.py`, `obra/cli.py`: integración en la API y CLI existentes.
-- `frontend/src/multicamera.component.ts`: configuración, comparación, confirmación/rechazo, historial y evaluación.
-- `frontend/src/image-panel.component.ts`: visor extraído del componente existente, con apertura de detección.
-- `frontend/src/main.ts`, `frontend/src/styles.css`: acceso a la nueva sección e integración con la paleta existente.
-- `tests/test_multicamera.py`, `tests/test_pipeline.py`: pruebas del motor, API, fragmentación y rotación.
-- `tests/browser_fixture.py`, `tests/browser_multicamera.cjs`, `tests/browser.Dockerfile`: verificación de interfaz aislada.
-- `README.md`, `docs/hallazgos.md`, `docs/verificacion.md`, `docs/multicamara.md`: uso, evidencia y límites.
+La suite `tests/test_multicamera.py` verifica el motor con fixtures. Los resultados históricos descritos arriba proceden de la inspección de fotografías reales.
 
 Productos reales adicionales en el volumen: `run.json`, `detections/`, revisión de la muestra, `multicamera-config.json`, `multicamera-view-audit.json`, `multicamera-proposals.json` y `multicamera-real-check.json`. Decisiones y etiquetas se guardarán cuando existan revisiones reales. No se crearon fotografías, pares de cámaras ni identidades físicas de demostración en ese volumen.

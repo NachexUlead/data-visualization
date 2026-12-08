@@ -80,9 +80,4 @@ Para las 106 fotos reales revisadas el 28-nov-2026 (`data/INFORME-deteccion-real
 
 ## Pruebas
 
-```bash
-python -m pytest tests/test_detection_filters.py
-# navegador: servidor de prueba sintético y recorrido en Chromium
-python tests/browser_filters_fixture.py &
-node tests/browser_filters.cjs
-```
+La suite `tests/test_detection_filters.py` comprueba las zonas, el filtrado y la deduplicación. La prueba `tests/browser_modules.cjs` abre las detecciones reales.

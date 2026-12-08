@@ -7,14 +7,8 @@ guarda sus cajas en ``passing-vehicles.json`` dentro de la carpeta de resultados
 propia firma, y la marca de cada caja es siempre ``vehiculo_paso`` (la clase COCO queda en
 ``coco_class``).
 
-Quién la usa:
-
-- ``obra work-state`` (patch 0009): tapa estos vehículos antes de comparar fotos seguidas.
-  Por eso la capa cubre también las fotos **vecinas** de cada foto de la muestra (misma
-  cámara, mismo día, dentro del hueco máximo), no solo la muestra.
-- ``detection_filters`` (patch 0004): una vagoneta que YOLO11n ve como carro o bus, o que
-  coincide con un vehículo de paso sobre la calzada (fuera de la zona de obra), queda como
-  ``passing_vehicle`` y no cuenta en la línea de tiempo, el resumen ni el mapa de calor.
+``detection_filters`` asigna ``passing_vehicle`` a una vagoneta que YOLO11n ve como
+carro o bus, o que coincide con un vehículo de paso fuera de la zona de obra.
 """
 from .analysis import active_run, fingerprint, inventory, sample_context
 from .sources import open_source
@@ -31,9 +25,9 @@ def photos_for(c, scope="vecinas", window=None):
     """Fotos del inventario que necesitan la capa.
 
     - ``muestra``: las fotos de la muestra activa.
-    - ``vecinas``: la muestra más las fotos que ``obra work-state`` compara con cada una.
+    - ``vecinas``: la muestra más capturas cercanas de la misma cámara.
     - ``todo``: todo el inventario (hasta ``MAX_PHOTOS``)."""
-    from .work_state import DEFAULT_GAP_MINUTES, auto_gap_minutes, camera_sequences, options, window_for
+    from .sequences import DEFAULT_GAP_MINUTES, auto_gap_minutes, camera_sequences, window_for
 
     if scope not in SCOPES:
         raise ValueError(f"El alcance debe ser uno de: {', '.join(SCOPES)}.")
@@ -44,8 +38,8 @@ def photos_for(c, scope="vecinas", window=None):
         sample, _ = sample_context(c)
         chosen = list(sample["entries"])
         if scope == "vecinas":
-            o = options(c)
-            steps = window or o["window"]
+            legacy = c.get("work_state") or {}  # Respeta los límites de las configuraciones anteriores.
+            steps = window or int(legacy.get("window", 2))
             sequences = camera_sequences(entries)
             gaps = auto_gap_minutes(sequences)
             where = {entry["id"]: (key, i) for key, photos in sequences.items() for i, (_, entry) in enumerate(photos)}
@@ -54,7 +48,7 @@ def photos_for(c, scope="vecinas", window=None):
                 if e["id"] not in where:
                     continue
                 key, index = where[e["id"]]
-                limit = (o["max_gap_minutes"] or gaps.get(key[0], DEFAULT_GAP_MINUTES)) * 60
+                limit = (legacy.get("max_gap_minutes") or gaps.get(key[0], DEFAULT_GAP_MINUTES)) * 60
                 before, after = window_for(sequences[key], index, steps, limit)
                 for other in before + after:
                     if other["id"] not in seen:

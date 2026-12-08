@@ -5,6 +5,10 @@ import { ImagePanel, Entry, Detection } from './image-panel.component';
 export interface CompareImage { boxes: Detection[]; view_id?: string | null; }
 export interface CompareView { id: string; description: string; }
 interface Group { key: string; label: string; entries: Entry[]; }
+type Difference = {status: 'unreliable'; reason: string} | {
+  status: 'aligned'; before: string; after: string; map: string; shift: number[];
+  overlap_percent: number; changed_percent: number;
+};
 
 const STORAGE = 'obra-comparar-giro:';
 
@@ -28,13 +32,11 @@ const STORAGE = 'obra-comparar-giro:';
             <p>Elige dos fotos de la misma vista. La más antigua queda a la izquierda.</p>
           </div>
           <div class="activity-controls">
-            @if (groups().length > 1) {
-              <label>Vista
+              <label>Cámara o vista
                 <select aria-label="Vista a comparar" [value]="groupKey()" (change)="chooseGroup(value($event))">
-                  @for (g of groups(); track g.key) {<option [value]="g.key" [selected]="g.key===group()?.key">{{g.label}} ({{g.entries.length}})</option>}
+                  @for (g of groups(); track g.key) {<option [value]="g.key" [selected]="g.key===groupKey()">{{g.label}} ({{g.entries.length}})</option>}
                 </select>
               </label>
-            }
             <div class="compare-modes" role="group" aria-label="Modo de comparación">
               <button class="subtle" [attr.aria-pressed]="mode()==='slider'" (click)="mode.set('slider')">Deslizador</button>
               <button class="subtle" [attr.aria-pressed]="mode()==='side'" (click)="mode.set('side')">Lado a lado</button>
@@ -49,7 +51,7 @@ const STORAGE = 'obra-comparar-giro:';
               <legend>{{side===0 ? 'Primera foto' : 'Segunda foto'}}</legend>
               <label>Fecha
                 <select [attr.aria-label]="(side===0 ? 'Primera' : 'Segunda')+' fecha'" [value]="dateOf(side)" (change)="chooseDate(side, value($event))">
-                  @for (d of dates(); track d) {<option [value]="d" [selected]="d===dateOf(side)">{{formatDate(d)}}</option>}
+                  @for (d of dates(); track d) {<option [value]="d" [selected]="d===dateOf(side)" [disabled]="d===dateOf(side===0 ? 1 : 0)">{{formatDate(d)}}</option>}
                 </select>
               </label>
               <label>Hora
@@ -63,12 +65,25 @@ const STORAGE = 'obra-comparar-giro:';
 
         @if (pair(); as p) {
           <p class="compare-gap" role="status">{{gapText(p[0], p[1])}}</p>
+          <div class="compare-actions">
+            <button class="primary" (click)="measure(p)" [disabled]="pending()===pairKey()">Calcular mapa de diferencias</button>
+          </div>
+          @if (pending()===pairKey()) {<p role="status">Alineando las fotografías…</p>}
+          @if (difference(); as result) {
+            @if (result.status==='aligned') {
+              <figure class="panel difference-map">
+                <figcaption><strong>{{result.changed_percent}} % de cambio visual</strong> sobre el área común ({{result.overlap_percent}} % del encuadre).</figcaption>
+                <img [src]="result.map" alt="Mapa de diferencias. Las zonas en amarillo presentan diferencias de luminancia."/>
+                <p>El amarillo marca diferencias visibles. Incluye cambios de infraestructura, tránsito, sombras u otros elementos de la escena.</p>
+              </figure>
+            } @else {<p role="status">{{result.reason}} La comparación visual sigue disponible.</p>}
+          }
           @if (mode()==='slider') {
             <div class="compare-slider" [style.--split.%]="split()"
                  (pointerdown)="startDrag($event)" (pointermove)="drag($event)" (pointerup)="endDrag($event)" (pointercancel)="endDrag($event)">
-              <img class="compare-base" [class.rotated]="rotation()===180" [src]="preview(p[1])" [alt]="'Después: '+p[1].path" draggable="false">
+              <img class="compare-base" [class.rotated]="!aligned() && rotation()===180" [src]="aligned()?.after || preview(p[1])" [alt]="'Después: '+p[1].path" draggable="false">
               <div class="compare-top" aria-hidden="true">
-                <img [class.rotated]="rotation()===180" [src]="preview(p[0])" alt="" draggable="false">
+                <img [class.rotated]="!aligned() && rotation()===180" [src]="aligned()?.before || preview(p[0])" alt="" draggable="false">
               </div>
               <span class="compare-divider" aria-hidden="true"></span>
               <span class="compare-tag before">Antes · {{stamp(p[0])}}</span>
@@ -92,10 +107,10 @@ const STORAGE = 'obra-comparar-giro:';
             <button class="link" (click)="copyLink()">{{copied() ? 'Enlace copiado' : 'Copiar enlace a esta comparación'}}</button>
           </div>
         } @else {
-          <p class="activity-empty">Esta vista tiene una sola foto. Elige otra vista para comparar.</p>
+          <p class="activity-empty">Se necesitan dos fechas distintas de esta cámara o vista.</p>
         }
       </section>
-    }
+    } @else {<p class="empty">Esta colección no tiene fotografías con fecha para comparar.</p>}
   `,
 })
 export class CompareViewPanel implements OnChanges {
@@ -103,6 +118,7 @@ export class CompareViewPanel implements OnChanges {
   @Input() entries: Entry[] = [];
   @Input() images: Record<string, CompareImage> | null = null;
   @Input() views: CompareView[] = [];
+  @Input() captureViews: Record<string, string> = {};
   /** Turn of the main viewer: the starting point for views never turned here. */
   @Input() defaultRotation = 0;
   @Output() openPhoto = new EventEmitter<string>();
@@ -111,6 +127,7 @@ export class CompareViewPanel implements OnChanges {
   private entriesSig = signal<Entry[]>([]);
   private imagesSig = signal<Record<string, CompareImage>>({});
   private viewsSig = signal<CompareView[]>([]);
+  private captureViewsSig = signal<Record<string, string>>({});
   private defaultRot = signal(0);
   private turns = signal<Record<string, number>>(loadTurns(this.apiBase));
   private dragging = false;
@@ -122,18 +139,25 @@ export class CompareViewPanel implements OnChanges {
   split = signal(50);
   showDetections = signal(true);
   copied = signal(false);
+  pending = signal<string | null>(null);
+  private measured = signal<{key: string; result: Difference} | null>(null);
+  pairKey = computed(() => this.pair()?.map(p => p.id).join(':') + ':' + this.rotation());
+  difference = computed(() => this.measured()?.key === this.pairKey() ? this.measured()?.result : null);
+  aligned = computed(() => {
+    const result = this.difference();
+    return result?.status === 'aligned' ? result : null;
+  });
 
   groups = computed<Group[]>(() => {
     const images = this.imagesSig();
     const byKey = new Map<string, Entry[]>();
     for (const entry of this.entriesSig()) {
+      if (!entry.captured_date) continue;
       const key = this.keyOf(entry, images);
       if (!byKey.has(key)) byKey.set(key, []);
       byKey.get(key)!.push(entry);
     }
-    const keys = [...byKey.keys()];
-    if (keys.length === 1) return [{key: keys[0], label: 'Todas las fotos', entries: byKey.get(keys[0])!}];
-    return keys.map(key => ({key, label: this.labelOf(key), entries: byKey.get(key)!}))
+    return [...byKey.keys()].map(key => ({key, label: this.labelOf(key), entries: byKey.get(key)!}))
       .sort((a, b) => b.entries.length - a.entries.length || a.label.localeCompare(b.label));
   });
   group = computed(() => this.groups().find(g => g.key === this.groupKey()) ?? this.groups()[0] ?? null);
@@ -143,7 +167,7 @@ export class CompareViewPanel implements OnChanges {
   pair = computed<[Entry, Entry] | null>(() => {
     const entries = this.group()?.entries ?? [];
     const [a, b] = this.ids().map(id => entries.find(e => e.id === id));
-    if (!a || !b || a.id === b.id) return null;
+    if (!a?.captured_date || !b?.captured_date || a.captured_date === b.captured_date) return null;
     return moment(a) <= moment(b) ? [a, b] : [b, a];
   });
   hasDetections = computed(() => (this.pair() ?? []).some(e => this.keptBoxes(e).length));
@@ -153,6 +177,7 @@ export class CompareViewPanel implements OnChanges {
     if (changes['entries']) this.entriesSig.set(this.entries || []);
     if (changes['images']) this.imagesSig.set(this.images || {});
     if (changes['views']) this.viewsSig.set(this.views || []);
+    if (changes['captureViews']) this.captureViewsSig.set(this.captureViews || {});
     if (changes['defaultRotation']) this.defaultRot.set(this.defaultRotation === 180 ? 180 : 0);
     if (!this.hashRead && this.entriesSig().length) {
       this.hashRead = true;
@@ -172,7 +197,7 @@ export class CompareViewPanel implements OnChanges {
     const key = this.keyOf(entry, this.imagesSig());
     this.groupKey.set(key);
     const entries = this.group()?.entries ?? [];
-    const other = entries.find(e => e.id === otherId && e.id !== id) ?? this.counterpart(entry, entries);
+    const other = entries.find(e => e.id === otherId && e.captured_date !== entry.captured_date) ?? this.counterpart(entry, entries);
     this.ids.set([entry.id, other?.id ?? entry.id]);
     return true;
   }
@@ -273,12 +298,14 @@ export class CompareViewPanel implements OnChanges {
   private counterpart(entry: Entry, entries: Entry[]) {
     const date = entry.captured_date || 'undated';
     const others = entries.filter(e => (e.captured_date || 'undated') !== date);
-    if (!others.length) return entries.find(e => e.id !== entry.id) ?? null;
+    if (!others.length) return null;
     // The farthest date, so the change is easy to see; then the closest hour of the day.
     const far = others.reduce((best, e) => Math.abs(dayNumber(e) - dayNumber(entry)) > Math.abs(dayNumber(best) - dayNumber(entry)) ? e : best);
     return closestHour(entry, others.filter(e => e.captured_date === far.captured_date));
   }
   private keyOf(entry: Entry, images: Record<string, CompareImage>) {
+    const captureView = this.captureViewsSig()[entry.id];
+    if (captureView) return captureView;
     const view = images[entry.id]?.view_id ?? (entry as Entry & {view_id?: string | null}).view_id;
     if (view) return 'vista:' + view;
     return 'carpeta:' + (entry.folder_hint || '.');
@@ -288,8 +315,24 @@ export class CompareViewPanel implements OnChanges {
       const id = key.slice(6);
       return this.viewsSig().find(v => v.id === id)?.description || id;
     }
-    const folder = key.slice(8);
-    return folder === '.' ? 'Carpeta principal' : 'Carpeta ' + folder;
+    const folder = key.slice(key.indexOf(':') + 1);
+    return folder === '.' ? 'Cámara principal' : folder;
+  }
+
+  async measure(pair: [Entry, Entry]) {
+    const key = this.pairKey();
+    this.pending.set(key);
+    const params = new URLSearchParams({before: pair[0].id, after: pair[1].id, rotation: String(this.rotation())});
+    try {
+      const response = await fetch(this.apiBase + '/temporal?' + params);
+      const value = await response.json();
+      const result: Difference = response.ok ? value : {status: 'unreliable', reason: value.detail};
+      if (this.pending() === key) this.measured.set({key, result});
+    } catch {
+      if (this.pending() === key) this.measured.set({key, result: {status: 'unreliable', reason: 'No se pudo cargar el análisis visual.'}});
+    } finally {
+      if (this.pending() === key) this.pending.set(null);
+    }
   }
 }
 

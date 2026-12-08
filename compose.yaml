@@ -8,9 +8,8 @@ services:
     environment:
       OBRA_CONFIG: ${OBRA_CONFIG:-/app/config.docker.json}
       OBRA_DRIVE_FOLDER_URL: ${OBRA_DRIVE_FOLDER_URL:-}
-      # «Obras»: obras ya registradas y su análisis (ver docs/obras.md).
+      # Catálogo de obras disponibles para Visualización temporal.
       OBRA_OBRAS_DIR: /data/obras
-      OBRA_MODELS_DIR: /models
     ports:
       - "${OBRA_BIND:-127.0.0.1}:8000:8000"
     volumes:

@@ -21,7 +21,7 @@ async function expectRotated(page, count, message) {
   page.on('pageerror', error => errors.push(error.message));
 
   // Maquinaria: two detection-filter views, «norte» is mounted upside down.
-  await page.goto(new URL('maquinaria/#comparar', root).href, {waitUntil: 'domcontentloaded'});
+  await page.goto(new URL('?coleccion=maquinaria#comparar', root).href, {waitUntil: 'domcontentloaded'});
   const compare = page.locator('section.compare');
   await compare.waitFor();
   const view = page.getByLabel('Vista a comparar');
@@ -85,13 +85,13 @@ async function expectRotated(page, count, message) {
   await page.waitForFunction(() => !document.querySelector('.compare .detection-box'));
 
   // From the viewer: «Comparar con otra fecha» starts with the photo on screen.
-  await page.getByRole('link', {name: 'Fotos', exact: true}).click();
+  await page.getByRole('link', {name: 'Detección de maquinaria', exact: true}).click();
   await page.getByRole('button', {name: /norte\/20260316-140000/}).click();
   await page.locator('.viewer .image-caption span', {hasText: 'norte/20260316-140000'}).waitFor();
   const shown = await page.locator('.viewer .image-caption span').textContent();
   await page.getByRole('button', {name: 'Comparar con otra fecha'}).click();
   await compare.waitFor();
-  const state = await (await page.request.get(new URL('maquinaria/api/timeline', root).href)).json();
+  const state = await (await page.request.get(new URL('api/deteccion/timeline', root).href)).json();
   const shownId = state.inventory.entries.find(e => e.path === shown).id;
   await page.waitForFunction(id => document.querySelector('[aria-label="Primera hora"]')?.value === id, shownId, {timeout: 3000});
   assert.equal(await page.getByLabel('Vista a comparar').inputValue(), 'vista:norte');
@@ -119,10 +119,26 @@ async function expectRotated(page, count, message) {
   // Registro: no detection, so the view is the camera folder.
   await page.goto(new URL('#comparar', root).href, {waitUntil: 'domcontentloaded'});
   await compare.waitFor();
-  assert.deepEqual(await page.getByLabel('Vista a comparar').locator('option').allTextContents(), ['Carpeta camara-a (6)', 'Carpeta camara-b (6)']);
+  assert.deepEqual(await page.getByLabel('Vista a comparar').locator('option').allTextContents(), ['camara-a (6)', 'camara-b (6)']);
   await compare.getByText('Pasaron 28 días (unas 4 semanas) entre las dos fotos.').waitFor();
   await expectRotated(page, 0, 'El giro de Maquinaria no se aplica al registro.');
   await compare.locator('.compare-slider img').nth(1).waitFor({state: 'attached'});
+
+  // Multiple tracking days retain their filter without introducing a dropdown.
+  await page.route('**/api/deteccion/unidades', route => route.fulfill({json: {
+    confirmed: [], probable: [], tracks: ['2026-03-02', '2026-03-16'].map(date => {
+      const entry = state.inventory.entries.find(e => e.captured_date === date);
+      const member = {image_id: entry.id, detection_id: '0'};
+      return {id: date, camera: 'norte', start: date + 'T08:00', end: date + 'T08:05', photos: 2,
+        unit_ids: [], cover: member, first: member};
+    }),
+  }}));
+  await page.getByRole('link', {name: 'Detección de maquinaria'}).click();
+  const trackingDays = page.getByRole('group', {name: 'Día de las estancias'});
+  await trackingDays.getByRole('button', {name: '16/03/2026'}).click();
+  await page.locator('.track-list li').filter({hasText: '02/03/2026'}).waitFor({state: 'detached'});
+  assert.equal(await page.locator('.track-list li').count(), 1);
+  assert.equal(await page.getByRole('combobox').count(), 0);
 
   assert.deepEqual(errors, []);
   await browser.close();

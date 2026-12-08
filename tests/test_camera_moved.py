@@ -1,19 +1,14 @@
 """Cámara movida contra la vista de referencia del tramo, con escenas sintéticas (no son fotos de obra)."""
 import random
-from datetime import datetime
-from zoneinfo import ZoneInfo
 
 import pytest
 from PIL import Image, ImageDraw, ImageFilter
 
-from obra.daily_report import daily_report, report_csv, report_markdown
 from obra.inventory import scan
 from obra.periods import camera_key, periods, tramo_for
 from obra.quality import assess, describe_view, invalid_ids, measure, moved_photos, thresholds, view_check
 from obra.storage import read_json, settings, write_json
 
-ZONE = ZoneInfo("America/Costa_Rica")
-LATER = datetime(2026, 3, 1, 12, tzinfo=ZONE)
 
 
 def scene(seed, size=(400, 300)):
@@ -161,27 +156,3 @@ def test_cached_measures_without_edge_map_are_measured_again(tmp_path):
     write_json(c["out"] / "quality.json", old)
     report = assess(c, entries)
     assert all(i.get("edges") for i in report["images"].values())
-
-
-def test_daily_report_alerts_camera_moved(tmp_path):
-    c, entries = _site(tmp_path)
-    before = daily_report(c, now=LATER)
-    assert before["parameters"]["quality_available"] is False
-    assert "sin revisar; corre `obra quality`" in report_markdown([before])
-    assess(c, entries)
-    report = daily_report(c, now=LATER)
-    days = {d["date"]: d for d in report["days"]}
-    (roof,) = [a for a in days["2026-01-02"]["alerts"] if a["type"] == "camara_movida"]
-    assert (roof["photos"], roof["of"], roof["from"]) == (1, 5, "11:00")
-    assert "apunta al techo, alero o cielo" in roof["detail"] and "a las 11:00" in roof["detail"]
-    (late,) = [a for a in days["2026-01-04"]["alerts"] if a["type"] == "camara_movida"]
-    assert (late["photos"], late["of"], late["from"], late["to"]) == (4, 4, "08:00", "14:00")
-    assert not [a for a in days["2026-01-03"]["alerts"] if a["type"] == "camara_movida"]
-    assert report["summary"]["camera_moved_alerts"] == 3
-    text = report_markdown([report])
-    assert "Cámara movida" in text and "3 alertas" in text
-    table = report_csv([report]).lstrip("﻿").splitlines()
-    header = table[0].split(";")
-    column = header.index("camara_movida")
-    values = {row.split(";")[1]: row.split(";")[column] for row in table[1:]}
-    assert values["2026-01-02"] == "sí" and values["2026-01-03"] == "no"

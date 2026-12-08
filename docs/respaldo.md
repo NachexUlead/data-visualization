@@ -1,6 +1,6 @@
 # Respaldar y restaurar los datos
 
-Todo lo que el proyecto aprende vive en el volumen Docker `results`, montado en `/data`: inventario, muestras, revisiones y anotaciones, detecciones guardadas, índice de búsqueda de dragas, configuración de zonas y multicámara, línea de tiempo, trabajando/parada y mapas de calor. Si el volumen se borra (por ejemplo con `docker compose down --volumes`), se pierden las revisiones hechas a mano. `obra backup` y `obra restore` guardan y recuperan esa carpeta.
+Todo lo que el proyecto aprende vive en el volumen Docker `results`, montado en `/data`: inventario, muestras, revisiones y anotaciones, detecciones guardadas, índice de búsqueda de dragas, configuración de zonas y multicámara. Si el volumen se borra (por ejemplo con `docker compose down --volumes`), se pierden las revisiones hechas a mano. `obra backup` y `obra restore` guardan y recuperan esa carpeta.
 
 ## Qué entra y qué no
 
@@ -8,7 +8,7 @@ Entra cada archivo de `/data` salvo:
 
 | Queda fuera | Por qué |
 |---|---|
-| Fotos y videos (`.jpg`, `.png`, `.webp`, `.mp4`…) en cualquier carpeta | Las fotos viven en Drive o en la carpeta de origen. Los PNG de mapas de calor se regeneran con `obra heatmap`. |
+| Fotos y videos (`.jpg`, `.png`, `.webp`, `.mp4`…) en cualquier carpeta | Las fotos viven en Drive o en la carpeta de origen. |
 | `previews/` | Vistas previas de fotos; el visor las vuelve a crear al abrir cada foto. |
 | `ultralytics/` | Configuración interna de Ultralytics. |
 | Pesos (`.pt`, `.onnx`, `.safetensors`…) | Están en `models/`, fuera del volumen. |
@@ -24,18 +24,18 @@ Los JSON incluyen referencias de Drive (identificadores de fotos). Trata el resp
 El servicio puede seguir corriendo: cada archivo se lee de una vez y la aplicación siempre escribe con reemplazo atómico. Primero mira cuánto ocuparía, sin escribir nada:
 
 ```powershell
-cd C:\Users\Justin\Desktop\data-visualization
-mkdir C:\Users\Justin\Desktop\obra-respaldos -Force
-docker compose run --rm --no-deps -v C:\Users\Justin\Desktop\obra-respaldos:/respaldos obra obra backup --output /respaldos --dry-run
+cd C:\ruta\data-visualization
+mkdir C:\ruta\obra-respaldos -Force
+docker compose run --rm --no-deps -v C:\ruta\obra-respaldos:/respaldos obra obra backup --output /respaldos --dry-run
 ```
 
 Muestra cuántos archivos y megabytes entran, qué se deja fuera y el espacio libre en el disco de destino. Si está bien, el mismo comando sin `--dry-run`:
 
 ```powershell
-docker compose run --rm --no-deps -v C:\Users\Justin\Desktop\obra-respaldos:/respaldos obra obra backup --output /respaldos
+docker compose run --rm --no-deps -v C:\ruta\obra-respaldos:/respaldos obra obra backup --output /respaldos
 ```
 
-Queda `obra-respaldo-AAAAMMDD-HHMMSS.tar.gz` y su `.sha256` en `C:\Users\Justin\Desktop\obra-respaldos`. Usa los mismos `-f compose.*.yaml` que uses para levantar el servicio; `run --rm` crea un contenedor de paso que se borra al terminar y no publica el puerto 8000, así que no choca con el servicio.
+Queda `obra-respaldo-AAAAMMDD-HHMMSS.tar.gz` y su `.sha256` en `C:\ruta\obra-respaldos`. Usa los mismos `-f compose.*.yaml` que uses para levantar el servicio; `run --rm` crea un contenedor de paso que se borra al terminar y no publica el puerto 8000, así que no choca con el servicio.
 
 Protecciones para el disco:
 
@@ -51,14 +51,14 @@ Para liberar espacio, borra respaldos viejos de esa carpeta a mano; el comando n
 Verificar un respaldo sin escribir nada (revisa el `.sha256`, el manifiesto y el SHA-256 de cada archivo):
 
 ```powershell
-docker compose run --rm --no-deps -v C:\Users\Justin\Desktop\obra-respaldos:/respaldos:ro obra obra restore /respaldos/obra-respaldo-20261128-070000.tar.gz --dry-run
+docker compose run --rm --no-deps -v C:\ruta\obra-respaldos:/respaldos:ro obra obra restore /respaldos/obra-respaldo-20261128-070000.tar.gz --dry-run
 ```
 
 Restaurar (mejor con el servicio detenido, para que no lea datos a medias):
 
 ```powershell
 docker compose stop obra
-docker compose run --rm --no-deps -v C:\Users\Justin\Desktop\obra-respaldos:/respaldos:ro obra obra restore /respaldos/obra-respaldo-20261128-070000.tar.gz
+docker compose run --rm --no-deps -v C:\ruta\obra-respaldos:/respaldos:ro obra obra restore /respaldos/obra-respaldo-20261128-070000.tar.gz
 docker compose start obra
 ```
 

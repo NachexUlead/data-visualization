@@ -14,10 +14,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     OBRA_CONFIG=/app/config.docker.json \
     YOLO_CONFIG_DIR=/data/ultralytics
 WORKDIR /app
-# Fuentes DejaVu para las leyendas de los PNG (mapa de calor e informe semanal).
-RUN apt-get update \
-    && apt-get install --no-install-recommends -y fonts-dejavu-core \
-    && rm -rf /var/lib/apt/lists/*
 COPY requirements.lock pyproject.toml ./
 RUN python -m pip install -r requirements.lock
 COPY obra ./obra
@@ -36,7 +32,11 @@ CMD ["python", "-m", "uvicorn", "obra.api:app", "--host", "0.0.0.0", "--port", "
 
 # Software tests only; the temporary fixtures are not project photographs.
 FROM runtime AS test
+USER root
+COPY tests/requirements.lock ./requirements.test.lock
+RUN python -m pip install -r requirements.test.lock
 COPY tests ./tests
+USER obra
 RUN python -m pytest -q -p no:cacheprovider
 
 # Optional CPU detector, built only when explicitly selecting this target.
