@@ -22,3 +22,4 @@
 !docker/config.docker.json
 !docker/config.images.json
 !docker/config.drive.json
+!docker/drive-proeri.json

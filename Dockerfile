@@ -23,12 +23,12 @@ RUN python -m pip install --no-deps -e . \
     && mkdir -p /data /models /images \
     && chown obra:obra /data
 COPY --from=frontend /build/frontend/dist/obra/browser ./frontend/dist/obra/browser
-COPY docker/config.docker.json docker/config.images.json docker/config.drive.json ./
+COPY docker/config.docker.json docker/config.images.json docker/config.drive.json docker/drive-proeri.json ./
 USER obra
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/state', timeout=4).close()"]
-CMD ["python", "-m", "uvicorn", "obra.api:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "obra.container_start"]
 
 # Software tests only; the temporary fixtures are not project photographs.
 FROM runtime AS test

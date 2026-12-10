@@ -1,0 +1,115 @@
+{
+    "folder_id":  "1exZiyEb-kjdiXqWap2Cnwkv1h2Y09vlY",
+    "folder_name":  "proeri_proyecto1",
+    "observed_at":  "2026-10-31T23:47:42+00:00",
+    "files":  [
+                  {
+                      "id":  "1dGjBqk7525T59yRGJSCkEZrFlUl9c1Gl",
+                      "parent_id":  "1ckk35pxdydkGPjBiUyEerHF6_bHFEGcK",
+                      "name":  "20260416-155320.jpg",
+                      "folder":  "20260416",
+                      "mime_type":  "image/jpeg",
+                      "size_bytes":  109439,
+                      "modified_time":  "2026-04-16T21:53:21.590Z"
+                  },
+                  {
+                      "id":  "1hMUFrDXXcNoQ8i0lpZadc9-iHtAE6OWp",
+                      "parent_id":  "1ckk35pxdydkGPjBiUyEerHF6_bHFEGcK",
+                      "name":  "20260416-155843.jpg",
+                      "folder":  "20260416",
+                      "mime_type":  "image/jpeg",
+                      "size_bytes":  111349,
+                      "modified_time":  "2026-04-16T21:58:44.495Z"
+                  },
+                  {
+                      "id":  "1DdVvPgNbs9siQ2x9i69v9fiPufRZ0C91",
+                      "parent_id":  "1ckk35pxdydkGPjBiUyEerHF6_bHFEGcK",
+                      "name":  "20260416-160405.jpg",
+                      "folder":  "20260416",
+                      "mime_type":  "image/jpeg",
+                      "size_bytes":  108927,
+                      "modified_time":  "2026-04-16T22:04:07.338Z"
+                  },
+                  {
+                      "id":  "1ZPNYfqUgWi_xNQLcMl2CAGgzkLEX-rg2",
+                      "parent_id":  "1ckk35pxdydkGPjBiUyEerHF6_bHFEGcK",
+                      "name":  "20260416-160928.jpg",
+                      "folder":  "20260416",
+                      "mime_type":  "image/jpeg",
+                      "size_bytes":  111166,
+                      "modified_time":  "2026-04-16T22:09:30.003Z"
+                  },
+                  {
+                      "id":  "1pu-AbG236HEFwW2SsTJRG6KHCeZq6TrQ",
+                      "parent_id":  "1ckk35pxdydkGPjBiUyEerHF6_bHFEGcK",
+                      "name":  "20260416-161450.jpg",
+                      "folder":  "20260416",
+                      "mime_type":  "image/jpeg",
+                      "size_bytes":  108762,
+                      "modified_time":  "2026-04-16T22:14:52.094Z"
+                  },
+                  {
+                      "id":  "1aW4VL6ooM_M0-2-ct6w_vCmCWzQ9W8qO",
+                      "parent_id":  "1ckk35pxdydkGPjBiUyEerHF6_bHFEGcK",
+                      "name":  "20260416-162014.jpg",
+                      "folder":  "20260416",
+                      "mime_type":  "image/jpeg",
+                      "size_bytes":  106529,
+                      "modified_time":  "2026-04-16T22:20:15.630Z"
+                  },
+                  {
+                      "id":  "1jFmZZx-wXMp8wvQxzvgFc6aNKPI_vYqo",
+                      "parent_id":  "15aNJGDVHrXzoevG-gye6mjPrw-jsvUPG",
+                      "name":  "20260417-122555.jpg",
+                      "folder":  "20260417",
+                      "mime_type":  "image/jpeg",
+                      "size_bytes":  88287,
+                      "modified_time":  "2026-04-17T18:25:56.745Z"
+                  },
+                  {
+                      "id":  "1KLB77HwN2ufSf19cBHjsRzTx2Cbbmpns",
+                      "parent_id":  "15aNJGDVHrXzoevG-gye6mjPrw-jsvUPG",
+                      "name":  "20260417-123118.jpg",
+                      "folder":  "20260417",
+                      "mime_type":  "image/jpeg",
+                      "size_bytes":  90287,
+                      "modified_time":  "2026-04-17T18:31:19.688Z"
+                  },
+                  {
+                      "id":  "1DIH7scjjplr-gnJHVdhFU6cxxf_rc4Kl",
+                      "parent_id":  "15aNJGDVHrXzoevG-gye6mjPrw-jsvUPG",
+                      "name":  "20260417-123639.jpg",
+                      "folder":  "20260417",
+                      "mime_type":  "image/jpeg",
+                      "size_bytes":  93659,
+                      "modified_time":  "2026-04-17T18:36:40.516Z"
+                  },
+                  {
+                      "id":  "1g_wb7VAXVBNQYPMSFauWSG7NfjIfwhjA",
+                      "parent_id":  "15aNJGDVHrXzoevG-gye6mjPrw-jsvUPG",
+                      "name":  "20260417-124200.jpg",
+                      "folder":  "20260417",
+                      "mime_type":  "image/jpeg",
+                      "size_bytes":  88087,
+                      "modified_time":  "2026-04-17T18:42:01.650Z"
+                  },
+                  {
+                      "id":  "1QFj63UiH7E8pGg4D5JfiSNHLJK4PEJHS",
+                      "parent_id":  "15aNJGDVHrXzoevG-gye6mjPrw-jsvUPG",
+                      "name":  "20260417-124722.jpg",
+                      "folder":  "20260417",
+                      "mime_type":  "image/jpeg",
+                      "size_bytes":  101329,
+                      "modified_time":  "2026-04-17T18:47:23.821Z"
+                  },
+                  {
+                      "id":  "1qiLxoW9w591JqoAE_nxNxhiwP5c8LI19",
+                      "parent_id":  "15aNJGDVHrXzoevG-gye6mjPrw-jsvUPG",
+                      "name":  "20260417-125244.jpg",
+                      "folder":  "20260417",
+                      "mime_type":  "image/jpeg",
+                      "size_bytes":  93007,
+                      "modified_time":  "2026-04-17T18:52:45.695Z"
+                  }
+              ]
+}

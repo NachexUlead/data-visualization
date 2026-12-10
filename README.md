@@ -13,7 +13,11 @@ docker compose -f compose.yaml -f compose.datos.yaml up -d --build
 docker compose ps
 ~~~
 
-Si esos dos archivos ya figuran en `COMPOSE_FILE` en `.env`, basta con `docker compose up -d --build`. El volumen `results` conserva el catálogo y los resultados de la obra principal entre reconstrucciones. En una instalación nueva, restaura ese volumen o prepara la fuente. Ejecuta `docker compose exec obra obra inventory` para una carpeta local o `obra drive-index --manifest RUTA` dentro del contenedor para importar las referencias de Drive. Para trasladarla a otro equipo, consulta [cómo respaldar y restaurar resultados](docs/respaldo.md).
+Si esos dos archivos ya figuran en `COMPOSE_FILE` en `.env`, basta con `docker compose up -d --build`. El volumen `results` conserva el catálogo y los resultados de la obra principal entre reconstrucciones.
+
+Si `OBRA_CONFIG=/app/config.drive.json` y `OBRA_DRIVE_FOLDER_URL` apunta a Proeri, el primer arranque sin un inventario carga automáticamente las 12 referencias de `docker/drive-proeri.json`. Las fotografías se leen desde Drive al abrirlas. Para otra carpeta de Drive, importa sus referencias con `obra drive-index --manifest RUTA` dentro del contenedor. Para una carpeta local, ejecuta `docker compose exec obra obra inventory`. Para trasladar resultados existentes, consulta [cómo respaldar y restaurar resultados](docs/respaldo.md).
+
+Si todavía no tienes los archivos locales de maquinaria, inicia la visualización temporal con `docker compose -f compose.yaml up -d --build`.
 
 ## Detección de maquinaria
 

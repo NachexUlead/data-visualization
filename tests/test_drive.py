@@ -13,6 +13,7 @@ from PIL import Image
 
 from obra.analysis import associate, detect, prepare_sample, sample_context
 from obra.api import create_app
+from obra.container_start import seed_drive_catalog
 from obra.drive import DriveError, folder_id_from_url, index_references, read_image
 from obra.storage import read_json, settings, source_key, write_json
 
@@ -166,6 +167,29 @@ def test_metadata_change_invalidates_sample(remote):
     manifest["files"][0]["modified_time"]="2026-01-02T18:00:01+00:00"
     index_references(c,manifest)
     with pytest.raises(ValueError,match="muestra cambió"):sample_context(c)
+
+
+def test_docker_seed_preserves_existing_inventory(remote, tmp_path):
+    config, c, manifest, _ = remote
+    seed = tmp_path / "seed.json"
+    write_json(seed, manifest)
+    seed_drive_catalog(config, seed)
+    inventory_file = c["out"] / "inventory.json"
+    inventory = read_json(inventory_file)
+    assert inventory["summary"]["images"] == len(manifest["files"])
+
+    inventory["source_name"] = "Catálogo actualizado por el operador"
+    write_json(inventory_file, inventory)
+    seed_drive_catalog(config, seed)
+    assert read_json(inventory_file) == inventory
+
+
+def test_docker_seed_skips_other_drive_folders(remote, tmp_path):
+    config, c, manifest, _ = remote
+    seed = tmp_path / "seed.json"
+    write_json(seed, {**manifest, "folder_id": "other_folder_unit"})
+    seed_drive_catalog(config, seed)
+    assert not (c["out"] / "inventory.json").exists()
 
 
 def test_unknown_remote_hashes_are_not_treated_as_duplicates(remote):
