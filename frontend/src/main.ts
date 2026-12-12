@@ -41,14 +41,21 @@ interface TimelineState {
         </div>
       </aside>
       <main>
+      @if (active()==='fotos' && entries().length && !loading()) {
+        <section class="hero-observatory">
+          @if (heroEntry(); as hero) {<img class="hero-photo" [src]="apiBase+'/images/'+hero.id+'/preview'" alt="Fotografía de maquinaria de la colección" [class.rotated]="rotation()===180">}
+          <div class="hero-copy"><p class="hero-kicker">OBSERVATORIO VISUAL / 01</p><h1>La maquinaria<br>en el <em>tiempo.</em></h1><p>Detección e identificación de dragas y vagonetas a partir de fotografías de obra.</p><div class="hero-actions"><button class="primary" (click)="scrollToExplorer()">Explorar maquinaria ↓</button><button (click)="go('comparar')">Visualización temporal ↗</button></div></div>
+        </section>
+        <section class="observatory-metrics" aria-label="Resumen de la colección"><div><strong>{{entries().length}}</strong><span>Fotografías</span></div><div><strong>{{totalClass('draga')}}</strong><span>Detecciones de dragas</span></div><div><strong>{{totalClass('vagoneta')}}</strong><span>Detecciones de vagonetas</span></div><div><strong>{{dates().includes('undated') ? dates().length-1 : dates().length}}</strong><span>Fechas registradas</span></div></section>
+      }
       @if (state() || active()==='comparar') {
         @let collection = state();
         @let inventory = collection?.inventory;
-        <header class="page-head">
+        <header class="page-head" id="explorador">
           <div>
             <p class="crumb">{{sectionTitle()}}</p>
             <h1>{{collection?.obra_name || inventory?.source_name || 'Fotografías de la obra'}}</h1>
-            @if (entries().length) {<p class="facts"><span>{{entries().length}} capturas</span><span>{{dates().length}} fechas</span>@if (inventory?.scope==='partial_selection') {<span>Selección parcial</span>}@if (active()==='fotos' && hasMachinery()) {<span class="ok">Detección de maquinaria lista</span>}</p>}
+            @if (entries().length) {<p class="facts"><span>{{entries().length}} capturas</span><span>{{dates().includes('undated') ? dates().length-1 : dates().length}} fechas</span>@if (inventory?.scope==='partial_selection') {<span>Selección parcial</span>}@if (active()==='fotos' && hasMachinery()) {<span class="ok">Detección de maquinaria lista</span>}</p>}
           </div>
           @if (active()==='comparar') {
             <label class="collection-picker">Cambiar de obra
@@ -89,7 +96,7 @@ interface TimelineState {
                 <p class="playback-status" aria-live="polite">{{playbackStatus()}}</p>
               </div>
               <div class="viewer-side">
-                <div class="viewer-heading"><span class="crumb">Captura {{index()+1}} de {{filtered().length}}</span><h2>{{formatDate(e.captured_date)}}</h2><span class="capture-time">{{e.captured_at?.slice(11,19) || 'Sin hora'}}<small>{{s.capture_views?.[e.id] || 'Cámara sin identificar'}}</small></span></div>
+                <div class="viewer-heading"><span class="crumb">Captura {{index()+1}} de {{filtered().length}}</span><h2>{{e.captured_date ? formatDate(e.captured_date) : e.path.split('/').pop()}}</h2><span class="capture-time">{{e.captured_at?.slice(11,19) || 'Sin hora'}}<small>{{s.capture_views?.[e.id] || 'Cámara sin identificar'}}</small></span></div>
                 @if (dragas().length) {
                   <button type="button" class="primary same-button" (click)="askSame()">¿Es la misma máquina?</button>
                 }
@@ -182,6 +189,9 @@ export class App implements OnDestroy {
   dates = computed(() => [...new Set(this.entries().map(e => e.captured_date || 'undated'))].sort());
   filtered = computed(() => this.entries().filter(e => !this.day() || (e.captured_date || 'undated') === this.day()));
   current = computed(() => this.filtered()[this.index()] || null);
+  heroEntry = computed(() => this.entries().find(e => (this.state()?.detection?.images[e.id]?.boxes || []).some(b => b.class==='draga' && (!b.filter || b.filter.status==='kept'))) || this.entries()[0]);
+  totalClass(name: string) {return this.entries().reduce((n,e) => n + (this.state()?.detection?.images[e.id]?.boxes || []).filter(b => b.class===name && (!b.filter || b.filter.status==='kept')).length,0);}
+  scrollToExplorer() {document.getElementById('explorador')?.scrollIntoView({behavior:'smooth'});}
   processed = computed(() => !!this.state()?.detection?.images[this.current()?.id || '']);
   allBoxes = computed(() => this.state()?.detection?.images[this.current()?.id || '']?.boxes || []);
   filtersOn = computed(() => !!this.state()?.detection?.filters?.configured);
