@@ -43,10 +43,10 @@ interface TimelineState {
       <main>
       @if (active()==='fotos' && entries().length && !loading()) {
         <section class="hero-observatory">
-          @if (heroEntry(); as hero) {<img class="hero-photo" [src]="apiBase+'/images/'+hero.id+'/preview'" alt="Fotografía de maquinaria de la colección" [class.rotated]="rotation()===180">}
+          @if (heroEntry(); as hero) {<img class="hero-photo" [src]="apiBase+'/images/'+hero.id+'/original'" alt="Fotografía de maquinaria de la colección" [class.rotated]="rotation()===180">}
           <div class="hero-copy"><p class="hero-kicker">OBSERVATORIO VISUAL / 01</p><h1>La maquinaria<br>en el <em>tiempo.</em></h1><p>Detección e identificación de dragas y vagonetas a partir de fotografías de obra.</p><div class="hero-actions"><button class="primary" (click)="scrollToExplorer()">Explorar maquinaria ↓</button><button (click)="go('comparar')">Visualización temporal ↗</button></div></div>
         </section>
-        <section class="observatory-metrics" aria-label="Resumen de la colección"><div><strong>{{entries().length}}</strong><span>Fotografías</span></div><div><strong>{{totalClass('draga')}}</strong><span>Detecciones de dragas</span></div><div><strong>{{totalClass('vagoneta')}}</strong><span>Detecciones de vagonetas</span></div><div><strong>{{dates().includes('undated') ? dates().length-1 : dates().length}}</strong><span>Fechas registradas</span></div></section>
+        <section class="observatory-metrics" aria-label="Resumen de la colección"><div><strong>{{entries().length}}</strong><span>Fotografías</span></div><div><strong>{{totalClass('draga')}}</strong><span>Detecciones de dragas</span></div><div><strong>{{totalClass('vagoneta')}}</strong><span>Detecciones de vagonetas</span></div><div><strong>{{photosWithMachinery()}}</strong><span>Fotos con maquinaria</span></div></section>
       }
       @if (state() || active()==='comparar') {
         @let collection = state();
@@ -54,7 +54,7 @@ interface TimelineState {
         <header class="page-head" id="explorador">
           <div>
             <p class="crumb">{{sectionTitle()}}</p>
-            <h1>{{collection?.obra_name || inventory?.source_name || 'Fotografías de la obra'}}</h1>
+            <h1>{{active()==='fotos' ? 'Explorador de maquinaria' : (collection?.obra_name || inventory?.source_name || 'Fotografías de la obra')}}</h1>
             @if (entries().length) {<p class="facts"><span>{{entries().length}} capturas</span><span>{{dates().includes('undated') ? dates().length-1 : dates().length}} fechas</span>@if (inventory?.scope==='partial_selection') {<span>Selección parcial</span>}@if (active()==='fotos' && hasMachinery()) {<span class="ok">Detección de maquinaria lista</span>}</p>}
           </div>
           @if (active()==='comparar') {
@@ -80,6 +80,14 @@ interface TimelineState {
       @if (!loading() && state(); as s) {
         @if (entries().length) {
           @if (active()==='fotos') {
+          <section class="visual-archive" aria-label="Archivo visual">
+            <aside class="archive-filters"><p class="crumb">Filtrar colección</p><label>Tipo de maquinaria<select [value]="galleryClass()" (change)="galleryClass.set(value($event))"><option value="">Todas</option><option value="draga">Dragas</option><option value="vagoneta">Vagonetas</option></select></label><label>Confianza mínima · {{galleryConfidence()}}%<input type="range" min="0" max="100" step="5" [value]="galleryConfidence()" (input)="galleryConfidence.set(+value($event))"></label><button (click)="galleryClass.set(''); galleryConfidence.set(0)">Restablecer filtros</button></aside>
+            <div class="archive-content"><div class="archive-toolbar"><span>{{galleryEntries().length}} fotografías</span><div class="view-buttons"><button [attr.aria-pressed]="!galleryOverlay()" (click)="galleryOverlay.set(false)">Originales</button><button [attr.aria-pressed]="galleryOverlay()" (click)="galleryOverlay.set(true)">Detecciones</button></div></div>
+            <div class="archive-grid">@for (item of galleryEntries().slice(0,galleryLimit()); track item.id) {
+              <button class="archive-card" [class.selected]="current()?.id===item.id" (click)="inspectGallery(item.id)"><div class="archive-image"><img loading="lazy" [src]="apiBase+'/images/'+item.id+'/preview'" [alt]="item.path"/>@if(galleryOverlay()){<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">@for (d of galleryBoxes(item); track d.id){<rect [attr.x]="d.box[0]*1000" [attr.y]="d.box[1]*1000" [attr.width]="(d.box[2]-d.box[0])*1000" [attr.height]="(d.box[3]-d.box[1])*1000" [class.truck]="d.class==='vagoneta'"/>}</svg>}</div><div class="archive-meta"><strong>{{item.path.split('/').pop()}}</strong><div class="archive-tags">@for(d of galleryBoxes(item); track d.id){<span [class.truck]="d.class==='vagoneta'">{{pluralClass(d.class,1)}} {{(d.score*100).toFixed(0)}}%</span>} @empty {<span>Sin detecciones coincidentes</span>}</div></div></button>
+            } @empty {<p>No hay fotografías que coincidan con los filtros.</p>}</div>@if(galleryEntries().length>galleryLimit()){<button class="archive-more" (click)="galleryLimit.update(n=>n+12)">Ver más fotografías ↓</button>}</div>
+          </section>
+          <div id="inspector" class="inspector-heading"><p class="crumb">03 / INSPECCIÓN VISUAL</p><h2>Una mirada en detalle</h2></div>
           @if (current(); as e) {
             <section class="viewer" aria-label="Evolución de la obra">
               <div class="viewer-stage">
@@ -192,6 +200,12 @@ export class App implements OnDestroy {
   heroEntry = computed(() => this.entries().find(e => (this.state()?.detection?.images[e.id]?.boxes || []).some(b => b.class==='draga' && (!b.filter || b.filter.status==='kept'))) || this.entries()[0]);
   totalClass(name: string) {return this.entries().reduce((n,e) => n + (this.state()?.detection?.images[e.id]?.boxes || []).filter(b => b.class===name && (!b.filter || b.filter.status==='kept')).length,0);}
   scrollToExplorer() {document.getElementById('explorador')?.scrollIntoView({behavior:'smooth'});}
+  galleryClass = signal(''); galleryConfidence = signal(0); galleryOverlay = signal(true); galleryLimit = signal(12);
+  targetBoxes(entry: Entry) {return (this.state()?.detection?.images[entry.id]?.boxes || []).filter(b=>['draga','vagoneta'].includes(b.class) && (!b.filter || b.filter.status==='kept'));}
+  photosWithMachinery = computed(()=>this.entries().filter(e=>this.targetBoxes(e).length>0).length);
+  galleryBoxes(entry: Entry) {return this.targetBoxes(entry).filter(b=>(!this.galleryClass() || b.class===this.galleryClass()) && b.score*100>=this.galleryConfidence());}
+  galleryEntries = computed(()=>this.filtered().filter(e=>(!this.galleryClass() && !this.galleryConfidence()) || this.galleryBoxes(e).length>0));
+  inspectGallery(id: string) {const i=this.filtered().findIndex(e=>e.id===id); if(i>=0){this.seek(i);document.getElementById('inspector')?.scrollIntoView({behavior:'smooth'});}}
   processed = computed(() => !!this.state()?.detection?.images[this.current()?.id || '']);
   allBoxes = computed(() => this.state()?.detection?.images[this.current()?.id || '']?.boxes || []);
   filtersOn = computed(() => !!this.state()?.detection?.filters?.configured);
