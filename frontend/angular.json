@@ -1,10 +1,56 @@
 {
   "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
   "version": 1,
-  "cli": {"analytics": false},
-  "projects": {"obra": {"projectType": "application", "root": "", "sourceRoot": "src", "architect": {
-    "build": {"builder": "@angular/build:application", "options": {"browser": "src/main.ts", "index": "src/index.html", "tsConfig": "tsconfig.json", "styles": ["src/styles.css",
-              "src/shell.css"], "outputPath": "dist/obra"}, "configurations": {"production": {"outputHashing": "all", "budgets": [{"type": "initial", "maximumWarning": "700kB", "maximumError": "1MB"}]}}, "defaultConfiguration": "production"},
-    "serve": {"builder": "@angular/build:dev-server", "options": {"buildTarget": "obra:build", "port": 4200}}
-  }}}
+  "cli": {
+    "analytics": false
+  },
+  "projects": {
+    "obra": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts",
+            "index": "src/index.html",
+            "tsConfig": "tsconfig.json",
+            "styles": [
+              "src/styles.css",
+              "src/shell.css"
+            ],
+            "outputPath": "dist/obra",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "src/assets",
+                "output": "assets"
+              }
+            ]
+          },
+          "configurations": {
+            "production": {
+              "outputHashing": "all",
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "700kB",
+                  "maximumError": "1MB"
+                }
+              ]
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "buildTarget": "obra:build",
+            "port": 4200
+          }
+        }
+      }
+    }
+  }
 }

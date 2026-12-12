@@ -1,4 +1,4 @@
-import { Component, computed, effect, HostListener, OnDestroy, signal, ViewChild } from '@angular/core';
+import { Component, computed, effect, HostListener, OnDestroy, signal, ViewChild, ElementRef } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { ImagePanel, Entry, Detection, FILTER_LABELS } from './image-panel.component';
 import { DragaSearch } from './draga-search.component';
@@ -29,7 +29,7 @@ interface TimelineState {
     <div class="shell" [class.nav-open]="menuOpen()">
       <aside class="side" aria-label="Navegación">
         <div class="side-top">
-          <a class="brand" href="/" aria-label="Obra en el Tiempo, inicio"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12h5"/></svg></span><span>Obra en el Tiempo</span></a>
+          <a class="brand" href="/" aria-label="Obra en el Tiempo, inicio"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 19h10m-9-3h8l2 3H2zM7 16v-5h5l2 5M12 11l4-7 5 7-2 5m0 0h4v3h-5z"/></svg></span><span>Obra en el Tiempo</span></a>
           <button class="menu-toggle" (click)="menuOpen.set(!menuOpen())" [attr.aria-expanded]="menuOpen()" aria-controls="side-nav">{{menuOpen() ? 'Cerrar' : 'Menú'}}</button>
         </div>
         <div class="side-body" id="side-nav">
@@ -43,10 +43,16 @@ interface TimelineState {
       <main>
       @if (active()==='fotos' && entries().length && !loading()) {
         <section class="hero-observatory">
-          @if (heroEntry(); as hero) {<img class="hero-photo" [src]="apiBase+'/images/'+hero.id+'/original'" alt="Fotografía de maquinaria de la colección" [class.rotated]="rotation()===180">}
+          <img class="hero-photo" src="assets/hero-construction.webp" alt="Escena ilustrativa generada con IA: draga cargando una vagoneta">
+          <div class="hero-dust" aria-hidden="true"><i></i><i></i><i></i></div>
           <div class="hero-copy"><p class="hero-kicker">OBSERVATORIO VISUAL / 01</p><h1>La maquinaria<br>en el <em>tiempo.</em></h1><p>Detección e identificación de dragas y vagonetas a partir de fotografías de obra.</p><div class="hero-actions"><button class="primary" (click)="scrollToExplorer()">Explorar maquinaria ↓</button><button (click)="go('comparar')">Visualización temporal ↗</button></div></div>
         </section>
-        <section class="observatory-metrics" aria-label="Resumen de la colección"><div><strong>{{entries().length}}</strong><span>Fotografías</span></div><div><strong>{{totalClass('draga')}}</strong><span>Detecciones de dragas</span></div><div><strong>{{totalClass('vagoneta')}}</strong><span>Detecciones de vagonetas</span></div><div><strong>{{photosWithMachinery()}}</strong><span>Fotos con maquinaria</span></div></section>
+        <section #metricsPanel class="observatory-metrics" [class.metrics-visible]="metricsVisible()" aria-label="Resumen de la colección">
+<div class="metric-tile"><svg class="metric-ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="metric-track" cx="50" cy="50" r="43"/><circle class="metric-progress" cx="50" cy="50" r="43" pathLength="100" [style.--ring-fill]="(entries().length ? 100 : 0)"/><text x="50" y="54">{{(entries().length ? 100 : 0)}}%</text></svg><section class="metric-copy"><strong>{{entries().length}}</strong><span>Fotografías</span><small>Total de la colección</small></section></div>
+<div class="metric-tile"><svg class="metric-ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="metric-track" cx="50" cy="50" r="43"/><circle class="metric-progress" cx="50" cy="50" r="43" pathLength="100" [style.--ring-fill]="metricPercent(totalClass('draga'), totalClass('draga') + totalClass('vagoneta'))"/><text x="50" y="54">{{metricPercent(totalClass('draga'), totalClass('draga') + totalClass('vagoneta'))}}%</text></svg><section class="metric-copy"><strong>{{totalClass('draga')}}</strong><span>Detecciones de dragas</span><small>De las detecciones</small></section></div>
+<div class="metric-tile"><svg class="metric-ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="metric-track" cx="50" cy="50" r="43"/><circle class="metric-progress" cx="50" cy="50" r="43" pathLength="100" [style.--ring-fill]="metricPercent(totalClass('vagoneta'), totalClass('draga') + totalClass('vagoneta'))"/><text x="50" y="54">{{metricPercent(totalClass('vagoneta'), totalClass('draga') + totalClass('vagoneta'))}}%</text></svg><section class="metric-copy"><strong>{{totalClass('vagoneta')}}</strong><span>Detecciones de vagonetas</span><small>De las detecciones</small></section></div>
+<div class="metric-tile"><svg class="metric-ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="metric-track" cx="50" cy="50" r="43"/><circle class="metric-progress" cx="50" cy="50" r="43" pathLength="100" [style.--ring-fill]="metricPercent(photosWithMachinery(), entries().length)"/><text x="50" y="54">{{metricPercent(photosWithMachinery(), entries().length)}}%</text></svg><section class="metric-copy"><strong>{{photosWithMachinery()}}</strong><span>Fotos con maquinaria</span><small>De las fotografías</small></section></div>
+</section>
       }
       @if (state() || active()==='comparar') {
         @let collection = state();
@@ -197,7 +203,24 @@ export class App implements OnDestroy {
   dates = computed(() => [...new Set(this.entries().map(e => e.captured_date || 'undated'))].sort());
   filtered = computed(() => this.entries().filter(e => !this.day() || (e.captured_date || 'undated') === this.day()));
   current = computed(() => this.filtered()[this.index()] || null);
-  heroEntry = computed(() => this.entries().find(e => (this.state()?.detection?.images[e.id]?.boxes || []).some(b => b.class==='draga' && (!b.filter || b.filter.status==='kept'))) || this.entries()[0]);
+  metricsVisible = signal(false);
+  private metricsObserver?: IntersectionObserver;
+  @ViewChild('metricsPanel') set metricsPanel(ref: ElementRef<HTMLElement> | undefined) {
+    this.metricsObserver?.disconnect();
+    this.metricsVisible.set(false);
+    if (!ref) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+      this.metricsVisible.set(true); return;
+    }
+    this.metricsObserver = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting && entry.intersectionRatio >= 0.6)) {
+        this.metricsVisible.set(true);
+        this.metricsObserver?.disconnect();
+      }
+    }, {threshold: 0.6});
+    this.metricsObserver.observe(ref.nativeElement);
+  }
+  metricPercent(value: number, total: number) {return total > 0 ? Math.round(100 * value / total) : 0;}
   totalClass(name: string) {return this.entries().reduce((n,e) => n + (this.state()?.detection?.images[e.id]?.boxes || []).filter(b => b.class===name && (!b.filter || b.filter.status==='kept')).length,0);}
   scrollToExplorer() {document.getElementById('explorador')?.scrollIntoView({behavior:'smooth'});}
   galleryClass = signal(''); galleryConfidence = signal(0); galleryOverlay = signal(true); galleryLimit = signal(12);
@@ -392,7 +415,7 @@ export class App implements OnDestroy {
     if (this.collections().some(option => option.url === url)) window.location.assign(url + '#' + this.active());
   }
   @HostListener('document:visibilitychange') onVisibilityChange() {if (document.hidden) this.pause();}
-  ngOnDestroy() {this.pause(); this.request?.abort();}
+  ngOnDestroy() {this.metricsObserver?.disconnect(); this.pause(); this.request?.abort();}
 }
 
 type Section = 'fotos' | 'comparar';
